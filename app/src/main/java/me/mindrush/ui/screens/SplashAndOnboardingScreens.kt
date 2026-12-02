@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -86,17 +87,18 @@ import me.mindrush.ui.components.AnimalGradeCrest
 import me.mindrush.ui.components.CoralBrainHeroIllustration
 import me.mindrush.ui.components.HexRadarChart
 import me.mindrush.ui.components.Tactile3DButton
+import me.mindrush.ui.theme.AvatarSwatchColors
+import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.ColorblindAmber
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroBright
-import me.mindrush.ui.theme.CoralHeroCardBrush
 import me.mindrush.ui.theme.CoralHeroDark
 import me.mindrush.ui.theme.CoralHeroLight
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.DisplayFont
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
-import me.mindrush.ui.theme.LimeVolt
 import me.mindrush.ui.theme.MemoryViolet
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.StudioBorderSoft
@@ -105,6 +107,7 @@ import me.mindrush.ui.theme.StudioSurfaceWhite
 import me.mindrush.ui.theme.TopHeaderWashBrush
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.WarmSplashBrush
+import me.mindrush.ui.theme.avatarBrushForIndex
 
 /**
  * Screen #15 · Splash from Brain Wars Redesign HTML:
@@ -198,14 +201,16 @@ fun MindRushSplashScreen(
                             withStyle(SpanStyle(color = InkPrimary)) { append("Mind") }
                             withStyle(SpanStyle(color = CoralHero)) { append("Rush") }
                         },
-                        fontSize = 42.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = (-1.1).sp
+                        fontFamily = DisplayFont,
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.8).sp
                     )
                     Text(
                         text = "Battle with your brain",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontFamily = BodyFont,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = InkSecondary
                     )
                 }
@@ -250,8 +255,9 @@ fun MindRushSplashScreen(
 @Composable
 fun GettingStartedScreen(
     initialName: String,
+    initialAvatarColorIndex: Int = 0,
     initialColorblind: Boolean,
-    onComplete: (playerName: String, colorblindMode: Boolean) -> Unit,
+    onComplete: (playerName: String, avatarColorIndex: Int, colorblindMode: Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val totalPages = 4
@@ -260,8 +266,7 @@ fun GettingStartedScreen(
 
     var callsign by rememberSaveable { mutableStateOf(initialName.ifBlank { "Challenger" }) }
     var colorblind by rememberSaveable { mutableStateOf(initialColorblind) }
-    var selectedAvatarColorIndex by rememberSaveable { mutableIntStateOf(0) }
-    var selectedRegion by rememberSaveable { mutableStateOf("Global") }
+    var selectedAvatarColorIndex by rememberSaveable { mutableIntStateOf(initialAvatarColorIndex) }
 
     val page = pagerState.currentPage
 
@@ -302,9 +307,9 @@ fun GettingStartedScreen(
                     }
                 }
 
-                // Bottom 40dp-rounded White Sheet (matches HTML Screen #1 bottom sheet)
+                // Bottom Top-Rounded White Sheet
                 Surface(
-                    shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
+                    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
                     color = StudioSurfaceWhite,
                     shadowElevation = 18.dp,
                     modifier = Modifier.fillMaxWidth()
@@ -312,9 +317,9 @@ fun GettingStartedScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 32.dp),
+                            .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         // Top 42x5 pill handle
                         Box(
@@ -331,13 +336,13 @@ fun GettingStartedScreen(
                                 "Train your ",
                                 "Sharpest",
                                 "Brain in 60s",
-                                "Real-time 1v1 puzzle battles against smart AI rivals across 30 fast mini-games."
+                                "Fast-paced 3-round brain challenges across 30 sharp cognitive mini-games."
                             )
                             1 -> WelcomeCopy(
-                                "Win Fast ",
+                                "Master Fast ",
                                 "3-Round",
-                                "Mind Duels",
-                                "Spin the category wheel, chain rapid combos, and outscore your rival in 20-second rounds."
+                                "Brain Duels",
+                                "Chain rapid combos, sharpen your reaction speed, and beat the target score in 20-second rounds."
                             )
                             else -> WelcomeCopy(
                                 "Climb 25 ",
@@ -349,7 +354,7 @@ fun GettingStartedScreen(
 
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = buildAnnotatedString {
@@ -357,18 +362,20 @@ fun GettingStartedScreen(
                                     withStyle(SpanStyle(color = CoralHero)) { append(coralHighlight) }
                                     withStyle(SpanStyle(color = InkPrimary)) { append("\n$line2") }
                                 },
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.Black,
-                                lineHeight = 35.sp,
-                                letterSpacing = (-0.6).sp,
+                                fontFamily = DisplayFont,
+                                fontSize = 25.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                lineHeight = 30.sp,
+                                letterSpacing = (-0.5).sp,
                                 textAlign = TextAlign.Center
                             )
                             Text(
                                 text = subtitle,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = BodyFont,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Normal,
                                 color = InkSecondary,
-                                lineHeight = 22.sp,
+                                lineHeight = 19.sp,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -410,7 +417,11 @@ fun GettingStartedScreen(
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable {
                                             GameSoundEngine.playButtonClick()
-                                            onComplete(callsign.trim().ifBlank { "Challenger" }, colorblind)
+                                            onComplete(
+                                                callsign.trim().ifBlank { "Challenger" },
+                                                selectedAvatarColorIndex,
+                                                colorblind
+                                            )
                                         }
                                         .testTag("onboarding_skip_button"),
                                     contentAlignment = Alignment.CenterStart
@@ -458,8 +469,6 @@ fun GettingStartedScreen(
             onCallsignChange = { callsign = it.take(18) },
             selectedAvatarColorIndex = selectedAvatarColorIndex,
             onSelectAvatarColor = { selectedAvatarColorIndex = it },
-            selectedRegion = selectedRegion,
-            onSelectRegion = { selectedRegion = it },
             colorblind = colorblind,
             onColorblindChange = { colorblind = it },
             onBack = {
@@ -468,7 +477,11 @@ fun GettingStartedScreen(
             },
             onStartPlaying = {
                 GameSoundEngine.playButtonClick()
-                onComplete(callsign.trim().ifBlank { "Challenger" }, colorblind)
+                onComplete(
+                    callsign.trim().ifBlank { "Challenger" },
+                    selectedAvatarColorIndex,
+                    colorblind
+                )
             },
             modifier = modifier
         )
@@ -490,11 +503,12 @@ private data class WelcomeCopy(
 private fun WelcomeBrainOrbitHero() {
     Box(
         modifier = Modifier
-            .size(310.dp),
+            .sizeIn(maxWidth = 280.dp, maxHeight = 280.dp)
+            .size(276.dp),
         contentAlignment = Alignment.Center
     ) {
         // Dashed orbit circle
-        Canvas(modifier = Modifier.size(270.dp)) {
+        Canvas(modifier = Modifier.size(242.dp)) {
             drawCircle(
                 color = CoralHero.copy(alpha = 0.28f),
                 radius = size.minDimension / 2f,
@@ -505,11 +519,11 @@ private fun WelcomeBrainOrbitHero() {
             )
         }
 
-        // Center 186dp coral radial medallion
+        // Center coral radial medallion
         Box(
             modifier = Modifier
-                .size(186.dp)
-                .shadow(22.dp, CircleShape, ambientColor = CoralHero.copy(alpha = 0.32f), spotColor = CoralHero.copy(alpha = 0.32f))
+                .size(164.dp)
+                .shadow(20.dp, CircleShape, ambientColor = CoralHero.copy(alpha = 0.30f), spotColor = CoralHero.copy(alpha = 0.30f))
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
@@ -518,63 +532,63 @@ private fun WelcomeBrainOrbitHero() {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            CoralBrainHeroIllustration(modifier = Modifier.size(144.dp))
+            CoralBrainHeroIllustration(modifier = Modifier.size(126.dp))
         }
 
         // Top-left floating white circular badge (Lightning / Speed)
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .offset(x = 18.dp, y = 20.dp)
-                .size(52.dp)
-                .shadow(10.dp, CircleShape)
-                .clip(CircleShape)
-                .background(StudioSurfaceWhite),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Filled.Bolt, contentDescription = null, tint = CoralHero, modifier = Modifier.size(26.dp))
-        }
-
-        // Top-right floating white circular badge (Star / Judgment)
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = (-14).dp, y = 28.dp)
+                .offset(x = 14.dp, y = 16.dp)
                 .size(48.dp)
                 .shadow(10.dp, CircleShape)
                 .clip(CircleShape)
                 .background(StudioSurfaceWhite),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = MemoryViolet, modifier = Modifier.size(23.dp))
+            Icon(Icons.Filled.Bolt, contentDescription = null, tint = CoralHero, modifier = Modifier.size(24.dp))
+        }
+
+        // Top-right floating white circular badge (Star / Judgment)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = (-12).dp, y = 24.dp)
+                .size(44.dp)
+                .shadow(10.dp, CircleShape)
+                .clip(CircleShape)
+                .background(StudioSurfaceWhite),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = MemoryViolet, modifier = Modifier.size(21.dp))
         }
 
         // Bottom-left floating white circular badge (Eye / Observation)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .offset(x = 12.dp, y = (-32).dp)
-                .size(46.dp)
+                .offset(x = 10.dp, y = (-28).dp)
+                .size(42.dp)
                 .shadow(10.dp, CircleShape)
                 .clip(CircleShape)
                 .background(StudioSurfaceWhite),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.Visibility, contentDescription = null, tint = SkyPrimary, modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.Visibility, contentDescription = null, tint = SkyPrimary, modifier = Modifier.size(20.dp))
         }
 
         // Bottom-right floating white circular badge (Calculation / Memory)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .offset(x = (-16).dp, y = (-26).dp)
-                .size(50.dp)
+                .offset(x = (-12).dp, y = (-22).dp)
+                .size(46.dp)
                 .shadow(10.dp, CircleShape)
                 .clip(CircleShape)
                 .background(StudioSurfaceWhite),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.Calculate, contentDescription = null, tint = TrophyGold, modifier = Modifier.size(24.dp))
+            Icon(Icons.Filled.Calculate, contentDescription = null, tint = TrophyGold, modifier = Modifier.size(22.dp))
         }
 
         // Bottom floating pill "+240 pts"
@@ -587,7 +601,7 @@ private fun WelcomeBrainOrbitHero() {
                 .offset(y = (-4).dp)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -598,9 +612,10 @@ private fun WelcomeBrainOrbitHero() {
                         .background(CoralHero)
                 )
                 Text(
-                    text = "+240 pts • Speed Combo",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    text = "+240 pts · Speed Combo",
+                    fontFamily = BodyFont,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
                     color = InkPrimary
                 )
             }
@@ -611,20 +626,26 @@ private fun WelcomeBrainOrbitHero() {
 @Composable
 private fun WelcomeBattleRadarHero() {
     Box(
-        modifier = Modifier.size(300.dp),
+        modifier = Modifier
+            .sizeIn(maxWidth = 280.dp, maxHeight = 280.dp)
+            .size(276.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = CircleShape,
-            color = StudioSurfaceWhite.copy(alpha = 0.85f),
+            shape = RoundedCornerShape(32.dp),
+            color = StudioSurfaceWhite.copy(alpha = 0.88f),
             shadowElevation = 12.dp,
-            modifier = Modifier.size(246.dp)
+            modifier = Modifier.size(240.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 HexRadarChart(
                     playerScores = CognitiveRadarScores(88, 76, 92, 84, 79, 86),
                     rivalScores = CognitiveRadarScores(74, 89, 70, 82, 88, 75),
-                    modifier = Modifier.size(216.dp)
+                    chartSize = 176.dp,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -715,29 +736,19 @@ private fun WelcomeAnimalGradesHero() {
 /**
  * Screen #16 · Create Profile from Brain Wars Redesign HTML.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CreateProfileOnboardingScreen(
     callsign: String,
     onCallsignChange: (String) -> Unit,
     selectedAvatarColorIndex: Int,
     onSelectAvatarColor: (Int) -> Unit,
-    selectedRegion: String,
-    onSelectRegion: (String) -> Unit,
     colorblind: Boolean,
     onColorblindChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onStartPlaying: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val avatarColors = listOf(
-        Color(0xFFFFB9A2),
-        Color(0xFF8E73E8),
-        Color(0xFFDDEB77),
-        Color(0xFFFFD36B),
-        Color(0xFF9BD7EC)
-    )
-    val regions = listOf("Global", "Asia", "Europe", "Americas", "MENA")
+    val avatarColors = AvatarSwatchColors
 
     Box(
         modifier = modifier
@@ -809,15 +820,17 @@ private fun CreateProfileOnboardingScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "Create profile",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Black,
+                        fontFamily = DisplayFont,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
-                        letterSpacing = (-0.5).sp
+                        letterSpacing = (-0.4).sp
                     )
                     Text(
                         text = "Pick a look and nickname for the arena",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontFamily = BodyFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
                         color = InkSecondary
                     )
                 }
@@ -836,11 +849,7 @@ private fun CreateProfileOnboardingScreen(
                             .size(96.dp)
                             .shadow(16.dp, CircleShape, ambientColor = chosenAccent, spotColor = chosenAccent)
                             .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(chosenAccent, CoralHeroBright)
-                                )
-                            )
+                            .background(avatarBrushForIndex(selectedAvatarColorIndex))
                             .border(4.dp, StudioSurfaceWhite, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
@@ -913,47 +922,6 @@ private fun CreateProfileOnboardingScreen(
                             .fillMaxWidth()
                             .testTag("onboarding_callsign_input")
                     )
-                }
-
-                // Country / Region selector
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "ARENA REGION",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        color = InkMuted,
-                        letterSpacing = 0.8.sp
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        regions.forEach { region ->
-                            val selected = region == selectedRegion
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = if (selected) InkPrimary else StudioSurfaceWhite,
-                                modifier = Modifier
-                                    .border(
-                                        1.5.dp,
-                                        if (selected) InkPrimary else StudioBorderSoft,
-                                        RoundedCornerShape(16.dp)
-                                    )
-                                    .clickable {
-                                        GameSoundEngine.playButtonClick()
-                                        onSelectRegion(region)
-                                    }
-                            ) {
-                                Text(
-                                    text = region,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = if (selected) Color.White else InkPrimary,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-                                )
-                            }
-                        }
-                    }
                 }
 
                 // Colorblind Shape-Assist Card

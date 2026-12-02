@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "player_profile")
@@ -17,9 +19,10 @@ data class PlayerProfileEntity(
     @PrimaryKey val id: Int = 1,
     val name: String = "Challenger",
     val country: String = "US",
+    val avatarColorIndex: Int = 0,
     val hasCompletedOnboarding: Boolean = false,
     val gradeIndex: Int = 0, // GRADE0 Chicken
-    val rating: Int = 1000,  // League D starting baseline
+    val rating: Int = 1000,
     val experience: Int = 0,
     val coins: Int = 50,
     val hearts: Int = 5,
@@ -38,7 +41,7 @@ data class PlayerProfileEntity(
     val accuracyScore: Int = 0,
     val observationScore: Int = 0,
     val memoryScore: Int = 0,
-    // Daily Challenge Tracking
+    // Daily Challenge Tracking (local calendar day epoch)
     val lastDailySeedDay: Long = 0L,
     val bestDailyChallengeScore: Int = 0
 )
@@ -152,7 +155,7 @@ interface MindRushDao {
         SoloHistoryEntity::class,
         BattleHistoryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class MindRushDatabase : RoomDatabase() {
@@ -162,6 +165,14 @@ abstract class MindRushDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: MindRushDatabase? = null
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE player_profile ADD COLUMN avatarColorIndex INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
         fun getInstance(context: Context): MindRushDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -169,7 +180,7 @@ abstract class MindRushDatabase : RoomDatabase() {
                     MindRushDatabase::class.java,
                     "mindrush_offline.db"
                 )
-                    .fallbackToDestructiveMigration(true)
+                    .addMigrations(MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

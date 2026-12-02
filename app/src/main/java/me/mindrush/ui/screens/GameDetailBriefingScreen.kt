@@ -7,7 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,9 +50,11 @@ import me.mindrush.model.MiniGameType
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.components.MiniGameArtworkCanvas
 import me.mindrush.ui.components.Tactile3DButton
+import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroDark
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.DisplayFont
 import me.mindrush.ui.theme.GameDetailHeaderBrush
 import me.mindrush.ui.theme.InkBody
 import me.mindrush.ui.theme.InkMuted
@@ -66,6 +71,7 @@ import me.mindrush.ui.theme.PastelPeachBg
 import me.mindrush.ui.theme.PastelSkyBg
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.StudioSurfaceWhite
+import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.TrophyGoldTint
 
@@ -79,6 +85,7 @@ import me.mindrush.ui.theme.TrophyGoldTint
  *   and bottom actions: 2 outlined purple pill buttons ("How to play", "Practice solo")
  *   above a full-width 60dp Coral 3D "Battle live" CTA.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GameDetailBriefingScreen(
     gameType: MiniGameType?,
@@ -87,7 +94,7 @@ fun GameDetailBriefingScreen(
     onToggleFavorite: (Int) -> Unit,
     onBack: () -> Unit,
     onStartGame: (showGuide: Boolean) -> Unit,
-    onStartBattleLive: () -> Unit = { onStartGame(false) }
+    onStartChallengeMatch: () -> Unit = { onStartGame(false) }
 ) {
     BackHandler { onBack() }
 
@@ -99,8 +106,8 @@ fun GameDetailBriefingScreen(
     val isFavorite = record?.isFavorite ?: false
     val timesPlayed = record?.timesPlayed ?: 0
 
-    // Mastery Level (1..5) and Rank Letter (S/A/B/C/D)
-    val (levelNumber, rankCode, nextTargetScore) = when {
+    // Mastery Level (1..5)
+    val (levelNumber, _, nextTargetScore) = when {
         isExam -> Triple((profile.gradeIndex + 1).coerceAtLeast(1), "G${nextGrade.gradeIndex}", nextGrade.examTargetTotalScore)
         highScore >= 240 -> Triple(5, "S+", highScore + 30)
         highScore >= 190 -> Triple(4, "A+", 240)
@@ -150,11 +157,11 @@ fun GameDetailBriefingScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Top 250dp Warm Header with 3 Tilted Overlapping Cards (exact HTML Screen #3)
+                // Top Warm Header with 3 Tilted Overlapping Cards
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(254.dp)
+                        .height(228.dp)
                         .background(GameDetailHeaderBrush)
                 ) {
                     // Back & Favorite Buttons
@@ -162,7 +169,7 @@ fun GameDetailBriefingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 22.dp, vertical = 14.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -289,40 +296,42 @@ fun GameDetailBriefingScreen(
                     }
                 }
 
-                // Overlapping 32dp Top-Rounded White Sheet Content (HTML Screen #3)
+                // Overlapping Top-Rounded White Sheet Content
                 Surface(
-                    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                     color = StudioSurfaceWhite,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = (-18).dp)
+                        .offset(y = (-16).dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 text = title,
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.Black,
+                                fontFamily = DisplayFont,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = InkPrimary,
-                                letterSpacing = (-0.7).sp
+                                letterSpacing = (-0.5).sp
                             )
                             Text(
                                 text = subtitle,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontFamily = BodyFont,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = InkMuted
                             )
                         }
 
-                        // 3 Pastel Stat Tiles in a Row (Best in #FFF6D1, Rank in #EEF6C2, Played in #F1ECFC)
+                        // 3 Pastel Stat Tiles in a Row (Best, Level, Played)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             DetailStatBox(
                                 label = if (isExam) "TARGET" else "BEST",
@@ -333,8 +342,8 @@ fun GameDetailBriefingScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             DetailStatBox(
-                                label = "RANK",
-                                value = rankCode,
+                                label = "LEVEL",
+                                value = if (isExam) "G${nextGrade.gradeIndex}" else "Lv.$levelNumber",
                                 bgColor = LimeSoftPill,
                                 labelColor = LimeTextDark,
                                 valueColor = Color(0xFF3C4310),
@@ -421,17 +430,19 @@ fun GameDetailBriefingScreen(
                             }
                         }
 
-                        // TRAINS Section with Colored Domain Chips
+                        // TRAINS Section with Colored Domain Chips (wraps cleanly on compact screens)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "TRAINS",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
+                                fontFamily = BodyFont,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
                                 color = InkMuted,
                                 letterSpacing = 0.8.sp
                             )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 trainsPills.forEach { (pillText, pillBg, pillTextColor) ->
                                     Surface(
@@ -440,10 +451,11 @@ fun GameDetailBriefingScreen(
                                     ) {
                                         Text(
                                             text = pillText,
+                                            fontFamily = BodyFont,
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.ExtraBold,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = pillTextColor,
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                         )
                                     }
                                 }
@@ -453,23 +465,22 @@ fun GameDetailBriefingScreen(
                         // Rule Description
                         Text(
                             text = description,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = BodyFont,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Normal,
                             color = InkBody,
-                            lineHeight = 21.sp
+                            lineHeight = 20.sp
                         )
                     }
                 }
             }
 
-            // Bottom Pinned Action Area matching HTML Screen #3:
-            // Row of 2 outlined purple pill buttons ("How to play", "Practice solo")
-            // above a full-width 60dp Coral 3D "Battle live" CTA
+            // Bottom Pinned Action Area
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(StudioSurfaceWhite)
-                    .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
@@ -526,7 +537,7 @@ fun GameDetailBriefingScreen(
                         if (isExam) {
                             onStartGame(true)
                         } else {
-                            onStartBattleLive()
+                            onStartChallengeMatch()
                         }
                     },
                     faceColor = CoralHero,
@@ -540,7 +551,7 @@ fun GameDetailBriefingScreen(
                         .testTag("detail_battle_live_button")
                 ) {
                     Text(
-                        text = if (isExam) "Start Promotion Exam" else "Battle live",
+                        text = if (isExam) "Start Promotion Exam" else "3-Round Challenge",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White
@@ -562,21 +573,23 @@ private fun DetailStatBox(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(bgColor)
-            .padding(vertical = 12.dp, horizontal = 10.dp),
+            .padding(vertical = 10.dp, horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Black,
+            fontFamily = BodyFont,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
             color = labelColor
         )
         Text(
             text = value,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Black,
+            fontFamily = TelemetryMonoFont,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
             color = valueColor
         )
     }

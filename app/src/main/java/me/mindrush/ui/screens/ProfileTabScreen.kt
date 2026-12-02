@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,9 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
@@ -39,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,13 +61,15 @@ import me.mindrush.data.local.GameRecordEntity
 import me.mindrush.data.local.PlayerProfileEntity
 import me.mindrush.model.AnimalGrade
 import me.mindrush.model.CognitiveRadarScores
-import me.mindrush.model.LeagueTier
 import me.mindrush.model.MiniGameType
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.components.AnimalGradeCrest
+import me.mindrush.ui.theme.AvatarSwatchColors
+import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralSoftTint
 import me.mindrush.ui.theme.CoralTextDark
+import me.mindrush.ui.theme.DisplayFont
 import me.mindrush.ui.theme.GoldLeagueCardBrush
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
@@ -79,14 +85,15 @@ import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.PastelLimeBg
 import me.mindrush.ui.theme.PastelPeachBg
 import me.mindrush.ui.theme.PastelSkyBg
-import me.mindrush.ui.theme.PurpleAvatarBrush
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioSurfaceSoft
 import me.mindrush.ui.theme.StudioSurfaceWhite
+import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TopHeaderWashBrush
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.avatarBrushForIndex
 import kotlin.math.roundToInt
 
 /**
@@ -109,13 +116,13 @@ fun ProfileAndGradesTab(
     onOpenAnimalGrades: () -> Unit = {},
     onOpenInsights: () -> Unit = {},
     onOpenTrainingRecords: () -> Unit = {},
-    onOpenShop: () -> Unit = {},
+    onOpenMatchHistory: () -> Unit = {},
     onOpenSettings: () -> Unit = {}
 ) {
     var showEditIdentityDialog by remember { mutableStateOf(false) }
 
     val currentGrade = AnimalGrade.fromIndex(profile.gradeIndex)
-    val currentLeague = LeagueTier.fromRating(profile.rating)
+    val nextGrade = AnimalGrade.entries.getOrNull(currentGrade.gradeIndex + 1)
     val totalMatches = profile.wins + profile.losses + profile.draws
     val winRatePct = if (totalMatches > 0) {
         ((profile.wins.toFloat() / totalMatches.toFloat()) * 100f).roundToInt()
@@ -156,8 +163,8 @@ fun ProfileAndGradesTab(
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header Row: "Profile" + Edit button + 48dp rounded-square Settings button
             item {
@@ -168,10 +175,11 @@ fun ProfileAndGradesTab(
                 ) {
                     Text(
                         text = "Profile",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Black,
+                        fontFamily = DisplayFont,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
-                        letterSpacing = (-0.6).sp
+                        letterSpacing = (-0.4).sp
                     )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -220,7 +228,7 @@ fun ProfileAndGradesTab(
                 }
             }
 
-            // Centered 96dp Purple Gradient Avatar + Name + "<Country> · <Animal> · Grade <N>" (exact HTML #21)
+            // Centered Avatar (persisted swatch) + Name + "<Animal> · Grade <N>"
             item {
                 Column(
                     modifier = Modifier
@@ -230,53 +238,65 @@ fun ProfileAndGradesTab(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(96.dp)
-                            .shadow(18.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.40f), spotColor = MemoryViolet.copy(alpha = 0.40f))
+                            .size(82.dp)
+                            .shadow(14.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.35f), spotColor = MemoryViolet.copy(alpha = 0.35f))
                             .clip(CircleShape)
-                            .background(PurpleAvatarBrush)
-                            .border(4.dp, StudioSurfaceWhite, CircleShape)
+                            .background(avatarBrushForIndex(profile.avatarColorIndex))
+                            .border(3.5.dp, StudioSurfaceWhite, CircleShape)
                             .clickable {
                                 GameSoundEngine.playButtonClick()
                                 showEditIdentityDialog = true
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        AnimalGradeCrest(grade = currentGrade, size = 64.dp)
+                        AnimalGradeCrest(grade = currentGrade, size = 56.dp)
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = profile.name,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Black,
+                        fontFamily = DisplayFont,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
-                        letterSpacing = (-0.5).sp
+                        letterSpacing = (-0.4).sp
                     )
                     Text(
-                        text = "${profile.country} · ${currentGrade.animalName} · Grade ${currentGrade.gradeIndex}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = "${currentGrade.animalName} · Grade ${currentGrade.gradeIndex}",
+                        fontFamily = BodyFont,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = InkSecondary
                     )
                 }
             }
 
-            // Gold Gradient League & Rating Banner (72dp height, 24dp radius, HTML #21)
+            // Gold Gradient Animal Grade & XP Progress Banner
             item {
+                val xpLabel = if (nextGrade != null) {
+                    "${profile.experience} / ${nextGrade.requiredExp} XP"
+                } else {
+                    "${profile.experience} XP · Apex Grade"
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(72.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .defaultMinSize(minHeight = 68.dp)
+                        .wrapContentHeight()
+                        .clip(RoundedCornerShape(22.dp))
                         .background(GoldLeagueCardBrush)
-                        .padding(horizontal = 16.dp),
+                        .clickable {
+                            GameSoundEngine.playButtonClick()
+                            onOpenAnimalGrades()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
                             .background(StudioSurfaceWhite),
                         contentAlignment = Alignment.Center
                     ) {
@@ -284,40 +304,43 @@ fun ProfileAndGradesTab(
                             imageVector = Icons.Filled.EmojiEvents,
                             contentDescription = null,
                             tint = TrophyGold,
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(23.dp)
                         )
                     }
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "LEAGUE ${currentLeague.code} · ${currentLeague.title.uppercase()}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
+                            text = if (nextGrade != null) {
+                                "GRADE ${currentGrade.gradeIndex} · NEXT: ${nextGrade.animalName.uppercase()}"
+                            } else {
+                                "GRADE ${currentGrade.gradeIndex} · PHOENIX APEX"
+                            },
+                            fontFamily = BodyFont,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
                             color = TrophyGoldDark,
-                            letterSpacing = 0.8.sp
+                            letterSpacing = 0.7.sp
                         )
                         Text(
-                            text = "${profile.rating} RP · ${profile.experience} XP",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Black,
+                            text = xpLabel,
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Bold,
                             color = InkPrimary
                         )
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = InkPrimary,
-                        modifier = Modifier.clickable {
-                            GameSoundEngine.playButtonClick()
-                            onOpenAnimalGrades()
-                        }
+                        shape = RoundedCornerShape(12.dp),
+                        color = InkPrimary
                     ) {
                         Text(
                             text = "G${currentGrade.gradeIndex}",
+                            fontFamily = TelemetryMonoFont,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.Bold,
                             color = Color(0xFFFFE9A8),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
                         )
                     }
                 }
@@ -398,10 +421,10 @@ fun ProfileAndGradesTab(
                     ProfileNavigationLinkCard(
                         iconBg = PastelLemonBg,
                         iconTint = TrophyGoldDark,
-                        icon = Icons.Filled.Favorite,
-                        title = "Hearts & Coins Shop",
-                        subtitle = "${profile.hearts}/${profile.maxHearts} Hearts · ${profile.coins} Coins",
-                        onClick = onOpenShop
+                        icon = Icons.Filled.History,
+                        title = "Match history",
+                        subtitle = "${profile.wins}W · ${profile.losses}L · ${profile.draws}D · Recent 3-round duels",
+                        onClick = onOpenMatchHistory
                     )
                 }
             }
@@ -462,10 +485,10 @@ fun ProfileAndGradesTab(
     if (showEditIdentityDialog) {
         EditProfileIdentityDialog(
             initialName = profile.name,
-            initialCountry = profile.country,
+            initialAvatarColorIndex = profile.avatarColorIndex,
             onDismiss = { showEditIdentityDialog = false },
-            onSave = { newName, newCountry ->
-                viewModel.updateIdentity(newName, newCountry, profile.colorblindMode)
+            onSave = { newName, newColorIndex ->
+                viewModel.updateIdentity(newName, newColorIndex, profile.colorblindMode)
                 showEditIdentityDialog = false
             }
         )
@@ -491,14 +514,16 @@ private fun ProfilePastelStatTile(
     ) {
         Text(
             text = value,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Black,
+            fontFamily = TelemetryMonoFont,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
             color = valueColor
         )
         Text(
             text = label,
+            fontFamily = BodyFont,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -518,22 +543,23 @@ private fun ProfileNavigationLinkCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(62.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .defaultMinSize(minHeight = 60.dp)
+            .wrapContentHeight()
+            .clip(RoundedCornerShape(20.dp))
             .background(StudioSurfaceWhite)
-            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(20.dp))
             .clickable {
                 GameSoundEngine.playButtonClick()
                 onClick()
             }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(13.dp))
                 .background(iconBg),
             contentAlignment = Alignment.Center
         ) {
@@ -541,21 +567,25 @@ private fun ProfileNavigationLinkCard(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(21.dp)
             )
         }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Black,
-                color = InkPrimary
+                fontFamily = DisplayFont,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fontFamily = BodyFont,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
                 color = InkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -574,13 +604,12 @@ private fun ProfileNavigationLinkCard(
 @Composable
 fun EditProfileIdentityDialog(
     initialName: String,
-    initialCountry: String,
+    initialAvatarColorIndex: Int,
     onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit
+    onSave: (String, Int) -> Unit
 ) {
     var draftName by remember { mutableStateOf(initialName) }
-    var draftCountry by remember { mutableStateOf(initialCountry) }
-    val countries = listOf("US", "PK", "IN", "AE", "GB", "JP", "KR", "BR", "DE", "CA", "TR", "ID")
+    var draftColorIndex by remember { mutableIntStateOf(initialAvatarColorIndex) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -588,9 +617,10 @@ fun EditProfileIdentityDialog(
         shape = RoundedCornerShape(28.dp),
         title = {
             Text(
-                text = "Edit Arena Profile",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Black,
+                text = "Edit Profile",
+                fontFamily = DisplayFont,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = InkPrimary
             )
         },
@@ -609,36 +639,46 @@ fun EditProfileIdentityDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "COUNTRY TAG",
+                        text = "AVATAR COLOR",
+                        fontFamily = BodyFont,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        color = InkMuted
+                        fontWeight = FontWeight.Bold,
+                        color = InkMuted,
+                        letterSpacing = 0.8.sp
                     )
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        countries.forEach { code ->
-                            val selected = draftCountry.equals(code, ignoreCase = true)
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (selected) InkPrimary else StudioSurfaceSoft,
-                                modifier = Modifier.clickable {
-                                    GameSoundEngine.playButtonClick()
-                                    draftCountry = code
-                                }
+                        AvatarSwatchColors.forEachIndexed { idx, swatch ->
+                            val selected = idx == draftColorIndex
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(swatch)
+                                    .border(
+                                        width = if (selected) 3.dp else 1.5.dp,
+                                        color = if (selected) InkPrimary else StudioBorderSoft,
+                                        shape = CircleShape
+                                    )
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        draftColorIndex = idx
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = code,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = if (selected) Color.White else InkPrimary,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                )
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = "Selected color",
+                                        tint = InkPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -649,7 +689,7 @@ fun EditProfileIdentityDialog(
             TextButton(
                 onClick = {
                     GameSoundEngine.playButtonClick()
-                    onSave(draftName.trim().ifBlank { "Challenger" }, draftCountry)
+                    onSave(draftName.trim().ifBlank { "Challenger" }, draftColorIndex)
                 }
             ) {
                 Text("Save", fontWeight = FontWeight.Black, color = CoralHero)

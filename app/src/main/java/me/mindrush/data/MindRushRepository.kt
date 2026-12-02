@@ -9,18 +9,15 @@ import me.mindrush.data.local.PlayerProfileEntity
 import me.mindrush.data.local.SoloHistoryEntity
 import me.mindrush.model.AnimalGrade
 import me.mindrush.model.CognitiveAxis
-import me.mindrush.model.LeagueTier
 import me.mindrush.model.MiniGameType
 import me.mindrush.model.RoundTelemetry
 import java.util.Calendar
 import kotlin.math.max
-import kotlin.math.min
 
 class MindRushRepository(private val dao: MindRushDao) {
 
     companion object {
-        const val HEART_REGEN_INTERVAL_MS = 15 * 60 * 1000L // 15 minutes per heart
-        const val HEART_REFILL_COIN_COST = 15
+        const val DAILY_COMPLETION_BONUS_XP = 150
 
         fun currentLocalDayEpochAndWeekday(): Pair<Long, Int> {
             val cal = Calendar.getInstance()
@@ -47,9 +44,7 @@ class MindRushRepository(private val dao: MindRushDao) {
 
     suspend fun ensureInitialized(): PlayerProfileEntity {
         val existing = dao.getProfileOnce()
-        if (existing != null) {
-            return syncHeartRegeneration(existing)
-        }
+        if (existing != null) return existing
         val initial = PlayerProfileEntity()
         dao.upsertProfile(initial)
         return initial
@@ -64,55 +59,46 @@ class MindRushRepository(private val dao: MindRushDao) {
         dao.upsertProfile(
             PlayerProfileEntity(
                 name = current?.name ?: "Challenger",
-                country = current?.country ?: "US",
+                avatarColorIndex = current?.avatarColorIndex ?: 0,
                 hasCompletedOnboarding = true,
                 colorblindMode = current?.colorblindMode ?: false
             )
         )
     }
 
-    suspend fun completeOnboarding(playerName: String, colorblindMode: Boolean) {
+    suspend fun completeOnboarding(
+        playerName: String,
+        avatarColorIndex: Int,
+        colorblindMode: Boolean
+    ) {
         val current = ensureInitialized()
         dao.upsertProfile(
             current.copy(
                 name = playerName.trim().ifEmpty { "Challenger" },
+                avatarColorIndex = avatarColorIndex.coerceIn(0, 4),
                 colorblindMode = colorblindMode,
                 hasCompletedOnboarding = true
             )
         )
     }
 
-    suspend fun toggleGameFavorite(gameId: Int) {
+    suspend fun toggleGameFavorite(gameId: Int): Boolean {
         val existing = dao.getGameRecordOnce(gameId) ?: GameRecordEntity(gameId = gameId)
-        dao.upsertGameRecord(existing.copy(isFavorite = !existing.isFavorite))
+        val next = !existing.isFavorite
+        dao.upsertGameRecord(existing.copy(isFavorite = next))
+        return next
     }
 
-    suspend fun syncHeartRegeneration(profile: PlayerProfileEntity? = null): PlayerProfileEntity {
-        val current = profile ?: dao.getProfileOnce() ?: PlayerProfileEntity()
-        if (current.hearts >= current.maxHearts) {
-            return current
-        }
-        val now = System.currentTimeMillis()
-        val elapsed = now - current.lastHeartRefillEpochMs
-        if (elapsed >= HEART_REGEN_INTERVAL_MS) {
-            val recovered = (elapsed / HEART_REGEN_INTERVAL_MS).toInt()
-            val newHearts = min(current.maxHearts, current.hearts + recovered)
-            val updated = current.copy(
-                hearts = newHearts,
-                lastHeartRefillEpochMs = if (newHearts >= current.maxHearts) now else current.lastHeartRefillEpochMs + recovered * HEART_REGEN_INTERVAL_MS
-            )
-            dao.upsertProfile(updated)
-            return updated
-        }
-        return current
-    }
-
-    suspend fun updatePlayerIdentity(name: String, country: String, colorblindMode: Boolean) {
+    suspend fun updatePlayerIdentity(
+        name: String,
+        avatarColorIndex: Int,
+        colorblindMode: Boolean
+    ) {
         val current = ensureInitialized()
         dao.upsertProfile(
             current.copy(
                 name = name.trim().ifEmpty { "Challenger" },
-                country = country,
+                avatarColorIndex = avatarColorIndex.coerceIn(0, 4),
                 colorblindMode = colorblindMode
             )
         )
@@ -123,51 +109,6 @@ class MindRushRepository(private val dao: MindRushDao) {
         val next = !current.colorblindMode
         dao.upsertProfile(current.copy(colorblindMode = next))
         return next
-    }
-
-    suspend fun consumeHeartForRankedMatch(): Boolean {
-        val current = syncHeartRegeneration()
-        if (current.hearts <= 0) return false
-        val now = System.currentTimeMillis()
-        val refillAnchor = if (current.hearts == current.maxHearts) now else current.lastHeartRefillEpochMs
-        dao.upsertProfile(
-            current.copy(
-                hearts = current.hearts - 1,
-                lastHeartRefillEpochMs = refillAnchor
-            )
-        )
-        return true
-    }
-
-    suspend fun spendCoins(amount: Int): Boolean {
-        val current = ensureInitialized()
-        if (current.coins < amount) return false
-        dao.upsertProfile(current.copy(coins = current.coins - amount))
-        return true
-    }
-
-    suspend fun refillHeartsWithCoins(): Boolean {
-        val current = ensureInitialized()
-        if (current.coins < HEART_REFILL_COIN_COST || current.hearts >= current.maxHearts) return false
-        dao.upsertProfile(
-            current.copy(
-                coins = current.coins - HEART_REFILL_COIN_COST,
-                hearts = current.maxHearts,
-                lastHeartRefillEpochMs = System.currentTimeMillis()
-            )
-        )
-        return true
-    }
-
-    suspend fun claimFreeHeartBonus() {
-        val current = ensureInitialized()
-        dao.upsertProfile(
-            current.copy(
-                hearts = current.maxHearts,
-                coins = current.coins + 15,
-                lastHeartRefillEpochMs = System.currentTimeMillis()
-            )
-        )
     }
 
     private suspend fun logDailyActivity(scoreDelta: Int, expDelta: Int) {
@@ -254,7 +195,7 @@ class MindRushRepository(private val dao: MindRushDao) {
         rivalCountry: String,
         rivalGradeIndex: Int,
         rounds: List<RoundTelemetry>,
-        isRanked: Boolean,
+        isStandardChallenge: Boolean,
         isDailySeedChallenge: Boolean = false
     ): BattleSettlementResult {
         var current = ensureInitialized()
@@ -267,33 +208,19 @@ class MindRushRepository(private val dao: MindRushDao) {
             else -> "DRAW"
         }
 
-        val ratingDelta = when {
-            !isRanked -> when (outcome) {
-                "WIN" -> 8
-                "DRAW" -> 2
-                else -> 0
-            }
-            outcome == "WIN" -> 24 + min(12, current.winStreak * 3)
-            outcome == "DRAW" -> 4
-            else -> -14
-        }
+        // Local calendar day epoch (fixes UTC mismatch bug for players outside UTC)
+        val (todayLocalDay, _) = currentLocalDayEpochAndWeekday()
+        val isFirstDailyCompletionToday = isDailySeedChallenge && current.lastDailySeedDay != todayLocalDay
 
-        val expEarned = when (outcome) {
-            "WIN" -> if (isRanked) 130 else 75
-            "DRAW" -> if (isRanked) 70 else 45
-            else -> if (isRanked) 40 else 25
+        val baseExp = when (outcome) {
+            "WIN" -> if (isStandardChallenge) 130 else 90
+            "DRAW" -> if (isStandardChallenge) 75 else 55
+            else -> if (isStandardChallenge) 45 else 35
         }
-
-        val league = LeagueTier.fromRating(current.rating)
-        val coinsEarned = when (outcome) {
-            "WIN" -> if (isRanked) league.winCoinReward else 8
-            "DRAW" -> 5
-            else -> 3
-        }
+        val dailyBonusXp = if (isFirstDailyCompletionToday) DAILY_COMPLETION_BONUS_XP else 0
+        val expEarned = baseExp + dailyBonusXp
 
         val newExp = current.experience + expEarned
-        val newRating = (current.rating + ratingDelta).coerceAtLeast(800)
-
         var targetGradeIndex = current.gradeIndex
         for (grade in AnimalGrade.entries) {
             if (grade.gradeIndex > targetGradeIndex && newExp >= grade.requiredExp) {
@@ -308,21 +235,30 @@ class MindRushRepository(private val dao: MindRushDao) {
             recordGameScore(r)
         }
 
-        val nextWinStreak = if (outcome == "WIN") current.winStreak + 1 else if (outcome == "LOSE") 0 else current.winStreak
-        val todayDay = System.currentTimeMillis() / (24 * 60 * 60 * 1000L)
+        val nextWinStreak = when (outcome) {
+            "WIN" -> current.winStreak + 1
+            "LOSE" -> 0
+            else -> current.winStreak
+        }
 
         val updatedProfile = current.copy(
             gradeIndex = targetGradeIndex,
-            rating = newRating,
             experience = newExp,
-            coins = current.coins + coinsEarned,
             wins = current.wins + if (outcome == "WIN") 1 else 0,
             losses = current.losses + if (outcome == "LOSE") 1 else 0,
             draws = current.draws + if (outcome == "DRAW") 1 else 0,
             winStreak = nextWinStreak,
             bestWinStreak = max(current.bestWinStreak, nextWinStreak),
-            lastDailySeedDay = if (isDailySeedChallenge) todayDay else current.lastDailySeedDay,
-            bestDailyChallengeScore = if (isDailySeedChallenge) max(current.bestDailyChallengeScore, playerTotal) else current.bestDailyChallengeScore
+            lastDailySeedDay = if (isDailySeedChallenge) todayLocalDay else current.lastDailySeedDay,
+            bestDailyChallengeScore = if (isDailySeedChallenge) {
+                if (current.lastDailySeedDay == todayLocalDay) {
+                    max(current.bestDailyChallengeScore, playerTotal)
+                } else {
+                    playerTotal
+                }
+            } else {
+                current.bestDailyChallengeScore
+            }
         )
         dao.upsertProfile(updatedProfile)
         logDailyActivity(scoreDelta = playerTotal, expDelta = expEarned)
@@ -343,11 +279,11 @@ class MindRushRepository(private val dao: MindRushDao) {
                 round2Summary = rounds.getOrNull(1)?.let { "${it.gameType.title}: ${it.playerScore} vs ${it.rivalScore}" } ?: "",
                 round3Summary = rounds.getOrNull(2)?.let { "${it.gameType.title}: ${it.playerScore} vs ${it.rivalScore}" } ?: "",
                 outcome = outcome,
-                ratingDelta = ratingDelta,
+                ratingDelta = 0,
                 expEarned = expEarned,
                 avgReactionTimeMs = avgReaction,
                 maxCombo = maxCombo,
-                isRanked = isRanked
+                isRanked = isStandardChallenge
             )
         )
 
@@ -355,9 +291,8 @@ class MindRushRepository(private val dao: MindRushDao) {
             outcome = outcome,
             playerTotalScore = playerTotal,
             rivalTotalScore = rivalTotal,
-            ratingDelta = ratingDelta,
             expEarned = expEarned,
-            coinsEarned = coinsEarned,
+            dailyBonusXp = dailyBonusXp,
             oldGrade = oldGrade,
             newGrade = AnimalGrade.fromIndex(targetGradeIndex),
             promotedGrade = promotedGrade,
@@ -370,9 +305,14 @@ class MindRushRepository(private val dao: MindRushDao) {
         var current = ensureInitialized()
         val oldBest = recordGameScore(telemetry)
         val isNewRecord = telemetry.playerScore > oldBest
-        val starRank = calculateStarRank(telemetry.playerScore)
-        val expGain = 35 + starRank * 10
-        val coinGain = 4 + starRank * 2
+        val tierBonus = when {
+            telemetry.playerScore >= 220 -> 50
+            telemetry.playerScore >= 175 -> 40
+            telemetry.playerScore >= 130 -> 30
+            telemetry.playerScore >= 85 -> 20
+            else -> 10
+        }
+        val expGain = 35 + tierBonus
 
         current = applyRoundToRadar(current, telemetry)
         val newExp = current.experience + expGain
@@ -386,8 +326,7 @@ class MindRushRepository(private val dao: MindRushDao) {
         dao.upsertProfile(
             current.copy(
                 gradeIndex = targetGradeIndex,
-                experience = newExp,
-                coins = current.coins + coinGain
+                experience = newExp
             )
         )
         logDailyActivity(scoreDelta = telemetry.playerScore, expDelta = expGain)
@@ -397,9 +336,7 @@ class MindRushRepository(private val dao: MindRushDao) {
             score = telemetry.playerScore,
             previousBest = oldBest,
             isNewRecord = isNewRecord,
-            starRank = starRank,
-            expEarned = expGain,
-            coinsEarned = coinGain
+            expEarned = expGain
         )
     }
 
@@ -416,22 +353,19 @@ class MindRushRepository(private val dao: MindRushDao) {
             recordGameScore(r)
         }
 
-        val expEarned = if (passed && current.gradeIndex < AnimalGrade.entries.lastIndex) 200 else 45
+        val expEarned = if (passed && current.gradeIndex < AnimalGrade.entries.lastIndex) 200 else 50
         if (passed && current.gradeIndex < AnimalGrade.entries.lastIndex) {
             val newExp = max(current.experience + expEarned, nextGrade.requiredExp)
             dao.upsertProfile(
                 current.copy(
                     gradeIndex = nextGradeIndex,
-                    experience = newExp,
-                    coins = current.coins + 35,
-                    rating = current.rating + 35
+                    experience = newExp
                 )
             )
         } else {
             dao.upsertProfile(
                 current.copy(
-                    experience = current.experience + expEarned,
-                    coins = current.coins + 8
+                    experience = current.experience + expEarned
                 )
             )
         }
@@ -442,16 +376,9 @@ class MindRushRepository(private val dao: MindRushDao) {
             totalScore = totalScore,
             requiredScore = targetScore,
             oldGrade = AnimalGrade.fromIndex(current.gradeIndex),
-            targetGrade = nextGrade
+            targetGrade = nextGrade,
+            expEarned = expEarned
         )
-    }
-
-    fun calculateStarRank(score: Int): Int = when {
-        score >= 220 -> 5
-        score >= 175 -> 4
-        score >= 130 -> 3
-        score >= 85 -> 2
-        else -> 1
     }
 }
 
@@ -459,9 +386,8 @@ data class BattleSettlementResult(
     val outcome: String,
     val playerTotalScore: Int,
     val rivalTotalScore: Int,
-    val ratingDelta: Int,
     val expEarned: Int,
-    val coinsEarned: Int,
+    val dailyBonusXp: Int,
     val oldGrade: AnimalGrade,
     val newGrade: AnimalGrade,
     val promotedGrade: Boolean,
@@ -474,9 +400,7 @@ data class SoloSettlementResult(
     val score: Int,
     val previousBest: Int,
     val isNewRecord: Boolean,
-    val starRank: Int,
-    val expEarned: Int,
-    val coinsEarned: Int
+    val expEarned: Int
 )
 
 data class ForceGradeUpExamResult(
@@ -484,5 +408,6 @@ data class ForceGradeUpExamResult(
     val totalScore: Int,
     val requiredScore: Int,
     val oldGrade: AnimalGrade,
-    val targetGrade: AnimalGrade
+    val targetGrade: AnimalGrade,
+    val expEarned: Int
 )

@@ -1,6 +1,10 @@
 package com.example
 
 import me.mindrush.model.AnimalGrade
+import me.mindrush.model.BotOpponentGenerator
+import me.mindrush.model.ChallengerPace
+import me.mindrush.model.CognitiveAxis
+import me.mindrush.model.CognitiveRadarScores
 import me.mindrush.model.MiniGameType
 import me.mindrush.model.PuzzleGenerator
 import me.mindrush.model.ScoringEngine
@@ -19,6 +23,33 @@ class ExampleUnitTest {
         val battleSet = MiniGameType.drawDiverseBattleSet(42L)
         assertEquals(3, battleSet.size)
         assertEquals(3, battleSet.map { it.primaryAxis }.toSet().size)
+    }
+
+    @Test
+    fun `drawBattleSet pins featured game to round 1 and respects focus axis`() {
+        val featured = MiniGameType.REFLECTION
+        val featuredSet = MiniGameType.drawBattleSet(seed = 99L, featuredFirstGame = featured)
+        assertEquals(3, featuredSet.size)
+        assertEquals(featured, featuredSet.first())
+        assertEquals(3, featuredSet.toSet().size)
+
+        val focusedSet = MiniGameType.drawBattleSet(seed = 123L, focusAxis = CognitiveAxis.MEMORY)
+        assertEquals(3, focusedSet.size)
+        assertEquals(3, focusedSet.toSet().size)
+        assertTrue(focusedSet.all { it.primaryAxis == CognitiveAxis.MEMORY || it.secondaryAxis == CognitiveAxis.MEMORY })
+    }
+
+    @Test
+    fun `challenger pace scales rival strength monotonically`() {
+        val baseRadar = CognitiveRadarScores(500, 500, 500, 500, 500, 500)
+        val chill = BotOpponentGenerator.createRivalForPlayer(10, 1200, baseRadar, seed = 777L, pace = ChallengerPace.CHILL)
+        val balanced = BotOpponentGenerator.createRivalForPlayer(10, 1200, baseRadar, seed = 777L, pace = ChallengerPace.BALANCED)
+        val sharp = BotOpponentGenerator.createRivalForPlayer(10, 1200, baseRadar, seed = 777L, pace = ChallengerPace.SHARP)
+
+        assertTrue(chill.grade.gradeIndex <= balanced.grade.gradeIndex)
+        assertTrue(balanced.grade.gradeIndex <= sharp.grade.gradeIndex)
+        assertTrue(chill.radarScores.averageScore() < balanced.radarScores.averageScore())
+        assertTrue(balanced.radarScores.averageScore() < sharp.radarScores.averageScore())
     }
 
     @Test

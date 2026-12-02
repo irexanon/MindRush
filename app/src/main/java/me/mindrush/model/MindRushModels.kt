@@ -514,6 +514,39 @@ enum class MiniGameType(
                 pool[rng.nextInt(pool.size)]
             }
         }
+
+        /**
+         * Flexible 3-round draw supporting either a guaranteed Round 1 featured game
+         * or a focused cognitive category mix.
+         */
+        fun drawBattleSet(
+            seed: Long,
+            focusAxis: CognitiveAxis? = null,
+            featuredFirstGame: MiniGameType? = null
+        ): List<MiniGameType> {
+            val rng = Random(seed)
+            if (featuredFirstGame != null) {
+                val otherByAxis = entries
+                    .filter { it != featuredFirstGame && it.primaryAxis != featuredFirstGame.primaryAxis }
+                    .groupBy { it.primaryAxis }
+                val extraGames = otherByAxis.keys.toList().shuffled(rng).take(2).map { axis ->
+                    val pool = otherByAxis[axis].orEmpty()
+                    pool[rng.nextInt(pool.size)]
+                }
+                return listOf(featuredFirstGame) + extraGames
+            }
+            if (focusAxis != null) {
+                val matching = entries.filter {
+                    it.primaryAxis == focusAxis || it.secondaryAxis == focusAxis
+                }.shuffled(rng)
+                if (matching.size >= 3) {
+                    return matching.take(3)
+                }
+                val fallback = entries.filter { it !in matching }.shuffled(rng)
+                return (matching + fallback).take(3)
+            }
+            return drawDiverseBattleSet(seed)
+        }
     }
 }
 
@@ -720,52 +753,64 @@ data class RoundTelemetry(
         }
 }
 
+enum class ChallengerPace(
+    val label: String,
+    val subtitle: String,
+    val gradeOffset: Int,
+    val statOffset: Int
+) {
+    CHILL("Relaxed", "Steady rhythm · Warm-up pace", -2, -90),
+    BALANCED("Balanced", "Matched to your current skill", 0, 0),
+    SHARP("Sharp", "Fast combos · High pressure", 3, 120)
+}
+
 object BotOpponentGenerator {
     private val botRoster = listOf(
-        Triple("Kenji", "JP", "Good luck!"),
-        Triple("Aria", "US", "Ready!"),
-        Triple("Lucas", "DE", "Fast!"),
-        Triple("Sora", "KR", "Let's go!"),
-        Triple("Elena", "UK", "Good luck!"),
-        Triple("Zayd", "AE", "Ready!"),
-        Triple("Mateo", "BR", "Fast!"),
-        Triple("Chloe", "FR", "Nice!"),
-        Triple("Haruto", "JP", "Good luck!"),
-        Triple("Nova", "CA", "Ready!")
+        Pair("Kenji", "Owl"),
+        Pair("Aria", "Eagle"),
+        Pair("Lucas", "Fox"),
+        Pair("Sora", "Raven"),
+        Pair("Elena", "Dolphin"),
+        Pair("Zayd", "Lion"),
+        Pair("Mateo", "Horse"),
+        Pair("Chloe", "Cat"),
+        Pair("Haruto", "Shark"),
+        Pair("Nova", "Phoenix")
     )
 
     fun createRivalForPlayer(
         playerGradeIndex: Int,
         playerRating: Int,
         playerRadar: CognitiveRadarScores,
-        seed: Long = System.currentTimeMillis()
+        seed: Long = System.currentTimeMillis(),
+        pace: ChallengerPace = ChallengerPace.BALANCED
     ): BotRivalProfile {
         val rng = Random(seed)
-        val (name, country, stamp) = botRoster[rng.nextInt(botRoster.size)]
-        val gradeDelta = rng.nextInt(-1, 2)
+        val (name, _) = botRoster[rng.nextInt(botRoster.size)]
+        val gradeDelta = rng.nextInt(-1, 2) + pace.gradeOffset
         val rivalGrade = AnimalGrade.fromIndex((playerGradeIndex + gradeDelta).coerceIn(0, 24))
-        val rivalRating = (playerRating + rng.nextInt(-45, 55)).coerceAtLeast(950)
+        val rivalRating = (playerRating + rng.nextInt(-45, 55) + pace.statOffset).coerceAtLeast(950)
         val playerAvg = playerRadar.averageScore()
         val effectivePlayerBase = if (playerAvg == 0) 360 else playerAvg
-        val baseStat = (effectivePlayerBase + rng.nextInt(-40, 50)).coerceIn(300, 960)
+        val baseStat = (effectivePlayerBase + pace.statOffset + rng.nextInt(-35, 45)).coerceIn(260, 960)
 
         val radar = CognitiveRadarScores(
-            speed = (baseStat + rng.nextInt(-65, 65)).coerceIn(280, 980),
-            judgment = (baseStat + rng.nextInt(-65, 65)).coerceIn(280, 980),
-            calculation = (baseStat + rng.nextInt(-65, 65)).coerceIn(280, 980),
-            accuracy = (baseStat + rng.nextInt(-65, 65)).coerceIn(280, 980),
-            observation = (baseStat + rng.nextInt(-65, 65)).coerceIn(280, 980),
-            memory = (baseStat + rng.nextInt(-65, 65)).coerceIn(280, 980)
+            speed = (baseStat + rng.nextInt(-60, 60)).coerceIn(240, 980),
+            judgment = (baseStat + rng.nextInt(-60, 60)).coerceIn(240, 980),
+            calculation = (baseStat + rng.nextInt(-60, 60)).coerceIn(240, 980),
+            accuracy = (baseStat + rng.nextInt(-60, 60)).coerceIn(240, 980),
+            observation = (baseStat + rng.nextInt(-60, 60)).coerceIn(240, 980),
+            memory = (baseStat + rng.nextInt(-60, 60)).coerceIn(240, 980)
         )
 
         return BotRivalProfile(
             name = name,
-            country = country,
+            country = "",
             grade = rivalGrade,
             rating = rivalRating,
             winStreak = rng.nextInt(0, 6),
             radarScores = radar,
-            greetingStamp = stamp
+            greetingStamp = ""
         )
     }
 
@@ -780,9 +825,9 @@ object BotOpponentGenerator {
         seed: Long
     ): List<Pair<Int, Int>> {
         val rng = Random(seed)
-        val skillFactor = (rivalRadar.getScore(gameType.primaryAxis) / 1000f).coerceIn(0.32f, 0.92f)
+        val skillFactor = (rivalRadar.getScore(gameType.primaryAxis) / 1000f).coerceIn(0.28f, 0.94f)
         val gradeFactor = (rivalGrade.gradeIndex / 24f).coerceIn(0f, 1f)
-        val combinedSkill = (skillFactor * 0.65f + gradeFactor * 0.35f).coerceIn(0.30f, 0.95f)
+        val combinedSkill = (skillFactor * 0.65f + gradeFactor * 0.35f).coerceIn(0.26f, 0.95f)
 
         val events = mutableListOf<Pair<Int, Int>>()
         val minStep = gameType.botStepRangeSec.first.coerceAtLeast(1)
@@ -792,7 +837,7 @@ object BotOpponentGenerator {
         var botRunningScore = 0
 
         while (currentSec <= 19) {
-            val isCorrect = rng.nextFloat() < (0.76f + combinedSkill * 0.17f)
+            val isCorrect = rng.nextFloat() < (0.74f + combinedSkill * 0.19f)
             val baseReaction = minStep * 420L
             val simulatedReactionMs = rng.nextLong(
                 baseReaction.coerceAtLeast(320L),

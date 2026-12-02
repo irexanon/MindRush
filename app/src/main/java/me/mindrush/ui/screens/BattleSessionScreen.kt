@@ -15,14 +15,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,17 +37,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -67,14 +63,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,20 +77,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import me.mindrush.data.local.PlayerProfileEntity
 import me.mindrush.model.AnimalGrade
-import me.mindrush.model.CognitiveRadarScores
 import me.mindrush.model.MiniGameType
 import me.mindrush.model.ScoringEngine
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.components.AnimalGradeCrest
 import me.mindrush.ui.components.CelebrationConfettiOverlay
-import me.mindrush.ui.components.HexRadarChart
 import me.mindrush.ui.components.MiniGameArtworkCanvas
 import me.mindrush.ui.components.PerformanceGaugeMeter
 import me.mindrush.ui.components.PersonalMasteryComparisonCard
 import me.mindrush.ui.components.RotatingSunburstRays
 import me.mindrush.ui.components.ScoreJuiceOverlay
 import me.mindrush.ui.components.ScoreTrendLineChart
-import me.mindrush.ui.components.SpinningRouletteWheel
 import me.mindrush.ui.components.Tactile3DButton
 import me.mindrush.ui.components.TactileSurfaceCard
 import me.mindrush.ui.components.TugOfWarBattleHud
@@ -104,9 +96,11 @@ import me.mindrush.ui.screens.games.LocalRoundElapsedMs
 import me.mindrush.ui.screens.games.LocalRoundPaused
 import me.mindrush.ui.screens.games.MiniGameHowToDemo
 import me.mindrush.ui.screens.games.MiniGameStageDispatcher
+import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroDark
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.DisplayFont
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
@@ -116,7 +110,6 @@ import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.MintSuccessDark
-import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
 import me.mindrush.ui.theme.StudioBorderSoft
@@ -127,6 +120,7 @@ import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.TrophyGoldTint
+import me.mindrush.ui.theme.avatarBrushForIndex
 import me.mindrush.ui.viewmodel.ActiveSessionState
 import me.mindrush.ui.viewmodel.BattleStage
 import me.mindrush.ui.viewmodel.MindRushViewModel
@@ -151,7 +145,10 @@ fun BattleSessionScreen(
             BattleStage.ACTIVE_ROUND -> {
                 if (session.isPaused) viewModel.resumeRound() else viewModel.pauseRound()
             }
-            BattleStage.VS_INTRO, BattleStage.ROULETTE_CHOICE, BattleStage.ROUND_INTERVAL, BattleStage.HOW_TO -> {
+            BattleStage.MATCH_BRIEFING -> {
+                viewModel.exitSessionToHub()
+            }
+            BattleStage.ROUND_INTERVAL, BattleStage.HOW_TO -> {
                 if (session.mode == SessionMode.SOLO_TRAINING) {
                     viewModel.exitSessionToHub()
                 } else {
@@ -166,7 +163,7 @@ fun BattleSessionScreen(
     val haptic = LocalHapticFeedback.current
     val shakeOffset = remember { Animatable(0f) }
 
-    // Trauma-decay horizontal micro-shake on wrong answers (`game-feel` skill)
+    // Trauma-decay horizontal micro-shake on wrong answers
     LaunchedEffect(session.answerEventCounter) {
         if (session.stage == BattleStage.ACTIVE_ROUND && session.answerEventCounter > 0) {
             if (session.lastAnswerWasCorrect == false) {
@@ -209,14 +206,13 @@ fun BattleSessionScreen(
             AnimatedContent(
                 targetState = session.stage,
                 transitionSpec = {
-                    (fadeIn(tween(220)) + scaleIn(initialScale = 0.96f, animationSpec = tween(220))) togetherWith
-                        fadeOut(tween(150))
+                    (fadeIn(tween(200)) + scaleIn(initialScale = 0.96f, animationSpec = tween(200))) togetherWith
+                        fadeOut(tween(140))
                 },
                 label = "battle_stage_transition"
             ) { stage ->
                 when (stage) {
-                    BattleStage.VS_INTRO -> VsIntroStage(session, profile, viewModel)
-                    BattleStage.ROULETTE_CHOICE -> RouletteChoiceStage(session, profile, viewModel)
+                    BattleStage.MATCH_BRIEFING -> MatchBriefingStage(session, profile, viewModel)
                     BattleStage.ROUND_INTERVAL -> RoundIntervalStage(session, profile, viewModel)
                     BattleStage.HOW_TO -> HowToBriefingStage(
                         session = session,
@@ -248,11 +244,7 @@ fun BattleSessionScreen(
             title = { Text("Leave Match?", style = MaterialTheme.typography.headlineMedium, color = InkPrimary) },
             text = {
                 Text(
-                    text = if (session.mode == SessionMode.RANKED_BATTLE) {
-                        "Leaving a Ranked 1v1 match now will forfeit this match and your Heart will not be returned."
-                    } else {
-                        "Are you sure you want to leave this match and return Home?"
-                    },
+                    text = "Leave this match now and return Home? Current round progress won't be saved.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkSecondary
                 )
@@ -281,356 +273,220 @@ fun BattleSessionScreen(
     }
 }
 
+/**
+ * Single snappy pre-match briefing screen replacing the old 2-screen fake matchmaking + paid roulette flow.
+ * Shows your opponent, the 3 drawn mini-games (tap any game to freely move it to Round 1),
+ * and one unified Coral 3D "Start Round 1" button.
+ */
 @Composable
-private fun VsIntroStage(
+private fun MatchBriefingStage(
     session: ActiveSessionState,
     profile: PlayerProfileEntity,
     viewModel: MindRushViewModel
 ) {
     val playerGrade = AnimalGrade.fromIndex(profile.gradeIndex)
     val rival = session.rival
-    val playerRadar = CognitiveRadarScores(
-        profile.speedScore, profile.judgmentScore, profile.calculationScore,
-        profile.accuracyScore, profile.observationScore, profile.memoryScore
-    )
-
-    var isMatched by remember(session.seed) { mutableStateOf(false) }
-    LaunchedEffect(session.seed) {
-        delay(820L)
-        isMatched = true
-        GameSoundEngine.playMatchFoundChime()
+    val modeLabel = when (session.mode) {
+        SessionMode.DAILY_WORKOUT -> "DAILY WORKOUT"
+        SessionMode.CUSTOM_MIX -> session.focusAxis?.let { "CUSTOM · ${it.label.uppercase()}" } ?: "CUSTOM MIX"
+        else -> "QUICK MATCH"
     }
-
-    // Compute real Tactical Edge Callouts from 6-axis cognitive comparison
-    val (playerEdgeAxis, rivalEdgeAxis) = remember(playerRadar, rival) {
-        val r = rival?.radarScores ?: CognitiveRadarScores()
-        val deltas = listOf(
-            "Speed" to (playerRadar.speed - r.speed),
-            "Judgment" to (playerRadar.judgment - r.judgment),
-            "Calculation" to (playerRadar.calculation - r.calculation),
-            "Accuracy" to (playerRadar.accuracy - r.accuracy),
-            "Observation" to (playerRadar.observation - r.observation),
-            "Memory" to (playerRadar.memory - r.memory)
-        )
-        val yourBest = deltas.maxByOrNull { it.second }?.first ?: "Speed"
-        val aiBest = deltas.minByOrNull { it.second }?.first ?: "Memory"
-        yourBest to aiBest
-    }
-
-    AnimatedContent(
-        targetState = isMatched,
-        transitionSpec = {
-            (fadeIn(tween(240)) + scaleIn(initialScale = 0.94f, animationSpec = tween(240))) togetherWith
-                fadeOut(tween(150))
-        },
-        label = "vs_match_reveal"
-    ) { matched ->
-        if (!matched) {
-            val inf = rememberInfiniteTransition(label = "radar_pulse")
-            val pulse1 by inf.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Restart),
-                label = "pulse1"
-            )
-            val pulse2 by inf.animateFloat(
-                initialValue = 0.5f,
-                targetValue = 1.5f,
-                animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Restart),
-                label = "pulse2"
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(SkySoftTint)
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = when (session.mode) {
-                            SessionMode.DAILY_SEED_BATTLE -> "DAILY CHALLENGE • AI ARENA"
-                            SessionMode.PRACTICE_BATTLE -> "PRACTICE MATCH • AI ARENA"
-                            else -> "RANKED 1v1 • AI ARENA"
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = SkyPrimaryDark
-                    )
-                }
-
-                Box(
-                    modifier = Modifier.size(190.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val c = Offset(size.width / 2f, size.height / 2f)
-                        val maxR = size.minDimension * 0.48f
-                        val p1 = pulse1 % 1f
-                        val p2 = pulse2 % 1f
-                        drawCircle(
-                            color = SkyPrimary.copy(alpha = (1f - p1) * 0.45f),
-                            radius = maxR * (0.35f + p1 * 0.65f),
-                            center = c,
-                            style = Stroke(width = 3.dp.toPx())
-                        )
-                        drawCircle(
-                            color = CoralHero.copy(alpha = (1f - p2) * 0.35f),
-                            radius = maxR * (0.35f + p2 * 0.65f),
-                            center = c,
-                            style = Stroke(width = 2.5.dp.toPx())
-                        )
-                    }
-                    AnimalGradeCrest(grade = playerGrade, size = 76.dp)
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "CALIBRATING AI RIVAL...",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = InkPrimary
-                    )
-                    Text(
-                        text = "Matching G${playerGrade.gradeIndex} tier & 6-axis skill profile",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = InkSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(CoralSoftTint)
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = when (session.mode) {
-                                SessionMode.DAILY_SEED_BATTLE -> "DAILY CHALLENGE • AI RIVAL"
-                                SessionMode.PRACTICE_BATTLE -> "PRACTICE MATCH • AI RIVAL"
-                                else -> "RANKED 1v1 • AI ARENA"
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            color = CoralHero
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text("CHALLENGER READY", style = MaterialTheme.typography.headlineLarge, color = InkPrimary)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TactileSurfaceCard(
-                        surfaceColor = SkySoftTint,
-                        borderColor = SkyPrimary,
-                        cornerRadius = 20.dp,
-                        lipHeight = 3.dp,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            AnimalGradeCrest(grade = playerGrade, size = 56.dp)
-                            Text(profile.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary, maxLines = 1)
-                            Text("RP ${profile.rating}", fontFamily = TelemetryMonoFont, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SkyPrimaryDark)
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(CoralHero),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("VS", fontFamily = TelemetryMonoFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
-                    }
-
-                    TactileSurfaceCard(
-                        surfaceColor = CoralSoftTint,
-                        borderColor = CoralHero,
-                        cornerRadius = 20.dp,
-                        lipHeight = 3.dp,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            AnimalGradeCrest(grade = rival?.grade ?: AnimalGrade.GRADE0, size = 56.dp)
-                            Text(rival?.name ?: "AI Rival", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary, maxLines = 1)
-                            Text("AI • RP ${rival?.rating ?: 1000}", fontFamily = TelemetryMonoFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CoralHero)
-                        }
-                    }
-                }
-
-                // Tactical Edge Callout Chips
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(SkySoftTint)
-                            .border(1.dp, SkyPrimary.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Your Edge: $playerEdgeAxis",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = SkyPrimaryDark,
-                            maxLines = 1
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(CoralSoftTint)
-                            .border(1.dp, CoralHero.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "AI Edge: $rivalEdgeAxis",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = CoralHeroDark,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                TactileSurfaceCard(
-                    surfaceColor = StudioSurfaceWhite,
-                    cornerRadius = 22.dp,
-                    lipHeight = 3.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("SKILL COMPARISON", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
-                        HexRadarChart(
-                            playerScores = playerRadar,
-                            rivalScores = rival?.radarScores,
-                            modifier = Modifier.size(204.dp)
-                        )
-                    }
-                }
-
-                Tactile3DButton(
-                    onClick = { viewModel.proceedToRouletteChoice() },
-                    faceColor = SkyPrimary,
-                    lipColor = SkyPrimaryDark,
-                    cornerRadius = 18.dp,
-                    depth = 4.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .testTag("vs_continue_button")
-                ) {
-                    Text("Pick Match Games", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RouletteChoiceStage(
-    session: ActiveSessionState,
-    profile: PlayerProfileEntity,
-    viewModel: MindRushViewModel
-) {
-    val firstGame = session.roundGames.firstOrNull() ?: MiniGameType.OPERATIONS
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "3-ROUND MATCH DRAW • ${session.rouletteSecondsLeft}s",
-                fontFamily = TelemetryMonoFont,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = CoralHero
-            )
-            Text("MATCH GAMES", style = MaterialTheme.typography.headlineLarge, color = InkPrimary)
-            Text(
-                text = "3 random games picked for this match",
-                style = MaterialTheme.typography.bodySmall,
-                color = InkSecondary
-            )
+        // Header Row with instant Back button + Mode badge
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(StudioSurfaceWhite)
+                    .border(1.dp, StudioBorderSoft, CircleShape)
+                    .clickable {
+                        GameSoundEngine.playButtonClick()
+                        viewModel.exitSessionToHub()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = InkPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(CoralSoftTint)
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = modeLabel,
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = CoralHero
+                )
+            }
+
+            Spacer(modifier = Modifier.size(44.dp))
         }
 
-        SpinningRouletteWheel(
-            selectedFirstGame = firstGame,
-            roundGames = session.roundGames
-        )
+        // Compact You vs Challenger matchup strip
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            TactileSurfaceCard(
+                surfaceColor = StudioSurfaceWhite,
+                borderColor = StudioBorderSoft,
+                cornerRadius = 20.dp,
+                lipHeight = 3.dp,
+                modifier = Modifier.weight(1f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(avatarBrushForIndex(profile.avatarColorIndex))
+                            .border(2.dp, StudioSurfaceWhite, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AnimalGradeCrest(grade = playerGrade, size = 38.dp)
+                    }
+                    Text(
+                        text = profile.name,
+                        fontFamily = DisplayFont,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "G${playerGrade.gradeIndex} · ${playerGrade.animalName}",
+                        fontFamily = BodyFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = InkSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
 
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(CoralHero),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "VS",
+                    fontFamily = TelemetryMonoFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = Color.White
+                )
+            }
+
+            TactileSurfaceCard(
+                surfaceColor = CoralSoftTint,
+                borderColor = CoralHero.copy(alpha = 0.45f),
+                cornerRadius = 20.dp,
+                lipHeight = 3.dp,
+                modifier = Modifier.weight(1f)
+            ) {
+                val rivalGrade = rival?.grade ?: AnimalGrade.GRADE0
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    AnimalGradeCrest(grade = rivalGrade, size = 54.dp)
+                    Text(
+                        text = rival?.name ?: "Challenger",
+                        fontFamily = DisplayFont,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "G${rivalGrade.gradeIndex} · ${session.pace.label}",
+                        fontFamily = BodyFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = CoralHeroDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // 3-Round Game Lineup (free tap to move any game to Round 1)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "Tap a game to play it first (5 Coins • You have ${profile.coins})",
-                style = MaterialTheme.typography.labelMedium,
-                color = InkSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "3-ROUND LINEUP",
+                    fontFamily = BodyFont,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkMuted,
+                    letterSpacing = 0.8.sp
+                )
+                Text(
+                    text = "Tap any game to start with it",
+                    fontFamily = BodyFont,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = InkSecondary
+                )
+            }
+
             session.roundGames.forEachIndexed { idx, game ->
                 val isFirst = idx == 0
                 TactileSurfaceCard(
-                    surfaceColor = if (isFirst) SkySoftTint else StudioSurfaceWhite,
-                    borderColor = if (isFirst) SkyPrimary else StudioBorderSoft,
-                    cornerRadius = 16.dp,
+                    surfaceColor = if (isFirst) CoralSoftTint else StudioSurfaceWhite,
+                    borderColor = if (isFirst) CoralHero else StudioBorderSoft,
+                    cornerRadius = 18.dp,
                     lipHeight = 2.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !isFirst && !session.paidChoiceUsed) {
-                            viewModel.overrideRouletteFirstGameWithCoins(game)
+                        .clickable(enabled = !isFirst) {
+                            viewModel.setRoundOneGame(game)
                         }
                 ) {
                     Row(
@@ -649,14 +505,14 @@ private fun RouletteChoiceStage(
                                 MiniGameArtworkCanvas(
                                     gameType = game,
                                     modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(11.dp))
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
                                 )
                                 Box(
                                     modifier = Modifier
                                         .offset(x = 3.dp, y = 3.dp)
                                         .clip(CircleShape)
-                                        .background(if (isFirst) SkyPrimary else InkPrimary)
+                                        .background(if (isFirst) CoralHero else InkPrimary)
                                         .padding(horizontal = 5.dp, vertical = 1.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -670,32 +526,54 @@ private fun RouletteChoiceStage(
                                 }
                             }
                             Column {
-                                Text(game.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary)
-                                Text(game.primaryAxis.label, style = MaterialTheme.typography.bodySmall, color = InkSecondary)
+                                Text(
+                                    text = game.title,
+                                    fontFamily = DisplayFont,
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${game.primaryAxis.label} · 20s",
+                                    fontFamily = BodyFont,
+                                    fontSize = 11.5.sp,
+                                    color = InkSecondary
+                                )
                             }
                         }
-                        if (!isFirst && !session.paidChoiceUsed) {
-                            Text("SET R1 (-5)", fontFamily = TelemetryMonoFont, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TrophyGoldDark)
-                        } else if (isFirst) {
-                            Text("FIRST UP", fontFamily = TelemetryMonoFont, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SkyPrimaryDark)
-                        }
+
+                        Text(
+                            text = if (isFirst) "FIRST UP" else "SET R1",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isFirst) CoralHero else InkMuted
+                        )
                     }
                 }
             }
         }
 
+        Spacer(modifier = Modifier.height(4.dp))
+
         Tactile3DButton(
-            onClick = { viewModel.proceedToRoundInterval() },
-            faceColor = SkyPrimary,
-            lipColor = SkyPrimaryDark,
-            cornerRadius = 18.dp,
+            onClick = { viewModel.startCurrentRound() },
+            faceColor = CoralHero,
+            lipColor = CoralHeroDark,
+            cornerRadius = 22.dp,
             depth = 4.dp,
+            pulseIdle = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp)
-                .testTag("roulette_lock_button")
+                .height(58.dp)
+                .testTag("start_round_1_button")
         ) {
-            Text("Start Round 1", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                Text("Start Round 1", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            }
         }
     }
 }
@@ -717,10 +595,16 @@ private fun RoundIntervalStage(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("ROUND $roundNum OF ${session.roundGames.size}", style = MaterialTheme.typography.labelLarge, color = CoralHero)
-            Text(nextGame.title, style = MaterialTheme.typography.displayMedium, color = InkPrimary)
-            Text("${nextGame.primaryAxis.label} • ${nextGame.subtitle}", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "ROUND $roundNum OF ${session.roundGames.size}",
+                fontFamily = TelemetryMonoFont,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = CoralHero
+            )
+            Text(nextGame.title, style = MaterialTheme.typography.displayMedium, color = InkPrimary, textAlign = TextAlign.Center)
+            Text("${nextGame.primaryAxis.label} · ${nextGame.subtitle}", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
         }
 
         // Running Scoreboard
@@ -738,7 +622,7 @@ private fun RoundIntervalStage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(profile.name.take(10), style = MaterialTheme.typography.labelLarge, color = SkyPrimaryDark)
+                    Text(profile.name.take(12), style = MaterialTheme.typography.labelLarge, color = MemoryVioletDark)
                     Text(
                         text = "${session.playerTotalScoreSoFar}",
                         fontFamily = TelemetryMonoFont,
@@ -749,7 +633,7 @@ private fun RoundIntervalStage(
                 }
                 Text("VS", fontFamily = TelemetryMonoFont, fontWeight = FontWeight.Bold, color = InkMuted)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(session.rival?.name?.take(10) ?: "Rival", style = MaterialTheme.typography.labelLarge, color = CoralHero)
+                    Text(session.rival?.name?.take(12) ?: "Challenger", style = MaterialTheme.typography.labelLarge, color = CoralHero)
                     Text(
                         text = "${session.rivalTotalScoreSoFar}",
                         fontFamily = TelemetryMonoFont,
@@ -761,56 +645,20 @@ private fun RoundIntervalStage(
             }
         }
 
-        // Artwork Preview + Quick Reaction Stamps
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            MiniGameArtworkCanvas(
-                gameType = nextGame,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(144.dp)
-                    .clip(RoundedCornerShape(22.dp))
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf("Good luck!", "Fast!", "Ready!", "Nice!").forEach { stamp ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (session.playerStamp == stamp) CoralSoftTint else StudioSurfaceWhite)
-                            .border(1.dp, if (session.playerStamp == stamp) CoralHero else StudioBorderSoft, RoundedCornerShape(12.dp))
-                            .clickable {
-                                GameSoundEngine.playButtonClick()
-                                viewModel.sendEmojiStamp(stamp)
-                            }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(stamp, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = InkPrimary, maxLines = 1)
-                    }
-                }
-            }
-            if (session.rivalStamp != null) {
-                Text(
-                    text = "${session.rival?.name ?: "Rival"}: \"${session.rivalStamp}\"",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = CoralHero,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
+        // Artwork Preview (zero fake reaction stamps)
+        MiniGameArtworkCanvas(
+            gameType = nextGame,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(152.dp)
+                .clip(RoundedCornerShape(22.dp))
+        )
 
         Tactile3DButton(
-            onClick = { viewModel.startCurrentRoundHowTo() },
-            faceColor = SkyPrimary,
-            lipColor = SkyPrimaryDark,
-            cornerRadius = 18.dp,
+            onClick = { viewModel.startCurrentRound() },
+            faceColor = CoralHero,
+            lipColor = CoralHeroDark,
+            cornerRadius = 20.dp,
             depth = 4.dp,
             pulseIdle = true,
             modifier = Modifier
@@ -977,8 +825,8 @@ private fun HowToBriefingStage(
 
                     Tactile3DButton(
                         onClick = { viewModel.beginActiveGameplayRound() },
-                        faceColor = SkyPrimary,
-                        lipColor = SkyPrimaryDark,
+                        faceColor = CoralHero,
+                        lipColor = CoralHeroDark,
                         cornerRadius = 18.dp,
                         depth = 4.dp,
                         modifier = Modifier
@@ -1219,11 +1067,7 @@ private fun ActiveRoundStage(
                             }
                         }
                         Text(
-                            text = if (session.mode == SessionMode.RANKED_BATTLE) {
-                                "Quitting a Ranked match will not return your Heart."
-                            } else {
-                                "Your round clock is safely paused."
-                            },
+                            text = "Your round clock is safely paused.",
                             style = MaterialTheme.typography.bodySmall,
                             color = InkSecondary,
                             textAlign = TextAlign.Center
@@ -1231,8 +1075,8 @@ private fun ActiveRoundStage(
 
                         Tactile3DButton(
                             onClick = { viewModel.resumeRound() },
-                            faceColor = SkyPrimary,
-                            lipColor = SkyPrimaryDark,
+                            faceColor = CoralHero,
+                            lipColor = CoralHeroDark,
                             cornerRadius = 16.dp,
                             depth = 4.dp,
                             modifier = Modifier
@@ -1379,14 +1223,20 @@ private fun BattleResultStage(
                 calloutSubtitle = "Score: ${result?.playerTotalScore ?: 0} vs ${result?.rivalTotalScore ?: 0}  •  Speed $reactionLabel"
             )
 
-            // Reward Strip
+            // Reward Strip (honest offline Score, XP, Accuracy)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ResultRewardPill("RATING", "${if ((result?.ratingDelta ?: 0) >= 0) "+" else ""}${result?.ratingDelta ?: 0}", SkyPrimaryDark, SkySoftTint, Modifier.weight(1f))
-                ResultRewardPill("EXP", "+${result?.expEarned ?: 0}", MemoryVioletDark, MemoryVioletTint, Modifier.weight(1f))
-                ResultRewardPill("COINS", "+${result?.coinsEarned ?: 0}", TrophyGoldDark, TrophyGoldTint, Modifier.weight(1f))
+                ResultRewardPill("SCORE", "${result?.playerTotalScore ?: 0}", SkyPrimaryDark, SkySoftTint, Modifier.weight(1f))
+                ResultRewardPill(
+                    label = if ((result?.dailyBonusXp ?: 0) > 0) "EXP (+DAILY)" else "EXP",
+                    value = "+${result?.expEarned ?: 0}",
+                    accent = MemoryVioletDark,
+                    tint = MemoryVioletTint,
+                    modifier = Modifier.weight(1f)
+                )
+                ResultRewardPill("ACCURACY", "$overallAccuracy%", MintSuccessDark, MintSoftTint, Modifier.weight(1f))
             }
 
             if (result?.promotedGrade == true) {
@@ -1465,7 +1315,14 @@ private fun BattleResultStage(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Tactile3DButton(
-                    onClick = { viewModel.startBattleSession(session.mode) },
+                    onClick = {
+                        viewModel.startBattleSession(
+                            mode = session.mode,
+                            focusAxis = session.focusAxis,
+                            pace = session.pace,
+                            featuredFirstGame = session.featuredFirstGame
+                        )
+                    },
                     faceColor = StudioSurfaceWhite,
                     lipColor = StudioShadowLip,
                     borderColor = StudioBorderSoft,
@@ -1478,7 +1335,7 @@ private fun BattleResultStage(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Filled.Refresh, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(18.dp))
                         Text(
-                            text = if (session.mode == SessionMode.RANKED_BATTLE) "Rematch (1 ♥)" else "Rematch",
+                            text = "Rematch",
                             style = MaterialTheme.typography.titleMedium,
                             color = InkPrimary
                         )
@@ -1486,8 +1343,8 @@ private fun BattleResultStage(
                 }
                 Tactile3DButton(
                     onClick = { viewModel.exitSessionToHub() },
-                    faceColor = SkyPrimary,
-                    lipColor = SkyPrimaryDark,
+                    faceColor = CoralHero,
+                    lipColor = CoralHeroDark,
                     cornerRadius = 18.dp,
                     depth = 4.dp,
                     modifier = Modifier
@@ -1513,6 +1370,8 @@ private fun SoloResultStage(
     val game = result?.gameType ?: session.activeGameType
     val score = result?.score ?: 0
     val soloHistory by viewModel.soloHistoryState.collectAsStateWithLifecycle()
+    val gameRecords by viewModel.gameRecordsMap.collectAsStateWithLifecycle()
+    val isFavorite = gameRecords[game.originalId]?.isFavorite == true
     val recentScores = remember(soloHistory, game.originalId, score) {
         val recorded = soloHistory
             .filter { it.gameId == game.originalId }
@@ -1522,9 +1381,6 @@ private fun SoloResultStage(
         if (recorded.isNotEmpty()) recorded else listOf(score)
     }
     val reactionLabel = round?.avgReactionTimeMs?.takeIf { it > 0L }?.let { "${it}ms" } ?: "—"
-    var likedChoice by remember(game.originalId) {
-        mutableIntStateOf(viewModel.getGameFeedback(game.originalId))
-    } // 1=up, -1=down
 
     Column(
         modifier = Modifier
@@ -1534,7 +1390,7 @@ private fun SoloResultStage(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header Badge
+        // Header Badge with Favorite Pin Toggle
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -1548,7 +1404,7 @@ private fun SoloResultStage(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(game.title, style = MaterialTheme.typography.titleLarge, color = InkPrimary)
-                Text("${game.primaryAxis.label} • Solo Sprint", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
+                Text("${game.primaryAxis.label} · Solo Sprint", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
             }
             if (result?.isNewRecord == true) {
                 Box(
@@ -1560,40 +1416,47 @@ private fun SoloResultStage(
                     Text("NEW BEST!", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = TrophyGoldDark)
                 }
             }
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(if (isFavorite) CoralSoftTint else StudioSurfaceWhite)
+                    .border(1.dp, if (isFavorite) CoralHero else StudioBorderSoft, CircleShape)
+                    .clickable {
+                        GameSoundEngine.playButtonClick()
+                        viewModel.toggleFavorite(game.originalId)
+                    }
+                    .testTag("solo_result_favorite_button"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = "Favorite game",
+                    tint = if (isFavorite) CoralHero else InkMuted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
 
         PerformanceGaugeMeter(
             performanceFraction = (score / 260f).coerceIn(0.05f, 0.96f),
             minLabel = "0",
             maxLabel = "260+",
-            calloutHeadline = when (result?.starRank ?: 1) {
-                5 -> "Amazing score!"
-                4 -> "Super sharp and fast!"
-                3 -> "Nice steady pace!"
+            calloutHeadline = when {
+                score >= 220 -> "Amazing score!"
+                score >= 150 -> "Super sharp and fast!"
+                score >= 90 -> "Nice steady pace!"
                 else -> "Good warm-up!"
             },
             calloutSubtitle = "Score: $score  •  ${round?.accuracyPercent ?: 0}% Correct  •  Speed $reactionLabel"
         )
-
-        // Star Rank Row
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val stars = result?.starRank ?: 1
-            for (i in 1..5) {
-                Icon(
-                    imageVector = Icons.Filled.Star,
-                    contentDescription = null,
-                    tint = if (i <= stars) TrophyGold else StudioBorderSoft,
-                    modifier = Modifier.size(30.dp)
-                )
-            }
-        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             ResultRewardPill("EXP", "+${result?.expEarned ?: 0}", MemoryVioletDark, MemoryVioletTint, Modifier.weight(1f))
-            ResultRewardPill("COINS", "+${result?.coinsEarned ?: 0}", TrophyGoldDark, TrophyGoldTint, Modifier.weight(1f))
+            ResultRewardPill("ACCURACY", "${round?.accuracyPercent ?: 0}%", SkyPrimaryDark, SkySoftTint, Modifier.weight(1f))
             ResultRewardPill("MAX COMBO", "${round?.maxCombo ?: 0}x", MintSuccessDark, MintSoftTint, Modifier.weight(1f))
         }
 
@@ -1611,61 +1474,6 @@ private fun SoloResultStage(
                 "Personal best for ${game.title}: ${maxOf(result?.previousBest ?: 0, score)}"
             }
         )
-
-        // Persisted Feedback Card
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(StudioSurfaceWhite)
-                .border(1.dp, StudioBorderSoft, RoundedCornerShape(16.dp))
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Did you like this game?", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
-                if (likedChoice != 0) {
-                    Text(
-                        text = if (likedChoice == 1) "Saved as Liked!" else "Feedback noted!",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (likedChoice == 1) SkyPrimaryDark else InkSecondary
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (likedChoice == -1) CoralSoftTint else StudioSurfaceSoft)
-                        .clickable {
-                            GameSoundEngine.playButtonClick()
-                            val next = if (likedChoice == -1) 0 else -1
-                            likedChoice = next
-                            viewModel.setGameFeedback(game.originalId, next)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.ThumbDown, contentDescription = "Dislike", tint = if (likedChoice == -1) CoralHero else InkMuted, modifier = Modifier.size(20.dp))
-                }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (likedChoice == 1) SkySoftTint else StudioSurfaceSoft)
-                        .clickable {
-                            GameSoundEngine.playButtonClick()
-                            val next = if (likedChoice == 1) 0 else 1
-                            likedChoice = next
-                            viewModel.setGameFeedback(game.originalId, next)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.ThumbUp, contentDescription = "Like", tint = if (likedChoice == 1) SkyPrimary else InkMuted, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1686,8 +1494,8 @@ private fun SoloResultStage(
             }
             Tactile3DButton(
                 onClick = { viewModel.exitSessionToHub() },
-                faceColor = SkyPrimary,
-                lipColor = SkyPrimaryDark,
+                faceColor = CoralHero,
+                lipColor = CoralHeroDark,
                 cornerRadius = 18.dp,
                 depth = 4.dp,
                 modifier = Modifier
@@ -1734,7 +1542,7 @@ private fun GradeExamResultStage(
                 )
                 Text(
                     text = if (passed && exam != null) {
-                        "You reached G${exam.targetGrade.gradeIndex} • ${exam.targetGrade.animalName} (+35 Coins & +35 RP)"
+                        "You reached G${exam.targetGrade.gradeIndex} · ${exam.targetGrade.animalName} (+${exam.expEarned} XP)"
                     } else {
                         "You scored ${exam?.totalScore ?: 0} / ${exam?.requiredScore ?: 300} needed for G${exam?.targetGrade?.gradeIndex ?: 1}"
                     },
@@ -1746,8 +1554,8 @@ private fun GradeExamResultStage(
 
             Tactile3DButton(
                 onClick = { viewModel.exitSessionToHub() },
-                faceColor = SkyPrimary,
-                lipColor = SkyPrimaryDark,
+                faceColor = CoralHero,
+                lipColor = CoralHeroDark,
                 cornerRadius = 18.dp,
                 depth = 4.dp,
                 modifier = Modifier
