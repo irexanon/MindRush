@@ -1,0 +1,1141 @@
+package me.mindrush.ui.components
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import me.mindrush.model.AnimalGrade
+import me.mindrush.model.MiniGameType
+import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.theme.ArcadeDisplayFont
+import me.mindrush.ui.theme.CoralHero
+import me.mindrush.ui.theme.CoralHeroBright
+import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.InkMuted
+import me.mindrush.ui.theme.InkPrimary
+import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.MemoryViolet
+import me.mindrush.ui.theme.MintSoftTint
+import me.mindrush.ui.theme.MintSuccess
+import me.mindrush.ui.theme.PastelLavenderBg
+import me.mindrush.ui.theme.PastelLemonBg
+import me.mindrush.ui.theme.PastelLimeBg
+import me.mindrush.ui.theme.SkyPrimary
+import me.mindrush.ui.theme.SkyPrimaryBright
+import me.mindrush.ui.theme.SkyPrimaryDark
+import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.StudioBorderSoft
+import me.mindrush.ui.theme.StudioCanvasBg
+import me.mindrush.ui.theme.StudioShadowLip
+import me.mindrush.ui.theme.StudioSurfaceSoft
+import me.mindrush.ui.theme.StudioSurfaceWhite
+import me.mindrush.ui.theme.TelemetryMonoFont
+import me.mindrush.ui.theme.TrophyGold
+import me.mindrush.ui.theme.TrophyGoldBright
+import me.mindrush.ui.theme.TrophyGoldDark
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * Tactile 3D Pill/Rounded Button applying game-feel squash-and-stretch spring physics
+ * (`pressOffsetY` + `0.985f` scale spring + synchronized haptic & audio click).
+ */
+@Composable
+fun Tactile3DButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    faceColor: Color = SkyPrimary,
+    lipColor: Color = SkyPrimaryDark,
+    borderColor: Color = Color.Transparent,
+    cornerRadius: Dp = 16.dp,
+    depth: Dp = 3.dp,
+    enabled: Boolean = true,
+    pulseIdle: Boolean = false,
+    playClickSound: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+    content: @Composable BoxScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+
+    val effectiveFace = if (enabled) faceColor else StudioSurfaceSoft
+    val effectiveLip = if (enabled) lipColor else StudioBorderSoft
+
+    val pressOffsetY by animateDpAsState(
+        targetValue = if (isPressed && enabled) depth else 0.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = 0.72f),
+        label = "tactile_press_y"
+    )
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.985f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = 0.72f),
+        label = "tactile_press_scale"
+    )
+
+    val idlePulseScale = if (pulseIdle && enabled && !isPressed) {
+        val infinite = rememberInfiniteTransition(label = "cta_pulse")
+        val s by infinite.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.014f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "cta_pulse_s"
+        )
+        s
+    } else 1f
+
+    Box(
+        propagateMinConstraints = true,
+        modifier = modifier
+            .scale(pressScale * idlePulseScale)
+            .padding(bottom = depth)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled
+            ) {
+                if (GameSoundEngine.isHapticsEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                if (playClickSound) GameSoundEngine.playButtonClick()
+                onClick()
+            }
+    ) {
+        if (depth > 0.dp) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(y = depth)
+                    .clip(RoundedCornerShape(cornerRadius))
+                    .background(effectiveLip)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .offset(y = pressOffsetY)
+                .clip(RoundedCornerShape(cornerRadius))
+                .background(effectiveFace)
+                .then(
+                    if (borderColor != Color.Transparent) {
+                        Modifier.border(1.2.dp, borderColor, RoundedCornerShape(cornerRadius))
+                    } else {
+                        Modifier
+                    }
+                )
+                .padding(contentPadding),
+            contentAlignment = Alignment.Center,
+            content = content
+        )
+    }
+}
+
+@Composable
+fun TactileSurfaceCard(
+    modifier: Modifier = Modifier,
+    surfaceColor: Color = StudioSurfaceWhite,
+    lipColor: Color = StudioShadowLip,
+    borderColor: Color = StudioBorderSoft,
+    cornerRadius: Dp = 20.dp,
+    lipHeight: Dp = 2.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(modifier = modifier.padding(bottom = lipHeight)) {
+        if (lipHeight > 0.dp) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(y = lipHeight)
+                    .clip(RoundedCornerShape(cornerRadius))
+                    .background(lipColor.copy(alpha = 0.55f))
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(cornerRadius))
+                .background(surfaceColor)
+                .border(1.dp, borderColor, RoundedCornerShape(cornerRadius)),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun FloatingResourcePill(
+    valueText: String,
+    subText: String? = null,
+    accentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerTint: Color = StudioSurfaceWhite,
+    leadingIcon: @Composable () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .defaultMinSize(minHeight = 42.dp)
+            .clip(RoundedCornerShape(50))
+            .background(containerTint)
+            .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
+            .clickable {
+                GameSoundEngine.playButtonClick()
+                onClick()
+            }
+            .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        leadingIcon()
+        Column(horizontalAlignment = Alignment.Start) {
+            Text(
+                text = valueText,
+                fontFamily = TelemetryMonoFont,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkPrimary,
+                lineHeight = 12.sp,
+                maxLines = 1
+            )
+            if (subText != null) {
+                Text(
+                    text = subText,
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accentColor,
+                    lineHeight = 9.sp,
+                    maxLines = 1
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(accentColor.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = "Refill",
+                tint = accentColor,
+                modifier = Modifier.size(11.dp)
+            )
+        }
+    }
+}
+
+fun Modifier.precisionArenaStageBackground(
+    accentGlow: Color = CoralHero
+): Modifier = this
+    .background(StudioCanvasBg)
+    .drawBehind {
+        val washHeight = (size.height * 0.42f).coerceAtMost(340.dp.toPx())
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color(0xFFF5E9B0),
+                    Color(0xFFE6DDF6),
+                    Color(0x00FFFFFF)
+                ),
+                startY = 0f,
+                endY = washHeight
+            ),
+            size = Size(size.width, washHeight)
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(accentGlow.copy(alpha = 0.08f), Color.Transparent),
+                center = Offset(size.width * 0.85f, size.height * 0.14f),
+                radius = size.minDimension * 0.65f
+            ),
+            radius = size.minDimension * 0.65f,
+            center = Offset(size.width * 0.85f, size.height * 0.14f)
+        )
+    }
+
+/**
+ * Dynamic Pastel Rotary Roulette Wheel supporting the 3 mini-games drawn from the 30-game catalog.
+ * Features decelerating audio ticks, geometric wedge emblems, and the locked Round 1 artwork center hub.
+ */
+@Composable
+fun SpinningRouletteWheel(
+    selectedFirstGame: MiniGameType,
+    roundGames: List<MiniGameType> = listOf(selectedFirstGame),
+    modifier: Modifier = Modifier
+) {
+    val spinRotation = remember { Animatable(0f) }
+    val targetSliceIndex = selectedFirstGame.originalId % 6
+
+    LaunchedEffect(selectedFirstGame) {
+        val finalAngle = 720f + (360f - (targetSliceIndex * 60f + 30f))
+        spinRotation.snapTo(0f)
+        var lastTickSlot = -1
+        spinRotation.animateTo(
+            targetValue = finalAngle,
+            animationSpec = tween(durationMillis = 1280, easing = FastOutSlowInEasing)
+        ) {
+            val slot = (value / 60f).toInt()
+            if (slot != lastTickSlot) {
+                lastTickSlot = slot
+                GameSoundEngine.playRouletteTick()
+            }
+        }
+    }
+
+    val sliceColors = listOf(
+        SkyPrimary, MemoryViolet, CoralHero,
+        MintSuccess, TrophyGold, SkyPrimaryBright
+    )
+
+    Box(
+        modifier = modifier.size(198.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val outerR = size.minDimension * 0.48f
+            val wheelR = outerR * 0.85f
+
+            drawCircle(color = StudioSurfaceWhite, radius = outerR, center = Offset(cx, cy))
+            drawCircle(
+                color = StudioBorderSoft,
+                radius = outerR,
+                center = Offset(cx, cy),
+                style = Stroke(width = 2.dp.toPx())
+            )
+
+            for (t in 0 until 24) {
+                val rad = (t * 15.0) * (PI / 180.0)
+                val inner = outerR * 0.88f
+                val outer = outerR * 0.94f
+                drawLine(
+                    color = if (t % 6 == 0) CoralHero else StudioShadowLip,
+                    start = Offset(cx + (inner * cos(rad)).toFloat(), cy + (inner * sin(rad)).toFloat()),
+                    end = Offset(cx + (outer * cos(rad)).toFloat(), cy + (outer * sin(rad)).toFloat()),
+                    strokeWidth = if (t % 2 == 0) 2.dp.toPx() else 1.2.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+
+            rotate(degrees = spinRotation.value, pivot = Offset(cx, cy)) {
+                for (i in 0 until 6) {
+                    val startAngle = -90f + i * 60f
+                    drawArc(
+                        color = sliceColors[i],
+                        startAngle = startAngle,
+                        sweepAngle = 60f,
+                        useCenter = true,
+                        topLeft = Offset(cx - wheelR, cy - wheelR),
+                        size = Size(wheelR * 2f, wheelR * 2f)
+                    )
+                    // Subtle geometric wedge pip icon so slices visually read as distinct arenas
+                    val midRad = (startAngle + 30.0) * (PI / 180.0)
+                    val pipDist = wheelR * 0.66f
+                    val px = cx + (pipDist * cos(midRad)).toFloat()
+                    val py = cy + (pipDist * sin(midRad)).toFloat()
+                    val pipR = 5.5.dp.toPx()
+                    when (i % 3) {
+                        0 -> drawCircle(Color.White.copy(alpha = 0.88f), pipR, Offset(px, py))
+                        1 -> drawRect(
+                            Color.White.copy(alpha = 0.88f),
+                            topLeft = Offset(px - pipR * 0.85f, py - pipR * 0.85f),
+                            size = Size(pipR * 1.7f, pipR * 1.7f)
+                        )
+                        else -> {
+                            val tri = Path().apply {
+                                moveTo(px, py - pipR)
+                                lineTo(px + pipR, py + pipR * 0.8f)
+                                lineTo(px - pipR, py + pipR * 0.8f)
+                                close()
+                            }
+                            drawPath(tri, Color.White.copy(alpha = 0.88f))
+                        }
+                    }
+
+                    val rad = startAngle * (PI / 180.0)
+                    drawLine(
+                        color = StudioSurfaceWhite,
+                        start = Offset(cx, cy),
+                        end = Offset(
+                            cx + (wheelR * cos(rad)).toFloat(),
+                            cy + (wheelR * sin(rad)).toFloat()
+                        ),
+                        strokeWidth = 2.5.dp.toPx()
+                    )
+                }
+            }
+
+            drawCircle(color = StudioSurfaceWhite, radius = 32.dp.toPx(), center = Offset(cx, cy))
+            drawCircle(
+                color = CoralHero,
+                radius = 32.dp.toPx(),
+                center = Offset(cx, cy),
+                style = Stroke(width = 2.6.dp.toPx())
+            )
+
+            val pointer = Path().apply {
+                moveTo(cx, cy - wheelR + 12.dp.toPx())
+                lineTo(cx - 10.dp.toPx(), cy - outerR - 1.dp.toPx())
+                lineTo(cx + 10.dp.toPx(), cy - outerR - 1.dp.toPx())
+                close()
+            }
+            drawPath(pointer, CoralHero)
+        }
+
+        // Center Hub displays actual Round 1 game artwork instead of generic text
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .clip(CircleShape)
+                .border(2.dp, StudioSurfaceWhite, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            MiniGameArtworkCanvas(
+                gameType = roundGames.firstOrNull() ?: selectedFirstGame,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+/**
+ * Tiered Vector Animal Grade Medallion:
+ * Draws distinct geometric animal-tier emblems (Starter Crest, Sky Wings, Titan Crown,
+ * Abyss Fin, Mythic Phoenix Flame) inside a double-ringed hexagon above the Grade index.
+ */
+@Composable
+fun AnimalGradeCrest(
+    grade: AnimalGrade,
+    size: Dp = 52.dp,
+    modifier: Modifier = Modifier
+) {
+    val tierIdx = (grade.gradeIndex / 5).coerceIn(0, 4)
+    val (tierAccent, tierSoftBg) = when (tierIdx) {
+        0 -> MintSuccess to MintSoftTint
+        1 -> SkyPrimary to SkySoftTint
+        2 -> TrophyGold to PastelLemonBg
+        3 -> MemoryViolet to PastelLavenderBg
+        else -> CoralHero to CoralSoftTint
+    }
+
+    Box(
+        modifier = modifier.size(size),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = this.size.width / 2f
+            val cy = this.size.height / 2f
+            val rOuter = this.size.minDimension * 0.47f
+
+            fun hexPath(radius: Float): Path {
+                val p = Path()
+                for (i in 0 until 6) {
+                    val angle = (-90.0 + i * 60.0) * (PI / 180.0)
+                    val x = cx + (radius * cos(angle)).toFloat()
+                    val y = cy + (radius * sin(angle)).toFloat()
+                    if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+                }
+                p.close()
+                return p
+            }
+
+            drawPath(path = hexPath(rOuter), color = tierSoftBg)
+            drawPath(
+                path = hexPath(rOuter * 0.87f),
+                color = StudioSurfaceWhite.copy(alpha = 0.72f)
+            )
+            drawPath(
+                path = hexPath(rOuter),
+                color = tierAccent,
+                style = Stroke(width = 2.2.dp.toPx(), join = StrokeJoin.Round)
+            )
+
+            // Geometric Animal Tier Vector Emblem in upper half of medallion
+            val ey = cy - rOuter * 0.24f
+            val er = rOuter * 0.26f
+            when (tierIdx) {
+                0 -> { // Starter (Chicken..Fox): Geometric crest + beak diamond
+                    val crest = Path().apply {
+                        moveTo(cx, ey - er * 1.05f)
+                        lineTo(cx + er * 0.85f, ey + er * 0.35f)
+                        lineTo(cx, ey + er * 0.85f)
+                        lineTo(cx - er * 0.85f, ey + er * 0.35f)
+                        close()
+                    }
+                    drawPath(crest, tierAccent)
+                    drawCircle(StudioSurfaceWhite, er * 0.24f, Offset(cx, ey - er * 0.1f))
+                }
+                1 -> { // Sky (Owl..Eagle): Swept Falcon Wings
+                    val wings = Path().apply {
+                        moveTo(cx, ey + er * 0.45f)
+                        lineTo(cx - er * 1.45f, ey - er * 0.65f)
+                        lineTo(cx - er * 0.45f, ey - er * 0.15f)
+                        lineTo(cx, ey - er * 0.85f)
+                        lineTo(cx + er * 0.45f, ey - er * 0.15f)
+                        lineTo(cx + er * 1.45f, ey - er * 0.65f)
+                        close()
+                    }
+                    drawPath(wings, tierAccent)
+                }
+                2 -> { // Titan (Wolf..Lion): Royal 3-Point Crown
+                    val crown = Path().apply {
+                        moveTo(cx - er * 1.15f, ey + er * 0.55f)
+                        lineTo(cx - er * 1.25f, ey - er * 0.55f)
+                        lineTo(cx - er * 0.45f, ey + er * 0.05f)
+                        lineTo(cx, ey - er * 0.95f)
+                        lineTo(cx + er * 0.45f, ey + er * 0.05f)
+                        lineTo(cx + er * 1.25f, ey - er * 0.55f)
+                        lineTo(cx + er * 1.15f, ey + er * 0.55f)
+                        close()
+                    }
+                    drawPath(crown, tierAccent)
+                }
+                3 -> { // Abyss (Dolphin..Kraken): Trident Crest
+                    val trident = Path().apply {
+                        moveTo(cx, ey - er * 1.15f)
+                        lineTo(cx + er * 0.45f, ey - er * 0.15f)
+                        lineTo(cx + er * 1.2f, ey - er * 0.65f)
+                        lineTo(cx + er * 0.85f, ey + er * 0.55f)
+                        lineTo(cx - er * 0.85f, ey + er * 0.55f)
+                        lineTo(cx - er * 1.2f, ey - er * 0.65f)
+                        lineTo(cx - er * 0.45f, ey - er * 0.15f)
+                        close()
+                    }
+                    drawPath(trident, tierAccent)
+                }
+                else -> { // Mythic (Mammoth..Phoenix): Rising Flame Crest
+                    val flame = Path().apply {
+                        moveTo(cx, ey - er * 1.25f)
+                        lineTo(cx + er * 0.65f, ey - er * 0.15f)
+                        lineTo(cx + er * 1.15f, ey - er * 0.45f)
+                        lineTo(cx + er * 0.75f, ey + er * 0.65f)
+                        lineTo(cx, ey + er * 0.95f)
+                        lineTo(cx - er * 0.75f, ey + er * 0.65f)
+                        lineTo(cx - er * 1.15f, ey - er * 0.45f)
+                        lineTo(cx - er * 0.65f, ey - er * 0.15f)
+                        close()
+                    }
+                    drawPath(flame, tierAccent)
+                    drawCircle(TrophyGoldBright, er * 0.30f, Offset(cx, ey + er * 0.12f))
+                }
+            }
+        }
+
+        // Crisp Grade Pill positioned cleanly in lower half below the vector emblem
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = size * 0.13f)
+                .clip(RoundedCornerShape(50))
+                .background(tierAccent)
+                .padding(horizontal = (size * 0.12f).coerceAtLeast(4.dp), vertical = 1.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "G${grade.gradeIndex}",
+                fontFamily = TelemetryMonoFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.19f).coerceIn(8f, 18f).sp,
+                color = Color.White,
+                lineHeight = (size.value * 0.21f).coerceIn(9f, 20f).sp
+            )
+        }
+    }
+}
+
+@Composable
+fun VectorCoinIcon(size: Dp = 18.dp, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(size)) {
+        val r = this.size.minDimension / 2f
+        val c = Offset(r, r)
+        drawCircle(color = TrophyGoldDark, radius = r, center = c)
+        drawCircle(
+            brush = Brush.verticalGradient(listOf(TrophyGoldBright, TrophyGold)),
+            radius = r * 0.84f,
+            center = c
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = 0.55f),
+            radius = r * 0.46f,
+            center = c,
+            style = Stroke(width = 1.2.dp.toPx())
+        )
+    }
+}
+
+/**
+ * Active Gameplay HUD following game-ui-ux & game-feel skills:
+ * Event-driven reactive state emissions with 1.22f spring score scale punch,
+ * live combo badge pop, coral countdown bar, and animated Tug-of-War meter.
+ */
+@Composable
+fun TugOfWarBattleHud(
+    playerName: String,
+    playerScore: Int,
+    rivalName: String?,
+    rivalScore: Int,
+    timeRemainingSec: Float,
+    totalDurationSec: Float,
+    comboCount: Int,
+    speedBonusTotal: Int,
+    examTargetScore: Int? = null,
+    onAbortRound: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val isUrgent = timeRemainingSec <= 5.0f
+    val timeFraction = (timeRemainingSec / totalDurationSec).coerceIn(0f, 1f)
+
+    val targetPlayerFraction = remember(playerScore, rivalScore) {
+        val total = playerScore + rivalScore
+        if (total == 0) 0.5f else (playerScore.toFloat() / total.toFloat()).coerceIn(0.14f, 0.86f)
+    }
+    val animatedPlayerFraction by animateFloatAsState(
+        targetValue = targetPlayerFraction,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.78f),
+        label = "tug_fraction"
+    )
+
+    val playerScorePop = remember { Animatable(1f) }
+    LaunchedEffect(playerScore) {
+        if (playerScore > 0) {
+            playerScorePop.snapTo(1.22f)
+            playerScorePop.animateTo(1f, spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.52f))
+        }
+    }
+
+    val comboPop = remember { Animatable(1f) }
+    LaunchedEffect(comboCount) {
+        if (comboCount >= 2) {
+            comboPop.snapTo(1.20f)
+            comboPop.animateTo(1f, spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.52f))
+        }
+    }
+
+    val wholeSeconds = ceil(timeRemainingSec.toDouble()).toInt().coerceAtLeast(0)
+    val timerPillText = String.format(Locale.US, "0:%02d", wholeSeconds)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(
+                        PastelLemonBg.copy(alpha = 0.72f),
+                        StudioSurfaceWhite,
+                        PastelLavenderBg.copy(alpha = 0.72f)
+                    )
+                )
+            )
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            if (onAbortRound != null) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(StudioSurfaceWhite)
+                        .border(1.dp, StudioBorderSoft, CircleShape)
+                        .clickable {
+                            GameSoundEngine.playButtonClick()
+                            onAbortRound()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Pause,
+                        contentDescription = "Pause",
+                        tint = InkSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            } else {
+                Box(modifier = Modifier.size(48.dp))
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "$playerScore",
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary,
+                    modifier = Modifier.scale(playerScorePop.value)
+                )
+                if (comboCount >= 2) {
+                    val (comboBg, comboLabel) = when {
+                        comboCount >= 7 -> CoralHero to "★ x${comboCount.coerceAtMost(9)}"
+                        comboCount >= 4 -> MemoryViolet to "x${comboCount.coerceAtMost(9)}"
+                        else -> MintSuccess to "x${comboCount.coerceAtMost(9)}"
+                    }
+                    Box(
+                        modifier = Modifier
+                            .scale(comboPop.value)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(comboBg)
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = comboLabel,
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+
+            when {
+                rivalName != null -> {
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CoralSoftTint)
+                            .border(1.dp, CoralHero.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text(
+                            text = rivalName.take(8),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = CoralHero,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "$rivalScore",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
+                }
+                examTargetScore != null -> {
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(PastelLemonBg)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text("GOAL", style = MaterialTheme.typography.labelMedium, color = TrophyGoldDark)
+                        Text(
+                            text = "$examTargetScore",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
+                }
+                else -> {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(PastelLimeBg)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Fast +$speedBonusTotal",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val urgentPulse = if (isUrgent && timeRemainingSec > 0f) {
+                val inf = rememberInfiniteTransition(label = "timer_urgent")
+                val s by inf.animateFloat(
+                    initialValue = 1f,
+                    targetValue = 1.12f,
+                    animationSpec = infiniteRepeatable(tween(260, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                    label = "timer_urgent_scale"
+                )
+                s
+            } else 1f
+            Box(
+                modifier = Modifier
+                    .scale(urgentPulse)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (isUrgent) CoralHero else InkPrimary)
+                    .padding(horizontal = 9.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = timerPillText,
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(12.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(StudioSurfaceSoft)
+            ) {
+                if (timeFraction > 0.005f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(timeFraction)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isUrgent) {
+                                        listOf(Color(0xFFE53935), CoralHero)
+                                    } else {
+                                        listOf(CoralHero, CoralHeroBright)
+                                    }
+                                )
+                            )
+                    )
+                }
+            }
+        }
+
+        if (rivalName != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = playerName.take(8).uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SkyPrimaryDark
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(CoralHero.copy(alpha = 0.85f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(animatedPlayerFraction)
+                            .clip(RoundedCornerShape(50))
+                            .background(SkyPrimary)
+                    )
+                }
+                val lead = playerScore - rivalScore
+                Text(
+                    text = when {
+                        lead > 0 -> "+$lead"
+                        lead < 0 -> "$lead"
+                        else -> "TIE"
+                    },
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = when {
+                        lead > 0 -> MintSuccess
+                        lead < 0 -> CoralHero
+                        else -> InkMuted
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ScoreJuiceOverlay(
+    triggerKey: Int,
+    popupText: String?,
+    wasCorrect: Boolean?,
+    modifier: Modifier = Modifier
+) {
+    val animProgress = remember { Animatable(1f) }
+    val popScale = remember { Animatable(1f) }
+
+    LaunchedEffect(triggerKey) {
+        if (triggerKey > 0) {
+            animProgress.snapTo(0f)
+            popScale.snapTo(0.75f)
+            popScale.animateTo(1.06f, spring(stiffness = Spring.StiffnessHigh, dampingRatio = 0.55f))
+            popScale.animateTo(1f, tween(90))
+        }
+    }
+    LaunchedEffect(triggerKey) {
+        if (triggerKey > 0) {
+            animProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 540, easing = FastOutSlowInEasing)
+            )
+        }
+    }
+
+    if (popupText == null || animProgress.value >= 0.99f) return
+
+    val p = animProgress.value
+    val alpha = (1f - p * p).coerceIn(0f, 1f)
+    val accent = if (wasCorrect == true) MintSuccess else CoralHero
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (wasCorrect == true) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = size.width / 2f
+                val cy = size.height * 0.55f - (24.dp.toPx() * p)
+                val burstR = (18f + 42f * p).dp.toPx()
+                val colors = listOf(MintSuccess, TrophyGold, SkyPrimary, CoralHero, MemoryViolet, MintSuccess)
+                for (i in 0 until 6) {
+                    val angle = (i * 60.0 + 18.0) * (PI / 180.0)
+                    val dx = cx + (burstR * cos(angle)).toFloat()
+                    val dy = cy + (burstR * 0.55f * sin(angle)).toFloat()
+                    drawCircle(
+                        color = colors[i].copy(alpha = alpha * 0.85f),
+                        radius = (4.2f * (1f - p * 0.6f)).dp.toPx(),
+                        center = Offset(dx, dy)
+                    )
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .offset(y = (-26f * p).dp)
+                .scale(popScale.value)
+                .clip(RoundedCornerShape(50))
+                .background(StudioSurfaceWhite.copy(alpha = 0.97f * alpha))
+                .border(1.8.dp, accent.copy(alpha = alpha), RoundedCornerShape(50))
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = popupText,
+                fontFamily = TelemetryMonoFont,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = accent.copy(alpha = alpha)
+            )
+        }
+    }
+}
+
+/**
+ * Genuine Slowly Rotating 12-Beam Geometric Sunburst Rays for Victory & Promotion Celebrations.
+ */
+@Composable
+fun RotatingSunburstRays(
+    rayColor: Color = CoralHero,
+    rayAlpha: Float = 0.12f,
+    modifier: Modifier = Modifier
+) {
+    val infinite = rememberInfiniteTransition(label = "sunburst_spin")
+    val angle by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 22000, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "sunburst_angle"
+    )
+
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val center = Offset(size.width / 2f, size.height * 0.22f)
+        val radius = size.maxDimension * 0.72f
+
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(rayColor.copy(alpha = rayAlpha * 1.4f), Color.Transparent),
+                center = center,
+                radius = size.minDimension * 0.58f
+            ),
+            radius = size.minDimension * 0.58f,
+            center = center
+        )
+
+        rotate(degrees = angle, pivot = center) {
+            val rayCount = 12
+            val sweep = 13f
+            for (i in 0 until rayCount) {
+                drawArc(
+                    brush = Brush.radialGradient(
+                        colors = listOf(rayColor.copy(alpha = rayAlpha), Color.Transparent),
+                        center = center,
+                        radius = radius
+                    ),
+                    startAngle = i * (360f / rayCount),
+                    sweepAngle = sweep,
+                    useCenter = true,
+                    topLeft = Offset(center.x - radius, center.y - radius),
+                    size = Size(radius * 2f, radius * 2f)
+                )
+            }
+        }
+    }
+}
+
+private data class ConfettiParticle(
+    val xFraction: Float,
+    val yOffset: Float,
+    val speed: Float,
+    val driftAmp: Float,
+    val spinSpeed: Float,
+    val sizeDp: Float,
+    val shapeKind: Int,
+    val colorIndex: Int
+)
+
+/**
+ * Real Multi-Color 36-Particle Physics Confetti Celebration Overlay.
+ */
+@Composable
+fun CelebrationConfettiOverlay(modifier: Modifier = Modifier) {
+    val particles = remember {
+        val rng = java.util.Random(202612L)
+        List(36) {
+            ConfettiParticle(
+                xFraction = rng.nextFloat(),
+                yOffset = rng.nextFloat(),
+                speed = 0.55f + rng.nextFloat() * 0.65f,
+                driftAmp = 10f + rng.nextFloat() * 18f,
+                spinSpeed = (if (rng.nextBoolean()) 1f else -1f) * (140f + rng.nextFloat() * 220f),
+                sizeDp = 5.5f + rng.nextFloat() * 5.5f,
+                shapeKind = rng.nextInt(3),
+                colorIndex = rng.nextInt(5)
+            )
+        }
+    }
+    val palette = remember { listOf(CoralHero, SkyPrimary, TrophyGold, MintSuccess, MemoryViolet) }
+
+    val infinite = rememberInfiniteTransition(label = "confetti_fall")
+    val clock by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "confetti_clock"
+    )
+
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        particles.forEach { p ->
+            val progress = (p.yOffset + clock * p.speed) % 1f
+            val y = -20.dp.toPx() + progress * (h + 40.dp.toPx())
+            val x = p.xFraction * w + (sin((progress * 2.0 * PI) + p.yOffset * 10.0) * p.driftAmp.dp.toPx()).toFloat()
+            val fadeAlpha = when {
+                progress < 0.08f -> (progress / 0.08f)
+                progress > 0.80f -> ((1f - progress) / 0.20f)
+                else -> 1f
+            }.coerceIn(0f, 0.92f)
+            val col = palette[p.colorIndex].copy(alpha = fadeAlpha)
+            val sz = p.sizeDp.dp.toPx()
+            val rot = clock * p.spinSpeed + p.yOffset * 360f
+
+            rotate(degrees = rot, pivot = Offset(x, y)) {
+                when (p.shapeKind) {
+                    0 -> drawRect(col, topLeft = Offset(x - sz * 0.65f, y - sz * 0.35f), size = Size(sz * 1.3f, sz * 0.7f))
+                    1 -> drawCircle(col, radius = sz * 0.45f, center = Offset(x, y))
+                    else -> {
+                        val diamond = Path().apply {
+                            moveTo(x, y - sz * 0.6f)
+                            lineTo(x + sz * 0.5f, y)
+                            lineTo(x, y + sz * 0.6f)
+                            lineTo(x - sz * 0.5f, y)
+                            close()
+                        }
+                        drawPath(diamond, col)
+                    }
+                }
+            }
+        }
+    }
+}

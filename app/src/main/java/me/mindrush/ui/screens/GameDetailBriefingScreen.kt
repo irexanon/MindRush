@@ -1,0 +1,583 @@
+package me.mindrush.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import me.mindrush.data.local.GameRecordEntity
+import me.mindrush.data.local.PlayerProfileEntity
+import me.mindrush.model.AnimalGrade
+import me.mindrush.model.MiniGameType
+import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.components.MiniGameArtworkCanvas
+import me.mindrush.ui.components.Tactile3DButton
+import me.mindrush.ui.theme.CoralHero
+import me.mindrush.ui.theme.CoralHeroDark
+import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.GameDetailHeaderBrush
+import me.mindrush.ui.theme.InkBody
+import me.mindrush.ui.theme.InkMuted
+import me.mindrush.ui.theme.InkPrimary
+import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.LimeSoftPill
+import me.mindrush.ui.theme.LimeTextDark
+import me.mindrush.ui.theme.MemoryViolet
+import me.mindrush.ui.theme.MemoryVioletDark
+import me.mindrush.ui.theme.MemoryVioletDeep
+import me.mindrush.ui.theme.MemoryVioletTint
+import me.mindrush.ui.theme.PastelLavenderBg
+import me.mindrush.ui.theme.PastelPeachBg
+import me.mindrush.ui.theme.PastelSkyBg
+import me.mindrush.ui.theme.SkyPrimaryDark
+import me.mindrush.ui.theme.StudioSurfaceWhite
+import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.TrophyGoldTint
+
+/**
+ * Screen #3 · Game Detail from Brain Wars Redesign HTML:
+ * - Top 250dp warm gradient (#F5E9B0 -> #F9D3C6 -> #DCCBF7) with 48dp circular white Back & Favorite buttons,
+ *   and 3 tilted overlapping white rounded-square artwork cards (-9deg, +8deg, center -2deg).
+ * - Overlapping 32dp top-rounded white sheet with Title (30sp Black), "<Primary> · <Secondary> · 20s rounds",
+ *   3 pastel stat boxes in a row (Best in #FFF6D1, Rank in #EEF6C2, Played in #F1ECFC),
+ *   purple Level progress banner (#F1ECFC), TRAINS colored skill pills, rule description,
+ *   and bottom actions: 2 outlined purple pill buttons ("How to play", "Practice solo")
+ *   above a full-width 60dp Coral 3D "Battle live" CTA.
+ */
+@Composable
+fun GameDetailBriefingScreen(
+    gameType: MiniGameType?,
+    profile: PlayerProfileEntity,
+    record: GameRecordEntity?,
+    onToggleFavorite: (Int) -> Unit,
+    onBack: () -> Unit,
+    onStartGame: (showGuide: Boolean) -> Unit,
+    onStartBattleLive: () -> Unit = { onStartGame(false) }
+) {
+    BackHandler { onBack() }
+
+    val isExam = gameType == null
+    val currentGrade = AnimalGrade.fromIndex(profile.gradeIndex)
+    val nextGrade = AnimalGrade.fromIndex((profile.gradeIndex + 1).coerceAtMost(AnimalGrade.entries.lastIndex))
+    val bestScore = record?.bestScore ?: 0
+    val highScore = if (isExam) nextGrade.examTargetTotalScore else bestScore
+    val isFavorite = record?.isFavorite ?: false
+    val timesPlayed = record?.timesPlayed ?: 0
+
+    // Mastery Level (1..5) and Rank Letter (S/A/B/C/D)
+    val (levelNumber, rankCode, nextTargetScore) = when {
+        isExam -> Triple((profile.gradeIndex + 1).coerceAtLeast(1), "G${nextGrade.gradeIndex}", nextGrade.examTargetTotalScore)
+        highScore >= 240 -> Triple(5, "S+", highScore + 30)
+        highScore >= 190 -> Triple(4, "A+", 240)
+        highScore >= 140 -> Triple(3, "B+", 190)
+        highScore >= 85 -> Triple(2, "C+", 140)
+        else -> Triple(1, if (timesPlayed > 0) "D+" else "NEW", 85)
+    }
+
+    val levelProgress = if (nextTargetScore > 0) {
+        (highScore.toFloat() / nextTargetScore.toFloat()).coerceIn(0.12f, 1f)
+    } else 0.5f
+
+    val title = gameType?.title ?: "Rank-Up Test"
+    val subtitle = gameType?.let { "${it.primaryAxis.label} · ${it.secondaryAxis.label} · 20s rounds" }
+        ?: "Promotion Exam · 3 rounds · 20s each"
+    val description = gameType?.howToRule
+        ?: "Complete 3 back-to-back 20-second cognitive rounds and score ${nextGrade.examTargetTotalScore}+ total points to unlock ${nextGrade.animalName}!"
+
+    val trainsPills = if (gameType != null) {
+        listOf(
+            Triple(gameType.primaryAxis.label, PastelLavenderBg, Color(0xFF4B388F)),
+            Triple(gameType.secondaryAxis.label, PastelPeachBg, Color(0xFF9C3518)),
+            Triple(gameType.benefit1, PastelSkyBg, SkyPrimaryDark)
+        )
+    } else {
+        listOf(
+            Triple("All 6 Axes", PastelLavenderBg, Color(0xFF4B388F)),
+            Triple("Grade Exam", PastelPeachBg, Color(0xFF9C3518)),
+            Triple(nextGrade.animalName, PastelSkyBg, SkyPrimaryDark)
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(StudioSurfaceWhite)
+            .navigationBarsPadding(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 600.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // Top 250dp Warm Header with 3 Tilted Overlapping Cards (exact HTML Screen #3)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(254.dp)
+                        .background(GameDetailHeaderBrush)
+                ) {
+                    // Back & Favorite Buttons
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 22.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .shadow(8.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(StudioSurfaceWhite)
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onBack()
+                                }
+                                .testTag("detail_back_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = InkPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+
+                        if (gameType != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .shadow(8.dp, CircleShape)
+                                    .clip(CircleShape)
+                                    .background(StudioSurfaceWhite)
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        onToggleFavorite(gameType.originalId)
+                                    }
+                                    .testTag("detail_favorite_button"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                    contentDescription = "Favorite",
+                                    tint = if (isFavorite) CoralHero else InkPrimary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // 3 Tilted Overlapping White Artwork Cards (HTML Screen #3 hero visual)
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 26.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // Left tilted card (-9 deg)
+                        Surface(
+                            shape = RoundedCornerShape(26.dp),
+                            color = StudioSurfaceWhite.copy(alpha = 0.85f),
+                            shadowElevation = 10.dp,
+                            modifier = Modifier
+                                .offset(x = (-64).dp, y = 8.dp)
+                                .rotate(-9f)
+                                .size(width = 86.dp, height = 102.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "${gameType?.factor?.basePoint ?: 10}",
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = MemoryViolet
+                                )
+                            }
+                        }
+
+                        // Right tilted card (+8 deg)
+                        Surface(
+                            shape = RoundedCornerShape(26.dp),
+                            color = StudioSurfaceWhite.copy(alpha = 0.85f),
+                            shadowElevation = 10.dp,
+                            modifier = Modifier
+                                .offset(x = 64.dp, y = 10.dp)
+                                .rotate(8f)
+                                .size(width = 86.dp, height = 102.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "20s",
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = CoralHero
+                                )
+                            }
+                        }
+
+                        // Center featured artwork card (-2 deg)
+                        Surface(
+                            shape = RoundedCornerShape(28.dp),
+                            color = StudioSurfaceWhite,
+                            shadowElevation = 18.dp,
+                            modifier = Modifier
+                                .rotate(-2f)
+                                .size(width = 112.dp, height = 128.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(10.dp)
+                                    .clip(RoundedCornerShape(20.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MiniGameArtworkCanvas(
+                                    gameType = gameType,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Overlapping 32dp Top-Rounded White Sheet Content (HTML Screen #3)
+                Surface(
+                    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                    color = StudioSurfaceWhite,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset(y = (-18).dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = title,
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkPrimary,
+                                letterSpacing = (-0.7).sp
+                            )
+                            Text(
+                                text = subtitle,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkMuted
+                            )
+                        }
+
+                        // 3 Pastel Stat Tiles in a Row (Best in #FFF6D1, Rank in #EEF6C2, Played in #F1ECFC)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            DetailStatBox(
+                                label = if (isExam) "TARGET" else "BEST",
+                                value = "$highScore",
+                                bgColor = TrophyGoldTint,
+                                labelColor = TrophyGoldDark,
+                                valueColor = InkPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            DetailStatBox(
+                                label = "RANK",
+                                value = rankCode,
+                                bgColor = LimeSoftPill,
+                                labelColor = LimeTextDark,
+                                valueColor = Color(0xFF3C4310),
+                                modifier = Modifier.weight(1f)
+                            )
+                            DetailStatBox(
+                                label = "PLAYED",
+                                value = "$timesPlayed",
+                                bgColor = MemoryVioletTint,
+                                labelColor = MemoryVioletDark,
+                                valueColor = MemoryVioletDeep,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        // Purple Level Progress Card (#F1ECFC, exact match to HTML #3)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(MemoryVioletTint)
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MemoryViolet),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (isExam) "G${currentGrade.gradeIndex}" else "L$levelNumber",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = Color.White
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = if (isExam) {
+                                            "Unlock ${nextGrade.animalName}"
+                                        } else if (levelNumber < 5) {
+                                            "Next: Level ${levelNumber + 1}"
+                                        } else {
+                                            "Master Tier Reached"
+                                        },
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = InkPrimary
+                                    )
+                                    Text(
+                                        text = "$highScore / $nextTargetScore pts",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MemoryVioletDark
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Color(0xFFDCD1F6))
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .fillMaxWidth(levelProgress)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(MemoryViolet)
+                                    )
+                                }
+                            }
+                        }
+
+                        // TRAINS Section with Colored Domain Chips
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "TRAINS",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkMuted,
+                                letterSpacing = 0.8.sp
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                trainsPills.forEach { (pillText, pillBg, pillTextColor) ->
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = pillBg
+                                    ) {
+                                        Text(
+                                            text = pillText,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = pillTextColor,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Rule Description
+                        Text(
+                            text = description,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InkBody,
+                            lineHeight = 21.sp
+                        )
+                    }
+                }
+            }
+
+            // Bottom Pinned Action Area matching HTML Screen #3:
+            // Row of 2 outlined purple pill buttons ("How to play", "Practice solo")
+            // above a full-width 60dp Coral 3D "Battle live" CTA
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(StudioSurfaceWhite)
+                    .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(StudioSurfaceWhite)
+                            .border(2.dp, Color(0xFFE7E2F3), RoundedCornerShape(24.dp))
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                onStartGame(true)
+                            }
+                            .testTag("detail_guide_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "How to play",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkPrimary
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(StudioSurfaceWhite)
+                            .border(2.dp, Color(0xFFE7E2F3), RoundedCornerShape(24.dp))
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                onStartGame(timesPlayed == 0)
+                            }
+                            .testTag("detail_start_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (isExam) "Start exam" else "Practice solo",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkPrimary
+                        )
+                    }
+                }
+
+                Tactile3DButton(
+                    onClick = {
+                        if (isExam) {
+                            onStartGame(true)
+                        } else {
+                            onStartBattleLive()
+                        }
+                    },
+                    faceColor = CoralHero,
+                    lipColor = CoralHeroDark,
+                    cornerRadius = 30.dp,
+                    depth = 4.dp,
+                    pulseIdle = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(60.dp)
+                        .testTag("detail_battle_live_button")
+                ) {
+                    Text(
+                        text = if (isExam) "Start Promotion Exam" else "Battle live",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailStatBox(
+    label: String,
+    value: String,
+    bgColor: Color,
+    labelColor: Color,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
+            .background(bgColor)
+            .padding(vertical = 12.dp, horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Black,
+            color = labelColor
+        )
+        Text(
+            text = value,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Black,
+            color = valueColor
+        )
+    }
+}

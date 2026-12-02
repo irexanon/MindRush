@@ -1,0 +1,1774 @@
+package me.mindrush.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import me.mindrush.data.MindRushRepository
+import me.mindrush.data.local.BattleHistoryEntity
+import me.mindrush.data.local.DailyActivityEntity
+import me.mindrush.data.local.GameRecordEntity
+import me.mindrush.data.local.PlayerProfileEntity
+import me.mindrush.model.AnimalGrade
+import me.mindrush.model.CognitiveAxis
+import me.mindrush.model.LeagueTier
+import me.mindrush.model.MiniGameType
+import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.components.AnimalGradeCrest
+import me.mindrush.ui.components.CoralBrainHeroIllustration
+import me.mindrush.ui.components.MiniGameArtworkCanvas
+import me.mindrush.ui.theme.CoralHero
+import me.mindrush.ui.theme.CoralHeroCardBrush
+import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.CoralTextDark
+import me.mindrush.ui.theme.InkMuted
+import me.mindrush.ui.theme.InkPrimary
+import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.LimeSoftPill
+import me.mindrush.ui.theme.LimeTextDark
+import me.mindrush.ui.theme.LimeVolt
+import me.mindrush.ui.theme.MemoryViolet
+import me.mindrush.ui.theme.MemoryVioletDark
+import me.mindrush.ui.theme.MemoryVioletTint
+import me.mindrush.ui.theme.PastelLavenderBg
+import me.mindrush.ui.theme.PastelLemonBg
+import me.mindrush.ui.theme.PastelLimeBg
+import me.mindrush.ui.theme.PastelPeachBg
+import me.mindrush.ui.theme.PastelPinkBg
+import me.mindrush.ui.theme.PastelSkyBg
+import me.mindrush.ui.theme.PurpleAvatarBrush
+import me.mindrush.ui.theme.SkyPrimaryDark
+import me.mindrush.ui.theme.StudioBorderSoft
+import me.mindrush.ui.theme.StudioCanvasBg
+import me.mindrush.ui.theme.StudioSurfaceSoft
+import me.mindrush.ui.theme.StudioSurfaceWhite
+import me.mindrush.ui.theme.TopHeaderWashBrush
+import me.mindrush.ui.theme.TrophyGold
+import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.WeakestSkillBannerBrush
+import me.mindrush.ui.viewmodel.BattleStage
+import me.mindrush.ui.viewmodel.MindRushViewModel
+import me.mindrush.ui.viewmodel.SessionMode
+import kotlin.math.roundToInt
+
+private enum class HubTab(val label: String, val icon: ImageVector) {
+    HOME("Home", Icons.Filled.Home),
+    TRAINING("Training", Icons.Filled.SportsEsports),
+    RANKS("Ranks", Icons.Filled.EmojiEvents),
+    PROFILE("Profile", Icons.Filled.Person)
+}
+
+private enum class HubSubScreen {
+    NONE,
+    BRAIN_RADAR,
+    ANIMAL_GRADES,
+    INSIGHTS,
+    SHOP,
+    SETTINGS,
+    CUSTOM_ROOM
+}
+
+private enum class ExploreFilter(
+    val label: String,
+    val pillBg: Color,
+    val pillText: Color
+) {
+    ALL("All", InkPrimary, Color.White),
+    SPEED("Speed", Color(0xFFDDF2FA), Color(0xFF145A78)),
+    JUDGMENT("Judgment", Color(0xFFFDD9CC), Color(0xFFB33819)),
+    CALCULATION("Calculation", Color(0xFFFFF0B8), Color(0xFF8A5D0A)),
+    ACCURACY("Accuracy", Color(0xFFEEF6C2), Color(0xFF3C6A0E)),
+    OBSERVATION("Observation", Color(0xFFE5DCFA), Color(0xFF5339B0)),
+    MEMORY("Memory", Color(0xFFFFD3E1), Color(0xFF932757)),
+    FAVORITES("Favorites", CoralSoftTint, CoralHero)
+}
+
+private data class ExploreEntry(
+    val gameType: MiniGameType?, // null = Grade Exam
+    val title: String,
+    val subtitle: String,
+    val pastelVariant: Int
+)
+
+/**
+ * Root Application Entry Composable for MindRush:
+ * Splash Screen (#15) -> Welcome & Create Profile (#1, #16) ->
+ * 4-Tab Redesign Hub (#2 Home, #9 Training, #12 Ranks, #21 Profile) +
+ * Dedicated Sub-Screens (#10 Brain Radar, #11 Animal Grades, #6 Insights, #14 Shop, #22 Settings, #13 Custom Room) +
+ * Game Detail (#3) + Live Battle Session (#4, #5, #7, #8, #17, #18, #19).
+ */
+@Composable
+fun MindRushApp(viewModel: MindRushViewModel) {
+    val isProfileLoaded by viewModel.isProfileLoaded.collectAsStateWithLifecycle()
+    val profile by viewModel.profileState.collectAsStateWithLifecycle()
+    val gameRecords by viewModel.gameRecordsMap.collectAsStateWithLifecycle()
+    val dailyActivity by viewModel.dailyActivityState.collectAsStateWithLifecycle()
+    val history by viewModel.battleHistoryState.collectAsStateWithLifecycle()
+    val session by viewModel.sessionState.collectAsStateWithLifecycle()
+    val nextHeartSec by viewModel.nextHeartCountdownSec.collectAsStateWithLifecycle()
+    val statusBanner by viewModel.statusBannerMessage.collectAsStateWithLifecycle()
+    val dailySupplyClaimed by viewModel.dailySupplyClaimedToday.collectAsStateWithLifecycle()
+    val soundMuted by viewModel.soundMutedState.collectAsStateWithLifecycle()
+    val hapticsEnabled by viewModel.hapticsEnabledState.collectAsStateWithLifecycle()
+
+    var splashDone by rememberSaveable { mutableStateOf(false) }
+    var replayOnboarding by rememberSaveable { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var activeSubScreen by rememberSaveable { mutableStateOf(HubSubScreen.NONE) }
+    var trainingInitialAxisFilter by rememberSaveable { mutableStateOf<CognitiveAxis?>(null) }
+    var inspectedBriefingGameId by rememberSaveable { mutableStateOf<Int?>(null) } // -1 = Grade Exam
+    var showEditIdentityFromSettings by remember { mutableStateOf(false) }
+
+    LaunchedEffect(statusBanner) {
+        if (statusBanner != null) {
+            delay(3200L)
+            viewModel.dismissBannerMessage()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(StudioCanvasBg)) {
+        when {
+            !splashDone || !isProfileLoaded -> {
+                MindRushSplashScreen(onFinished = { splashDone = true })
+            }
+            !profile.hasCompletedOnboarding || replayOnboarding -> {
+                GettingStartedScreen(
+                    initialName = profile.name,
+                    initialColorblind = profile.colorblindMode,
+                    onComplete = { name, cb ->
+                        viewModel.completeOnboarding(name, cb)
+                        replayOnboarding = false
+                    }
+                )
+            }
+            session.stage != BattleStage.IDLE -> {
+                BattleSessionScreen(session = session, profile = profile, viewModel = viewModel)
+            }
+            inspectedBriefingGameId != null -> {
+                val gameType = if (inspectedBriefingGameId == -1) null else MiniGameType.fromOriginalId(inspectedBriefingGameId!!)
+                GameDetailBriefingScreen(
+                    gameType = gameType,
+                    profile = profile,
+                    record = gameType?.let { gameRecords[it.originalId] },
+                    onToggleFavorite = { viewModel.toggleFavorite(it) },
+                    onBack = { inspectedBriefingGameId = null },
+                    onStartGame = { showGuide ->
+                        val target = inspectedBriefingGameId
+                        inspectedBriefingGameId = null
+                        if (target == -1) {
+                            viewModel.startForceGradeUpExam()
+                        } else if (target != null) {
+                            viewModel.startSoloTraining(
+                                gameType = MiniGameType.fromOriginalId(target),
+                                skipHowTo = !showGuide
+                            )
+                        }
+                    },
+                    onStartBattleLive = {
+                        inspectedBriefingGameId = null
+                        viewModel.startBattleSession(SessionMode.RANKED_BATTLE)
+                    }
+                )
+            }
+            activeSubScreen != HubSubScreen.NONE -> {
+                when (activeSubScreen) {
+                    HubSubScreen.BRAIN_RADAR -> BrainRadarDetailScreen(
+                        profile = profile,
+                        onBack = { activeSubScreen = HubSubScreen.NONE },
+                        onTrainAxis = { axis ->
+                            activeSubScreen = HubSubScreen.NONE
+                            trainingInitialAxisFilter = axis
+                            selectedTab = HubTab.TRAINING.ordinal
+                        }
+                    )
+                    HubSubScreen.ANIMAL_GRADES -> AnimalGradesDetailScreen(
+                        profile = profile,
+                        onBack = { activeSubScreen = HubSubScreen.NONE },
+                        onStartRankUpExam = {
+                            activeSubScreen = HubSubScreen.NONE
+                            inspectedBriefingGameId = -1
+                        }
+                    )
+                    HubSubScreen.INSIGHTS -> InsightsDetailScreen(
+                        profile = profile,
+                        dailyActivity = dailyActivity,
+                        onBack = { activeSubScreen = HubSubScreen.NONE },
+                        onOpenBrainRadar = { activeSubScreen = HubSubScreen.BRAIN_RADAR }
+                    )
+                    HubSubScreen.SHOP -> ShopSupplyScreen(
+                        profile = profile,
+                        nextHeartSec = nextHeartSec,
+                        dailySupplyClaimedToday = dailySupplyClaimed,
+                        onBack = { activeSubScreen = HubSubScreen.NONE },
+                        onRefillWithCoins = { viewModel.refillHeartsWithCoins() },
+                        onClaimDailySupply = { viewModel.claimFreeHeartAndCoinSupply() },
+                        onStartDailyChallenge = {
+                            activeSubScreen = HubSubScreen.NONE
+                            viewModel.startBattleSession(SessionMode.DAILY_SEED_BATTLE)
+                        },
+                        onStartPracticeBattle = {
+                            activeSubScreen = HubSubScreen.NONE
+                            viewModel.startBattleSession(SessionMode.PRACTICE_BATTLE)
+                        }
+                    )
+                    HubSubScreen.SETTINGS -> SettingsDetailScreen(
+                        profile = profile,
+                        soundEnabled = !soundMuted,
+                        hapticsEnabled = hapticsEnabled,
+                        onBack = { activeSubScreen = HubSubScreen.NONE },
+                        onToggleSound = { viewModel.toggleSoundMuted() },
+                        onToggleHaptics = { viewModel.toggleHapticsEnabled() },
+                        onToggleColorblind = { viewModel.toggleColorblindMode() },
+                        onEditProfile = { showEditIdentityFromSettings = true },
+                        onReplayTutorial = {
+                            activeSubScreen = HubSubScreen.NONE
+                            replayOnboarding = true
+                        },
+                        onResetProgress = { viewModel.resetLocalProgress() }
+                    )
+                    HubSubScreen.CUSTOM_ROOM -> CustomBattleRoomScreen(
+                        profile = profile,
+                        onBack = { activeSubScreen = HubSubScreen.NONE },
+                        onStartCustomBattle = {
+                            activeSubScreen = HubSubScreen.NONE
+                            viewModel.startBattleSession(SessionMode.PRACTICE_BATTLE)
+                        }
+                    )
+                    HubSubScreen.NONE -> Unit
+                }
+            }
+            else -> {
+                BackHandler(enabled = selectedTab != 0) {
+                    selectedTab = 0
+                }
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val useRail = maxWidth >= 720.dp
+                    val currentTab = HubTab.entries[selectedTab]
+
+                    if (useRail) {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            NavigationRail(
+                                containerColor = StudioSurfaceWhite,
+                                modifier = Modifier.statusBarsPadding().navigationBarsPadding()
+                            ) {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                HubTab.entries.forEachIndexed { idx, tab ->
+                                    NavigationRailItem(
+                                        selected = selectedTab == idx,
+                                        onClick = {
+                                            GameSoundEngine.playButtonClick()
+                                            selectedTab = idx
+                                        },
+                                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                        label = { Text(tab.label) }
+                                    )
+                                }
+                            }
+                            HubContentArea(
+                                currentTab = currentTab,
+                                profile = profile,
+                                gameRecords = gameRecords,
+                                dailyActivity = dailyActivity,
+                                history = history,
+                                viewModel = viewModel,
+                                trainingInitialAxisFilter = trainingInitialAxisFilter,
+                                onConsumeTrainingAxisFilter = { trainingInitialAxisFilter = null },
+                                onOpenBriefing = { inspectedBriefingGameId = it },
+                                onReplayOnboarding = { replayOnboarding = true },
+                                onSelectTab = { selectedTab = it.ordinal },
+                                onOpenSubScreen = { activeSubScreen = it },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .statusBarsPadding()
+                                    .navigationBarsPadding()
+                            )
+                        }
+                    } else {
+                        Scaffold(
+                            containerColor = StudioSurfaceWhite,
+                            bottomBar = {
+                                RedesignFloatingBottomNavBar(
+                                    selectedIndex = selectedTab,
+                                    onSelect = {
+                                        GameSoundEngine.playButtonClick()
+                                        selectedTab = it
+                                    }
+                                )
+                            }
+                        ) { innerPadding ->
+                            HubContentArea(
+                                currentTab = currentTab,
+                                profile = profile,
+                                gameRecords = gameRecords,
+                                dailyActivity = dailyActivity,
+                                history = history,
+                                viewModel = viewModel,
+                                trainingInitialAxisFilter = trainingInitialAxisFilter,
+                                onConsumeTrainingAxisFilter = { trainingInitialAxisFilter = null },
+                                onOpenBriefing = { inspectedBriefingGameId = it },
+                                onReplayOnboarding = { replayOnboarding = true },
+                                onSelectTab = { selectedTab = it.ordinal },
+                                onOpenSubScreen = { activeSubScreen = it },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = innerPadding.calculateBottomPadding())
+                                    .statusBarsPadding()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showEditIdentityFromSettings) {
+            EditProfileIdentityDialog(
+                initialName = profile.name,
+                initialCountry = profile.country,
+                onDismiss = { showEditIdentityFromSettings = false },
+                onSave = { newName, newCountry ->
+                    viewModel.updateIdentity(newName, newCountry, profile.colorblindMode)
+                    showEditIdentityFromSettings = false
+                }
+            )
+        }
+
+        // Transient Toast Banner
+        AnimatedVisibility(
+            visible = statusBanner != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 64.dp, start = 20.dp, end = 20.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .shadow(10.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
+                    .background(InkPrimary)
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = statusBanner.orEmpty(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HubContentArea(
+    currentTab: HubTab,
+    profile: PlayerProfileEntity,
+    gameRecords: Map<Int, GameRecordEntity>,
+    dailyActivity: List<DailyActivityEntity>,
+    history: List<BattleHistoryEntity>,
+    viewModel: MindRushViewModel,
+    trainingInitialAxisFilter: CognitiveAxis?,
+    onConsumeTrainingAxisFilter: () -> Unit,
+    onOpenBriefing: (Int) -> Unit,
+    onReplayOnboarding: () -> Unit,
+    onSelectTab: (HubTab) -> Unit,
+    onOpenSubScreen: (HubSubScreen) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
+        Box(modifier = Modifier.fillMaxSize().widthIn(max = 600.dp)) {
+            when (currentTab) {
+                HubTab.HOME -> ArenaHomeTab(
+                    profile = profile,
+                    gameRecords = gameRecords,
+                    viewModel = viewModel,
+                    onOpenBriefing = onOpenBriefing,
+                    onOpenTrainingTab = { onSelectTab(HubTab.TRAINING) },
+                    onOpenRanksTab = { onSelectTab(HubTab.RANKS) },
+                    onOpenProfileTab = { onSelectTab(HubTab.PROFILE) },
+                    onOpenShop = { onOpenSubScreen(HubSubScreen.SHOP) },
+                    onOpenSettings = { onOpenSubScreen(HubSubScreen.SETTINGS) },
+                    onOpenCustomRoom = { onOpenSubScreen(HubSubScreen.CUSTOM_ROOM) },
+                    onOpenInsights = { onOpenSubScreen(HubSubScreen.INSIGHTS) },
+                    onOpenAnimalGrades = { onOpenSubScreen(HubSubScreen.ANIMAL_GRADES) }
+                )
+                HubTab.TRAINING -> ExploreAllGamesTab(
+                    profile = profile,
+                    gameRecords = gameRecords,
+                    viewModel = viewModel,
+                    initialAxisFilter = trainingInitialAxisFilter,
+                    onConsumeInitialAxisFilter = onConsumeTrainingAxisFilter,
+                    onOpenBriefing = onOpenBriefing
+                )
+                HubTab.RANKS -> LeaguesAndRanksScreen(
+                    profile = profile,
+                    recentMatches = history,
+                    onStartQuickBattle = { viewModel.startBattleSession(SessionMode.RANKED_BATTLE) }
+                )
+                HubTab.PROFILE -> ProfileAndGradesTab(
+                    profile = profile,
+                    gameRecords = gameRecords,
+                    viewModel = viewModel,
+                    onOpenBriefing = onOpenBriefing,
+                    onReplayOnboarding = onReplayOnboarding,
+                    onOpenBrainRadar = { onOpenSubScreen(HubSubScreen.BRAIN_RADAR) },
+                    onOpenAnimalGrades = { onOpenSubScreen(HubSubScreen.ANIMAL_GRADES) },
+                    onOpenInsights = { onOpenSubScreen(HubSubScreen.INSIGHTS) },
+                    onOpenTrainingRecords = { onSelectTab(HubTab.TRAINING) },
+                    onOpenShop = { onOpenSubScreen(HubSubScreen.SHOP) },
+                    onOpenSettings = { onOpenSubScreen(HubSubScreen.SETTINGS) }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Brain Wars Redesign Bottom Navigation Bar:
+ * 32dp top-rounded white surface with soft purple shadow, 4 items (Home, Training, Ranks, Profile),
+ * and an elevated 56dp rounded-square (20dp radius) Coral #E8532F active tab button.
+ */
+@Composable
+private fun RedesignFloatingBottomNavBar(
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        color = StudioSurfaceWhite,
+        shadowElevation = 20.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HubTab.entries.forEachIndexed { idx, tab ->
+                val selected = idx == selectedIndex
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .offset(y = (-8).dp)
+                            .size(56.dp)
+                            .shadow(
+                                elevation = 12.dp,
+                                shape = RoundedCornerShape(20.dp),
+                                ambientColor = CoralHero.copy(alpha = 0.45f),
+                                spotColor = CoralHero.copy(alpha = 0.45f)
+                            )
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(CoralHero)
+                            .clickable { onSelect(idx) }
+                            .testTag("nav_tab_${tab.name.lowercase()}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.label,
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onSelect(idx) }
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .testTag("nav_tab_${tab.name.lowercase()}"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.label,
+                            tint = Color(0xFFB5B0C8),
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            text = tab.label,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF8E88A8)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// =====================================================================
+// TAB 0 — SCREEN #2 · HOME
+// =====================================================================
+
+@Composable
+private fun ArenaHomeTab(
+    profile: PlayerProfileEntity,
+    gameRecords: Map<Int, GameRecordEntity>,
+    viewModel: MindRushViewModel,
+    onOpenBriefing: (Int) -> Unit,
+    onOpenTrainingTab: () -> Unit,
+    onOpenRanksTab: () -> Unit,
+    onOpenProfileTab: () -> Unit,
+    onOpenShop: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenCustomRoom: () -> Unit,
+    onOpenInsights: () -> Unit,
+    onOpenAnimalGrades: () -> Unit
+) {
+    val grade = AnimalGrade.fromIndex(profile.gradeIndex)
+    val currentLeague = LeagueTier.fromRating(profile.rating)
+    val nextLeague = LeagueTier.entries.getOrNull(currentLeague.ordinal + 1)
+    val leagueStart = currentLeague.minRating
+    val leagueTarget = nextLeague?.minRating ?: 2400
+    val leagueProgress = ((profile.rating - leagueStart).toFloat() / (leagueTarget - leagueStart).coerceAtLeast(1)).coerceIn(0.10f, 1f)
+    val leaguePct = (leagueProgress * 100).roundToInt()
+
+    val (todayEpoch, _) = remember { MindRushRepository.currentLocalDayEpochAndWeekday() }
+    val dailyDoneToday = profile.lastDailySeedDay == todayEpoch
+
+    val weakestAxis = remember(profile) {
+        val axes = listOf(
+            CognitiveAxis.SPEED to profile.speedScore,
+            CognitiveAxis.JUDGMENT to profile.judgmentScore,
+            CognitiveAxis.CALCULATION to profile.calculationScore,
+            CognitiveAxis.ACCURACY to profile.accuracyScore,
+            CognitiveAxis.OBSERVATION to profile.observationScore,
+            CognitiveAxis.MEMORY to profile.memoryScore
+        )
+        axes.minByOrNull { it.second }?.first ?: CognitiveAxis.OBSERVATION
+    }
+
+    val pickAGameList = remember {
+        listOf(
+            MiniGameType.HIGH_OR_LOW,
+            MiniGameType.FLICK_MASTER,
+            MiniGameType.SIMPLICITY,
+            MiniGameType.BIRD_WATCHING,
+            MiniGameType.CONCENTRATION,
+            MiniGameType.TOUCH_THE_NUMBER,
+            MiniGameType.COLOR_OF_DECEPTION,
+            MiniGameType.OPERATIONS
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(StudioSurfaceWhite)
+    ) {
+        // Top 320dp warm butter-cream -> soft-lavender header wash (HTML Screen #2)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(320.dp)
+                .background(TopHeaderWashBrush)
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Top Bar: 48dp circular purple gradient avatar + Name/Grade + Hearts/Coins + Streak + Settings
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                onOpenProfileTab()
+                            }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .shadow(10.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.35f), spotColor = MemoryViolet.copy(alpha = 0.35f))
+                                .clip(CircleShape)
+                                .background(PurpleAvatarBrush)
+                                .border(2.5.dp, StudioSurfaceWhite, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AnimalGradeCrest(grade = grade, size = 34.dp)
+                        }
+                        Column {
+                            Text(
+                                text = profile.name,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${grade.animalName} · Grade ${grade.gradeIndex}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        // Hearts Pill -> opens Shop (#14)
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = StudioSurfaceWhite,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onOpenShop()
+                                }
+                                .testTag("hearts_pill")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Favorite,
+                                    contentDescription = "Hearts",
+                                    tint = CoralHero,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = "${profile.hearts}/${profile.maxHearts}",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = InkPrimary
+                                )
+                            }
+                        }
+
+                        // Coins Pill -> opens Shop (#14)
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = StudioSurfaceWhite,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onOpenShop()
+                                }
+                                .testTag("coins_pill")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.MonetizationOn,
+                                    contentDescription = "Coins",
+                                    tint = TrophyGold,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "${profile.coins}",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = InkPrimary
+                                )
+                            }
+                        }
+
+                        // 42dp Rounded-Square White Settings Button -> opens Settings (#22)
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .shadow(6.dp, RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(StudioSurfaceWhite)
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onOpenSettings()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = "Settings",
+                                tint = InkPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Hero Quick Battle Card (156dp height, 32dp radius, #FFB9A2 -> #F58A68 gradient, exact HTML #2)
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(162.dp)
+                        .shadow(
+                            elevation = 20.dp,
+                            shape = RoundedCornerShape(32.dp),
+                            ambientColor = CoralHero.copy(alpha = 0.35f),
+                            spotColor = CoralHero.copy(alpha = 0.35f)
+                        )
+                        .clip(RoundedCornerShape(32.dp))
+                        .background(CoralHeroCardBrush)
+                        .clickable {
+                            GameSoundEngine.playButtonClick()
+                            viewModel.startBattleSession(SessionMode.RANKED_BATTLE)
+                        }
+                        .padding(20.dp)
+                        .testTag("ranked_battle_cta")
+                ) {
+                    // Decorative soft highlight circles on right
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 36.dp, y = (-36).dp)
+                            .size(144.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.22f))
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            // Top pill "AI ARENA READY" with coral dot
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color.White.copy(alpha = 0.36f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(CoralTextDark)
+                                    )
+                                    Text(
+                                        text = "1v1 AI ARENA · 1 ♥",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = InkPrimary,
+                                        letterSpacing = 0.5.sp
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Quick Battle",
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkPrimary,
+                                letterSpacing = (-0.6).sp
+                            )
+                            Text(
+                                text = "Ranked · 3 rounds · ~90s",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF4B2118)
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            // Dark #1E1B2E pill button "Find opponent"
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = InkPrimary,
+                                shadowElevation = 8.dp
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "Find opponent",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = Color.White
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Filled.PlayArrow,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Right Brain Illustration
+                        CoralBrainHeroIllustration(
+                            compact = true,
+                            modifier = Modifier.size(96.dp)
+                        )
+                    }
+                }
+            }
+
+            // Daily Workout Card (76dp height, 26dp radius, white with #ECE8F5 border, exact HTML #2)
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(76.dp)
+                        .shadow(8.dp, RoundedCornerShape(26.dp), ambientColor = InkPrimary.copy(alpha = 0.08f))
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(StudioSurfaceWhite)
+                        .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(26.dp))
+                        .clickable {
+                            GameSoundEngine.playButtonClick()
+                            viewModel.startBattleSession(SessionMode.DAILY_SEED_BATTLE)
+                        }
+                        .padding(horizontal = 16.dp)
+                        .testTag("daily_seed_cta"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Circular progress ring (50dp)
+                    Box(
+                        modifier = Modifier.size(50.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val stroke = 5.dp.toPx()
+                            drawCircle(
+                                color = Color(0xFFECE8F5),
+                                style = Stroke(width = stroke)
+                            )
+                            drawArc(
+                                color = CoralHero,
+                                startAngle = -90f,
+                                sweepAngle = if (dailyDoneToday) 360f else 240f,
+                                useCenter = false,
+                                style = Stroke(width = stroke, cap = StrokeCap.Round)
+                            )
+                        }
+                        Text(
+                            text = if (dailyDoneToday) "3/3" else "2/3",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkPrimary
+                        )
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Daily workout",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkPrimary
+                        )
+                        Text(
+                            text = if (dailyDoneToday) {
+                                "Best today: ${profile.bestDailyChallengeScore} pts · Free replay"
+                            } else {
+                                "Boost ${weakestAxis.label} · +15 coins"
+                            },
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = PastelLavenderBg
+                    ) {
+                        Text(
+                            text = "Go",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = MemoryVioletDark,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+
+            // Quick Action Row: Custom Room (#13), Rank-Up Test (#11), Insights (#6)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HomeQuickChipTile(
+                        title = "Custom Room",
+                        subtitle = "Free · 0 ♥",
+                        bgColor = PastelLimeBg,
+                        accentColor = LimeTextDark,
+                        icon = Icons.Filled.SportsEsports,
+                        onClick = onOpenCustomRoom,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("practice_battle_cta")
+                    )
+                    HomeQuickChipTile(
+                        title = "Grade Exam",
+                        subtitle = "G${(profile.gradeIndex + 1).coerceAtMost(24)} Test",
+                        bgColor = PastelLemonBg,
+                        accentColor = TrophyGoldDark,
+                        icon = Icons.Filled.School,
+                        onClick = { onOpenBriefing(-1) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("grade_exam_cta")
+                    )
+                    HomeQuickChipTile(
+                        title = "Insights",
+                        subtitle = "Weekly Goal",
+                        bgColor = PastelSkyBg,
+                        accentColor = SkyPrimaryDark,
+                        icon = Icons.Filled.BarChart,
+                        onClick = onOpenInsights,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // "Pick a game" + "See all" Header (exact match to HTML #2)
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Pick a game",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkPrimary,
+                        letterSpacing = (-0.3).sp
+                    )
+                    Text(
+                        text = "See all",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = CoralHero,
+                        modifier = Modifier.clickable {
+                            GameSoundEngine.playButtonClick()
+                            onOpenTrainingTab()
+                        }
+                    )
+                }
+            }
+
+            // Horizontal Carousel of 146dp x 168dp Pastel Game Cards (exact match to HTML #2)
+            item {
+                val cardPalettes = listOf(
+                    PastelLavenderBg to Color(0xFF3E3560),
+                    PastelPeachBg to Color(0xFF6B2D1A),
+                    PastelLemonBg to Color(0xFF664915),
+                    PastelSkyBg to Color(0xFF0F5675),
+                    PastelLimeBg to Color(0xFF3C4310)
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(end = 8.dp)
+                ) {
+                    items(pickAGameList.size) { index ->
+                        val game = pickAGameList[index]
+                        val (cardBg, skillColor) = cardPalettes[index % cardPalettes.size]
+                        val best = gameRecords[game.originalId]?.bestScore ?: 0
+
+                        Column(
+                            modifier = Modifier
+                                .width(148.dp)
+                                .height(168.dp)
+                                .clip(RoundedCornerShape(28.dp))
+                                .background(cardBg)
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onOpenBriefing(game.originalId)
+                                }
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                // 64dp White Rounded-Square (20dp) Artwork Box
+                                Box(
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .shadow(8.dp, RoundedCornerShape(20.dp))
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(StudioSurfaceWhite),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    MiniGameArtworkCanvas(
+                                        gameType = game,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+
+                                if (best > 0) {
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = StudioSurfaceWhite.copy(alpha = 0.82f)
+                                    ) {
+                                        Text(
+                                            text = "$best",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = InkPrimary,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Column {
+                                Text(
+                                    text = game.title,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${game.primaryAxis.label} · ${game.subtitle}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = skillColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Dark #1E1B2E League Progress Banner Card at bottom (76dp height, 26dp radius, exact HTML #2)
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(76.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(InkPrimary)
+                        .clickable {
+                            GameSoundEngine.playButtonClick()
+                            onOpenRanksTab()
+                        }
+                        .padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // 48dp Lime #DDEB77 Rounded-Square Trophy Badge
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(LimeVolt),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.EmojiEvents,
+                            contentDescription = null,
+                            tint = InkPrimary,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "League ${currentLeague.code} · ${currentLeague.title}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "${profile.rating} RP",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LimeVolt
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.16f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(leagueProgress)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(LimeVolt)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "$leaguePct%",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black,
+                        color = LimeVolt
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeQuickChipTile(
+    title: String,
+    subtitle: String,
+    bgColor: Color,
+    accentColor: Color,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(bgColor)
+            .clickable {
+                GameSoundEngine.playButtonClick()
+                onClick()
+            }
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(StudioSurfaceWhite.copy(alpha = 0.85f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Column {
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Black,
+                color = InkPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = accentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+// =====================================================================
+// TAB 1 — SCREEN #9 · TRAINING LIBRARY (ALL 30 MINI-GAMES)
+// =====================================================================
+
+@Composable
+private fun ExploreAllGamesTab(
+    profile: PlayerProfileEntity,
+    gameRecords: Map<Int, GameRecordEntity>,
+    viewModel: MindRushViewModel,
+    initialAxisFilter: CognitiveAxis?,
+    onConsumeInitialAxisFilter: () -> Unit,
+    onOpenBriefing: (Int) -> Unit
+) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var activeFilter by rememberSaveable { mutableStateOf(ExploreFilter.ALL) }
+
+    LaunchedEffect(initialAxisFilter) {
+        if (initialAxisFilter != null) {
+            activeFilter = when (initialAxisFilter) {
+                CognitiveAxis.SPEED -> ExploreFilter.SPEED
+                CognitiveAxis.JUDGMENT -> ExploreFilter.JUDGMENT
+                CognitiveAxis.CALCULATION -> ExploreFilter.CALCULATION
+                CognitiveAxis.ACCURACY -> ExploreFilter.ACCURACY
+                CognitiveAxis.OBSERVATION -> ExploreFilter.OBSERVATION
+                CognitiveAxis.MEMORY -> ExploreFilter.MEMORY
+            }
+            onConsumeInitialAxisFilter()
+        }
+    }
+
+    val weakestSkillPair = remember(profile, gameRecords) {
+        val axes = listOf(
+            CognitiveAxis.SPEED to profile.speedScore,
+            CognitiveAxis.JUDGMENT to profile.judgmentScore,
+            CognitiveAxis.CALCULATION to profile.calculationScore,
+            CognitiveAxis.ACCURACY to profile.accuracyScore,
+            CognitiveAxis.OBSERVATION to profile.observationScore,
+            CognitiveAxis.MEMORY to profile.memoryScore
+        )
+        val weakestAxis = axes.minByOrNull { it.second }?.first ?: CognitiveAxis.OBSERVATION
+        val rawScore = axes.minByOrNull { it.second }?.second ?: 0
+        val display100 = if (rawScore <= 0) 48 else (rawScore / 10f).roundToInt().coerceIn(12, 99)
+        val targetGame = MiniGameType.entries
+            .filter { it.primaryAxis == weakestAxis }
+            .minByOrNull { gameRecords[it.originalId]?.timesPlayed ?: 0 }
+            ?: MiniGameType.TOUCH_THE_NUMBER
+        Triple(weakestAxis, display100, targetGame)
+    }
+
+    val allEntries = remember {
+        MiniGameType.entries.map { game ->
+            ExploreEntry(
+                gameType = game,
+                title = game.title,
+                subtitle = "${game.primaryAxis.label} • ${game.subtitle}",
+                pastelVariant = game.pastelVariant
+            )
+        } + ExploreEntry(
+            gameType = null,
+            title = "Rank-Up Test",
+            subtitle = "3-Round Promotion Exam",
+            pastelVariant = 3
+        )
+    }
+
+    val filtered = remember(searchQuery, activeFilter, gameRecords) {
+        allEntries.filter { entry ->
+            val matchesQuery = searchQuery.isBlank() ||
+                entry.title.contains(searchQuery, ignoreCase = true) ||
+                entry.subtitle.contains(searchQuery, ignoreCase = true)
+
+            val matchesFilter = when (activeFilter) {
+                ExploreFilter.ALL -> true
+                ExploreFilter.FAVORITES -> entry.gameType != null && (gameRecords[entry.gameType.originalId]?.isFavorite == true)
+                ExploreFilter.CALCULATION -> entry.gameType?.primaryAxis == CognitiveAxis.CALCULATION || entry.gameType?.secondaryAxis == CognitiveAxis.CALCULATION
+                ExploreFilter.MEMORY -> entry.gameType?.primaryAxis == CognitiveAxis.MEMORY || entry.gameType?.secondaryAxis == CognitiveAxis.MEMORY
+                ExploreFilter.JUDGMENT -> entry.gameType?.primaryAxis == CognitiveAxis.JUDGMENT || entry.gameType?.secondaryAxis == CognitiveAxis.JUDGMENT
+                ExploreFilter.OBSERVATION -> entry.gameType?.primaryAxis == CognitiveAxis.OBSERVATION || entry.gameType?.secondaryAxis == CognitiveAxis.OBSERVATION
+                ExploreFilter.SPEED -> entry.gameType?.primaryAxis == CognitiveAxis.SPEED || entry.gameType?.secondaryAxis == CognitiveAxis.SPEED
+                ExploreFilter.ACCURACY -> entry.gameType?.primaryAxis == CognitiveAxis.ACCURACY || entry.gameType?.secondaryAxis == CognitiveAxis.ACCURACY
+            }
+            matchesQuery && matchesFilter
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(StudioSurfaceWhite)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(280.dp)
+                .background(TopHeaderWashBrush)
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Header Row: "Training" + "30 Games" pill (HTML Screen #9)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Training",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkPrimary,
+                        letterSpacing = (-0.6).sp
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = StudioSurfaceWhite,
+                        shadowElevation = 4.dp
+                    ) {
+                        Text(
+                            text = "${filtered.size} games",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = InkSecondary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
+            // Weakest Skill Banner (96dp height, 28dp radius, #FFE0EA -> #E8D9FA gradient, exact HTML #9)
+            item {
+                val (weakAxis, weakScore100, suggestedGame) = weakestSkillPair
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(96.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(WeakestSkillBannerBrush)
+                        .clickable {
+                            GameSoundEngine.playButtonClick()
+                            onOpenBriefing(suggestedGame.originalId)
+                        }
+                        .padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // 56dp White Circle Icon
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .shadow(10.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(StudioSurfaceWhite),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Psychology,
+                            contentDescription = null,
+                            tint = CoralHero,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "WEAKEST SKILL",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFFB33E6A),
+                            letterSpacing = 1.sp
+                        )
+                        Text(
+                            text = "${weakAxis.label} needs work",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Score $weakScore100 · Try ${suggestedGame.title}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = InkPrimary
+                    ) {
+                        Text(
+                            text = "Train",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                        )
+                    }
+                }
+            }
+
+            // Search Bar + Colored Category Filter Pills (HTML Screen #9)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("Search all 30 brain games...") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(20.dp),
+                        trailingIcon = {
+                            Box(
+                                modifier = Modifier
+                                    .padding(end = 6.dp)
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(CoralHero),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Search,
+                                    contentDescription = "Search",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = StudioSurfaceWhite,
+                            unfocusedContainerColor = StudioSurfaceWhite,
+                            focusedBorderColor = CoralHero,
+                            unfocusedBorderColor = StudioBorderSoft
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("explore_search_input")
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ExploreFilter.entries.forEach { filter ->
+                            val active = filter == activeFilter
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (active) InkPrimary else filter.pillBg,
+                                modifier = Modifier.clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    activeFilter = filter
+                                }
+                            ) {
+                                Text(
+                                    text = filter.label,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = if (active) Color.White else filter.pillText,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (filtered.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(StudioSurfaceSoft)
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = if (activeFilter == ExploreFilter.FAVORITES && searchQuery.isBlank()) {
+                                "No favorite games pinned yet"
+                            } else {
+                                "No games match \"$searchQuery\""
+                            },
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkPrimary
+                        )
+                        Text(
+                            text = "Tap the heart on any game row or switch back to All games.",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InkSecondary
+                        )
+                    }
+                }
+            } else {
+                // Vertical List of 76dp Rounded (26dp) White Game Rows (exact match to HTML #9)
+                items(filtered, key = { it.gameType?.originalId ?: -1 }) { entry ->
+                    val rec = entry.gameType?.let { gameRecords[it.originalId] }
+                    TrainingLibraryGameRow(
+                        entry = entry,
+                        bestScore = rec?.bestScore ?: 0,
+                        timesPlayed = rec?.timesPlayed ?: 0,
+                        isFavorite = rec?.isFavorite == true,
+                        onToggleFavorite = {
+                            entry.gameType?.let { viewModel.toggleFavorite(it.originalId) }
+                        },
+                        onOpenDetail = {
+                            onOpenBriefing(entry.gameType?.originalId ?: -1)
+                        },
+                        onQuickPlay = {
+                            val g = entry.gameType
+                            if (g != null) {
+                                viewModel.startSoloTraining(gameType = g, skipHowTo = false)
+                            } else {
+                                viewModel.startForceGradeUpExam()
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Exact Compose implementation of HTML Screen #9's 76dp rounded (26dp) white game card row:
+ * - Left: 52dp colored rounded-square (18dp) game thumbnail
+ * - Middle: Title + "<Skill> · Best <Score>"
+ * - Right: Star mastery indicators + Favorite heart + 44dp circular Coral #E8532F Play button
+ */
+@Composable
+private fun TrainingLibraryGameRow(
+    entry: ExploreEntry,
+    bestScore: Int,
+    timesPlayed: Int,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onOpenDetail: () -> Unit,
+    onQuickPlay: () -> Unit
+) {
+    val thumbBg = when (entry.gameType?.primaryAxis) {
+        CognitiveAxis.SPEED -> PastelSkyBg
+        CognitiveAxis.JUDGMENT -> PastelPeachBg
+        CognitiveAxis.CALCULATION -> PastelLemonBg
+        CognitiveAxis.ACCURACY -> PastelLimeBg
+        CognitiveAxis.OBSERVATION -> PastelLavenderBg
+        CognitiveAxis.MEMORY -> PastelPinkBg
+        null -> PastelLemonBg
+    }
+
+    val earnedStars = when {
+        bestScore >= 240 -> 3
+        bestScore >= 140 -> 2
+        bestScore > 0 -> 1
+        else -> 0
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(78.dp)
+            .shadow(6.dp, RoundedCornerShape(26.dp), ambientColor = InkPrimary.copy(alpha = 0.05f))
+            .clip(RoundedCornerShape(26.dp))
+            .background(StudioSurfaceWhite)
+            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(26.dp))
+            .clickable {
+                GameSoundEngine.playButtonClick()
+                onOpenDetail()
+            }
+            .padding(horizontal = 14.dp)
+            .testTag("explore_card_${entry.gameType?.originalId ?: "exam"}"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // 52dp Colored Rounded-Square (18dp) Game Thumbnail
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(thumbBg),
+            contentAlignment = Alignment.Center
+        ) {
+            MiniGameArtworkCanvas(
+                gameType = entry.gameType,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // Title + "<Skill> · Best <Score>"
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black,
+                color = InkPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (bestScore > 0) {
+                    "${entry.gameType?.primaryAxis?.label ?: "Exam"} · Best $bestScore"
+                } else if (timesPlayed > 0) {
+                    "${entry.gameType?.primaryAxis?.label ?: "Exam"} · Played ${timesPlayed}×"
+                } else {
+                    entry.subtitle
+                },
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        // 3 Mastery Stars
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (s in 1..3) {
+                Icon(
+                    imageVector = Icons.Filled.Star,
+                    contentDescription = null,
+                    tint = if (s <= earnedStars) TrophyGold else Color(0xFFE0DCEB),
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+
+        // Favorite heart toggle
+        if (entry.gameType != null) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        GameSoundEngine.playButtonClick()
+                        onToggleFavorite()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = "Favorite",
+                    tint = if (isFavorite) CoralHero else InkMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        // 44dp Circular Coral #E8532F Play Button (exact match to HTML #9)
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = CircleShape,
+                    ambientColor = CoralHero.copy(alpha = 0.35f),
+                    spotColor = CoralHero.copy(alpha = 0.35f)
+                )
+                .clip(CircleShape)
+                .background(CoralHero)
+                .clickable {
+                    GameSoundEngine.playButtonClick()
+                    onQuickPlay()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = "Play ${entry.title}",
+                tint = Color.White,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}

@@ -1,0 +1,73 @@
+name: Android Release CI
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest --tests "com.example.ExampleUnitTest"
+
+      - name: Build signed Release APK and AAB
+        id: sign_build
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ runner.temp }}/mindrush-upload-key.jks
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "KEYSTORE_BASE64 secret not configured; skipping signed release build."
+            echo "has_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          gradle :app:assembleRelease :app:bundleRelease
+
+          mkdir -p release-artifacts
+          cp app/build/outputs/apk/release/app-release.apk release-artifacts/MindRush-release.apk
+          cp app/build/outputs/bundle/release/app-release.aab release-artifacts/MindRush-release.aab
+          echo "has_release=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build artifacts
+        if: steps.sign_build.outputs.has_release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindrush-release-artifacts
+          path: release-artifacts/
+
+      - name: Publish GitHub Release on tag push
+        if: startsWith(github.ref, 'refs/tags/v') && steps.sign_build.outputs.has_release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-artifacts/MindRush-release.apk
+            release-artifacts/MindRush-release.aab
+          generate_release_notes: true

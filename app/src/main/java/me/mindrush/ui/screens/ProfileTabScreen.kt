@@ -1,0 +1,664 @@
+package me.mindrush.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import me.mindrush.data.local.GameRecordEntity
+import me.mindrush.data.local.PlayerProfileEntity
+import me.mindrush.model.AnimalGrade
+import me.mindrush.model.CognitiveRadarScores
+import me.mindrush.model.LeagueTier
+import me.mindrush.model.MiniGameType
+import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.components.AnimalGradeCrest
+import me.mindrush.ui.theme.CoralHero
+import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.CoralTextDark
+import me.mindrush.ui.theme.GoldLeagueCardBrush
+import me.mindrush.ui.theme.InkMuted
+import me.mindrush.ui.theme.InkPrimary
+import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.LimeSoftPill
+import me.mindrush.ui.theme.LimeTextDark
+import me.mindrush.ui.theme.MemoryViolet
+import me.mindrush.ui.theme.MemoryVioletDark
+import me.mindrush.ui.theme.MemoryVioletDeep
+import me.mindrush.ui.theme.MemoryVioletTint
+import me.mindrush.ui.theme.PastelLavenderBg
+import me.mindrush.ui.theme.PastelLemonBg
+import me.mindrush.ui.theme.PastelLimeBg
+import me.mindrush.ui.theme.PastelPeachBg
+import me.mindrush.ui.theme.PastelSkyBg
+import me.mindrush.ui.theme.PurpleAvatarBrush
+import me.mindrush.ui.theme.SkyPrimaryDark
+import me.mindrush.ui.theme.StudioBorderSoft
+import me.mindrush.ui.theme.StudioSurfaceSoft
+import me.mindrush.ui.theme.StudioSurfaceWhite
+import me.mindrush.ui.theme.TopHeaderWashBrush
+import me.mindrush.ui.theme.TrophyGold
+import me.mindrush.ui.theme.TrophyGoldDark
+import kotlin.math.roundToInt
+
+/**
+ * Screen #21 · Profile from Brain Wars Redesign HTML:
+ * Top warm cream-to-lavender header wash, "Profile" title + top-right 48dp rounded-square
+ * Settings button, centered 96dp purple gradient avatar circle, Player Name (26sp Black),
+ * "<Country> · <Animal> · Grade <N>" subtitle, Gold gradient League & Rating banner (72dp),
+ * 3 pastel stat tiles in a row (Matches in #F1ECFC, Win rate in #EEF6C2, Best streak in #FFF0E9),
+ * and navigation link cards (60dp height, 22dp radius) to Brain radar (#10), Animal grades (#11),
+ * Insights & weekly goal (#6), Training records (#9), and Shop (#14).
+ */
+@Composable
+fun ProfileAndGradesTab(
+    profile: PlayerProfileEntity,
+    gameRecords: Map<Int, GameRecordEntity>,
+    viewModel: me.mindrush.ui.viewmodel.MindRushViewModel,
+    onOpenBriefing: (Int) -> Unit,
+    onReplayOnboarding: () -> Unit,
+    onOpenBrainRadar: () -> Unit = {},
+    onOpenAnimalGrades: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
+    onOpenTrainingRecords: () -> Unit = {},
+    onOpenShop: () -> Unit = {},
+    onOpenSettings: () -> Unit = {}
+) {
+    var showEditIdentityDialog by remember { mutableStateOf(false) }
+
+    val currentGrade = AnimalGrade.fromIndex(profile.gradeIndex)
+    val currentLeague = LeagueTier.fromRating(profile.rating)
+    val totalMatches = profile.wins + profile.losses + profile.draws
+    val winRatePct = if (totalMatches > 0) {
+        ((profile.wins.toFloat() / totalMatches.toFloat()) * 100f).roundToInt()
+    } else 0
+
+    val radar = CognitiveRadarScores(
+        profile.speedScore, profile.judgmentScore, profile.calculationScore,
+        profile.accuracyScore, profile.observationScore, profile.memoryScore
+    )
+    val avgRadar100 = if (radar.averageScore() <= 0) 0 else (radar.averageScore() / 10f).roundToInt().coerceIn(1, 100)
+    val playedGamesCount = gameRecords.values.count { it.timesPlayed > 0 }
+
+    // Top 3 mastered games by bestScore
+    val topMasteredGames = remember(gameRecords) {
+        MiniGameType.entries
+            .mapNotNull { g ->
+                val rec = gameRecords[g.originalId]
+                if (rec != null && rec.bestScore > 0) g to rec else null
+            }
+            .sortedByDescending { it.second.bestScore }
+            .take(3)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(StudioSurfaceWhite)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(310.dp)
+                .background(TopHeaderWashBrush)
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 600.dp)
+                .align(Alignment.TopCenter),
+            contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Header Row: "Profile" + Edit button + 48dp rounded-square Settings button
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Profile",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkPrimary,
+                        letterSpacing = (-0.6).sp
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .shadow(8.dp, RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(StudioSurfaceWhite)
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    showEditIdentityDialog = true
+                                }
+                                .testTag("edit_profile_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = "Edit Profile",
+                                tint = InkPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .shadow(8.dp, RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(StudioSurfaceWhite)
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onOpenSettings()
+                                }
+                                .testTag("open_settings_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = "Settings",
+                                tint = InkPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Centered 96dp Purple Gradient Avatar + Name + "<Country> · <Animal> · Grade <N>" (exact HTML #21)
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(96.dp)
+                            .shadow(18.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.40f), spotColor = MemoryViolet.copy(alpha = 0.40f))
+                            .clip(CircleShape)
+                            .background(PurpleAvatarBrush)
+                            .border(4.dp, StudioSurfaceWhite, CircleShape)
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                showEditIdentityDialog = true
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AnimalGradeCrest(grade = currentGrade, size = 64.dp)
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = profile.name,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkPrimary,
+                        letterSpacing = (-0.5).sp
+                    )
+                    Text(
+                        text = "${profile.country} · ${currentGrade.animalName} · Grade ${currentGrade.gradeIndex}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkSecondary
+                    )
+                }
+            }
+
+            // Gold Gradient League & Rating Banner (72dp height, 24dp radius, HTML #21)
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(72.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(GoldLeagueCardBrush)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(StudioSurfaceWhite),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.EmojiEvents,
+                            contentDescription = null,
+                            tint = TrophyGold,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "LEAGUE ${currentLeague.code} · ${currentLeague.title.uppercase()}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = TrophyGoldDark,
+                            letterSpacing = 0.8.sp
+                        )
+                        Text(
+                            text = "${profile.rating} RP · ${profile.experience} XP",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkPrimary
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = InkPrimary,
+                        modifier = Modifier.clickable {
+                            GameSoundEngine.playButtonClick()
+                            onOpenAnimalGrades()
+                        }
+                    ) {
+                        Text(
+                            text = "G${currentGrade.gradeIndex}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFFFFE9A8),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+
+            // 3 Pastel Stat Tiles in a Row (Matches in #F1ECFC, Win rate in #EEF6C2, Best streak in #FFF0E9)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ProfilePastelStatTile(
+                        value = "$totalMatches",
+                        label = "Matches",
+                        bgColor = MemoryVioletTint,
+                        valueColor = MemoryVioletDeep,
+                        labelColor = MemoryVioletDark,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProfilePastelStatTile(
+                        value = "$winRatePct%",
+                        label = "Win rate",
+                        bgColor = LimeSoftPill,
+                        valueColor = Color(0xFF2E5409),
+                        labelColor = LimeTextDark,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProfilePastelStatTile(
+                        value = "${profile.bestWinStreak}",
+                        label = "Best streak",
+                        bgColor = CoralSoftTint,
+                        valueColor = Color(0xFFB33819),
+                        labelColor = CoralTextDark,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Dedicated Sub-Screen Link Cards (exact match to HTML #21)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ProfileNavigationLinkCard(
+                        iconBg = PastelLavenderBg,
+                        iconTint = MemoryVioletDark,
+                        icon = Icons.Filled.Psychology,
+                        title = "Brain radar",
+                        subtitle = if (avgRadar100 > 0) "6 skills · Avg $avgRadar100" else "6 skills · Play to calibrate",
+                        onClick = onOpenBrainRadar
+                    )
+
+                    ProfileNavigationLinkCard(
+                        iconBg = PastelPeachBg,
+                        iconTint = CoralHero,
+                        icon = Icons.Filled.Star,
+                        title = "Animal grades",
+                        subtitle = "${currentGrade.animalName} · ${currentGrade.gradeIndex + 1} of 25 unlocked",
+                        onClick = onOpenAnimalGrades
+                    )
+
+                    ProfileNavigationLinkCard(
+                        iconBg = PastelSkyBg,
+                        iconTint = SkyPrimaryDark,
+                        icon = Icons.Filled.BarChart,
+                        title = "Insights & weekly goal",
+                        subtitle = "Brain power gauge · 7-day activity chart",
+                        onClick = onOpenInsights
+                    )
+
+                    ProfileNavigationLinkCard(
+                        iconBg = PastelLimeBg,
+                        iconTint = LimeTextDark,
+                        icon = Icons.Filled.SportsEsports,
+                        title = "Training records",
+                        subtitle = "$playedGamesCount of 30 games played · ${profile.wins}W-${profile.losses}L",
+                        onClick = onOpenTrainingRecords
+                    )
+
+                    ProfileNavigationLinkCard(
+                        iconBg = PastelLemonBg,
+                        iconTint = TrophyGoldDark,
+                        icon = Icons.Filled.Favorite,
+                        title = "Hearts & Coins Shop",
+                        subtitle = "${profile.hearts}/${profile.maxHearts} Hearts · ${profile.coins} Coins",
+                        onClick = onOpenShop
+                    )
+                }
+            }
+
+            // Top Mastered Games Strip (if the player has played any games)
+            if (topMasteredGames.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "TOP PERSONAL RECORDS",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = InkMuted,
+                            letterSpacing = 0.9.sp
+                        )
+                        topMasteredGames.forEach { (game, record) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(StudioSurfaceSoft)
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        onOpenBriefing(game.originalId)
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column {
+                                    Text(
+                                        text = game.title,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = InkPrimary
+                                    )
+                                    Text(
+                                        text = "${game.primaryAxis.label} · Played ${record.timesPlayed}×",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = InkSecondary
+                                    )
+                                }
+                                Text(
+                                    text = "Best ${record.bestScore}",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = CoralHero
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showEditIdentityDialog) {
+        EditProfileIdentityDialog(
+            initialName = profile.name,
+            initialCountry = profile.country,
+            onDismiss = { showEditIdentityDialog = false },
+            onSave = { newName, newCountry ->
+                viewModel.updateIdentity(newName, newCountry, profile.colorblindMode)
+                showEditIdentityDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ProfilePastelStatTile(
+    value: String,
+    label: String,
+    bgColor: Color,
+    valueColor: Color,
+    labelColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(bgColor)
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = value,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Black,
+            color = valueColor
+        )
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun ProfileNavigationLinkCard(
+    iconBg: Color,
+    iconTint: Color,
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(62.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(StudioSurfaceWhite)
+            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+            .clickable {
+                GameSoundEngine.playButtonClick()
+                onClick()
+            }
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(iconBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black,
+                color = InkPrimary
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = InkMuted,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+fun EditProfileIdentityDialog(
+    initialName: String,
+    initialCountry: String,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit
+) {
+    var draftName by remember { mutableStateOf(initialName) }
+    var draftCountry by remember { mutableStateOf(initialCountry) }
+    val countries = listOf("US", "PK", "IN", "AE", "GB", "JP", "KR", "BR", "DE", "CA", "TR", "ID")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = StudioSurfaceWhite,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Edit Arena Profile",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Black,
+                color = InkPrimary
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                OutlinedTextField(
+                    value = draftName,
+                    onValueChange = { draftName = it.take(18) },
+                    label = { Text("Nickname") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = CoralHero,
+                        unfocusedBorderColor = StudioBorderSoft
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "COUNTRY TAG",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkMuted
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        countries.forEach { code ->
+                            val selected = draftCountry.equals(code, ignoreCase = true)
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selected) InkPrimary else StudioSurfaceSoft,
+                                modifier = Modifier.clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    draftCountry = code
+                                }
+                            ) {
+                                Text(
+                                    text = code,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = if (selected) Color.White else InkPrimary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    GameSoundEngine.playButtonClick()
+                    onSave(draftName.trim().ifBlank { "Challenger" }, draftCountry)
+                }
+            ) {
+                Text("Save", fontWeight = FontWeight.Black, color = CoralHero)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", fontWeight = FontWeight.Bold, color = InkSecondary)
+            }
+        }
+    )
+}
