@@ -34,7 +34,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -73,8 +76,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -339,7 +345,7 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                     selectedTab = 0
                 }
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val useRail = maxWidth >= 720.dp
+                    val useRail = maxWidth >= 600.dp || (maxWidth > maxHeight && maxHeight < 520.dp)
                     val currentTab = HubTab.entries[safeSelectedTab]
 
                     if (useRail) {
@@ -474,7 +480,7 @@ private fun HubContentArea(
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
-        Box(modifier = Modifier.fillMaxSize().widthIn(max = 600.dp)) {
+        Box(modifier = Modifier.fillMaxSize().widthIn(max = 680.dp)) {
             when (currentTab) {
                 HubTab.HOME -> ArenaHomeTab(
                     profile = profile,
@@ -1319,6 +1325,8 @@ private fun ExploreAllGamesTab(
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var activeFilter by rememberSaveable { mutableStateOf(ExploreFilter.ALL) }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(initialAxisFilter) {
         if (initialAxisFilter != null) {
@@ -1397,7 +1405,9 @@ private fun ExploreAllGamesTab(
         )
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -1529,6 +1539,13 @@ private fun ExploreAllGamesTab(
                             )
                         },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(
+                            onSearch = {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                            }
+                        ),
                         shape = RoundedCornerShape(16.dp),
                         trailingIcon = {
                             Box(
@@ -1536,7 +1553,11 @@ private fun ExploreAllGamesTab(
                                     .padding(end = 6.dp)
                                     .size(34.dp)
                                     .clip(RoundedCornerShape(11.dp))
-                                    .background(CoralHero),
+                                    .background(CoralHero)
+                                    .clickable {
+                                        keyboardController?.hide()
+                                        focusManager.clearFocus()
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(

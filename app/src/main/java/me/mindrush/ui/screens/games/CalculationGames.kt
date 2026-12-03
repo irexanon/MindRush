@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,7 +23,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,9 +99,10 @@ fun OperationsGameCanvas(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
     ) {
         TactileSurfaceCard(
             surfaceColor = StudioSurfaceWhite,
@@ -217,9 +221,10 @@ fun SimplicityGameCanvas(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
     ) {
         TactileSurfaceCard(
             surfaceColor = StudioSurfaceWhite,
@@ -352,13 +357,16 @@ fun AdditionAddictionGameCanvas(
     val puzzle = puzzles[pIndex % puzzles.size]
     val currentSum = selected.sumOf { puzzle.tiles[it] }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val maxGridWidth = minOf(330.dp, (maxHeight - 108.dp).coerceAtLeast(180.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -415,7 +423,7 @@ fun AdditionAddictionGameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 330.dp),
+                .widthIn(max = maxGridWidth),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             for (r in 0..2) {
@@ -472,6 +480,7 @@ fun AdditionAddictionGameCanvas(
                 }
             }
         }
+        }
     }
 }
 
@@ -497,13 +506,16 @@ fun AdditionLinkGameCanvas(
         return abs(ra - rb) + abs(ca - cb) == 1
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val maxBoardSize = minOf(320.dp, (maxHeight - 96.dp).coerceAtLeast(180.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -538,7 +550,7 @@ fun AdditionLinkGameCanvas(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 320.dp)
+                .widthIn(max = maxBoardSize)
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(24.dp))
                 .background(StudioSurfaceWhite)
@@ -642,6 +654,7 @@ fun AdditionLinkGameCanvas(
                 }
             }
         }
+        }
     }
 }
 
@@ -681,9 +694,10 @@ fun CardCalculationsGameCanvas(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -823,13 +837,16 @@ fun Make10GameCanvas(
         return false
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val maxGridWidth = minOf(330.dp, (maxHeight - 96.dp).coerceAtLeast(180.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -865,7 +882,7 @@ fun Make10GameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 330.dp),
+                .widthIn(max = maxGridWidth),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             for (r in 0..2) {
@@ -942,6 +959,7 @@ fun Make10GameCanvas(
                     }
                 }
             }
+        }
         }
     }
 }

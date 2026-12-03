@@ -20,6 +20,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -198,7 +199,7 @@ fun BattleSessionScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 600.dp)
+                .widthIn(max = 680.dp)
                 .offset { IntOffset(shakeOffset.value.roundToInt(), 0) }
         ) {
             AnimatedContent(
@@ -719,13 +720,14 @@ private fun HowToBriefingStage(
             }
         )
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {
+            val isCompactStage = maxHeight < 420.dp
             TactileSurfaceCard(
                 surfaceColor = StudioSurfaceWhite,
                 cornerRadius = 28.dp,
@@ -735,9 +737,10 @@ private fun HowToBriefingStage(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(22.dp),
+                        .verticalScroll(rememberScrollState())
+                        .padding(if (isCompactStage) 16.dp else 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactStage) 10.dp else 16.dp)
                 ) {
                     // Header Badge + Game Title
                     Column(
@@ -774,7 +777,7 @@ private fun HowToBriefingStage(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(148.dp)
+                            .height(if (isCompactStage) 108.dp else 148.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .background(StudioSurfaceSoft)
                             .border(1.dp, StudioBorderSoft, RoundedCornerShape(20.dp)),
@@ -1002,14 +1005,15 @@ private fun ActiveRoundStage(
                     lipHeight = 4.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(22.dp),
+                            .verticalScroll(rememberScrollState())
+                            .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
                             text = "Game Paused",
@@ -1542,10 +1546,8 @@ private fun GradeExamResultStage(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)

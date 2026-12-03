@@ -23,8 +23,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -143,116 +145,91 @@ fun FlickMasterGameCanvas(
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragY by remember { mutableFloatStateOf(0f) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(qIndex) {
-                detectDragGestures(
-                    onDragStart = { dragX = 0f; dragY = 0f },
-                    onDrag = { _, dragAmount ->
-                        dragX += dragAmount.x
-                        dragY += dragAmount.y
-                    },
-                    onDragEnd = {
-                        if (abs(dragX) > swipeThresholdPx || abs(dragY) > swipeThresholdPx) {
-                            val dir = if (abs(dragX) > abs(dragY)) {
-                                if (dragX > 0) FlickDirection.RIGHT else FlickDirection.LEFT
-                            } else {
-                                if (dragY > 0) FlickDirection.DOWN else FlickDirection.UP
-                            }
-                            submitDir(dir)
-                        }
-                        dragX = 0f; dragY = 0f
-                    }
-                )
-            }
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
-    ) {
-        Box(
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isShort = maxHeight < 420.dp
+        val cardSize = minOf(182.dp, (maxHeight * 0.36f).coerceIn(112.dp, 182.dp))
+        val btnHeight = if (isShort) 44.dp else 52.dp
+        Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(cardColor.copy(alpha = 0.14f))
-                .border(1.5.dp, cardColor, RoundedCornerShape(50))
-                .padding(horizontal = 18.dp, vertical = 7.dp)
-        ) {
-            Text(
-                text = if (question.isReverseRed) "▲ OPPOSITE DIRECTION!" else "● SAME DIRECTION!",
-                style = MaterialTheme.typography.labelLarge,
-                color = cardLip
-            )
-        }
-
-        // Swipeable Hero Arrow Card
-        TactileSurfaceCard(
-            surfaceColor = cardColor,
-            lipColor = cardLip,
-            borderColor = cardLip,
-            cornerRadius = 30.dp,
-            lipHeight = 6.dp,
-            modifier = Modifier.size(182.dp)
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = if (question.isReverseRed) "▲" else "●",
-                    fontSize = 18.sp,
-                    color = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp)
-                )
-                AnimatedContent(
-                    targetState = question.displayedDirection,
-                    transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.85f)) togetherWith fadeOut() },
-                    label = "flick_arrow"
-                ) { dir ->
-                    Text(
-                        text = dir.arrowSymbol,
-                        fontSize = 84.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                .fillMaxSize()
+                .pointerInput(qIndex) {
+                    detectDragGestures(
+                        onDragStart = { dragX = 0f; dragY = 0f },
+                        onDrag = { _, dragAmount ->
+                            dragX += dragAmount.x
+                            dragY += dragAmount.y
+                        },
+                        onDragEnd = {
+                            if (abs(dragX) > swipeThresholdPx || abs(dragY) > swipeThresholdPx) {
+                                val dir = if (abs(dragX) > abs(dragY)) {
+                                    if (dragX > 0) FlickDirection.RIGHT else FlickDirection.LEFT
+                                } else {
+                                    if (dragY > 0) FlickDirection.DOWN else FlickDirection.UP
+                                }
+                                submitDir(dir)
+                            }
+                            dragX = 0f; dragY = 0f
+                        }
                     )
                 }
-            }
-        }
-
-        // Dual Input Tactile D-Pad (Swipe OR Tap)
-        Column(
+                .padding(horizontal = 18.dp, vertical = if (isShort) 6.dp else 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
-            Tactile3DButton(
-                onClick = { submitDir(FlickDirection.UP) },
-                faceColor = StudioSurfaceWhite,
-                lipColor = StudioShadowLip,
-                borderColor = StudioBorderSoft,
-                cornerRadius = 16.dp,
-                depth = 3.dp,
-                playClickSound = false,
+            Box(
                 modifier = Modifier
-                    .size(width = 88.dp, height = 52.dp)
-                    .testTag("flick_up_btn")
+                    .clip(RoundedCornerShape(50))
+                    .background(cardColor.copy(alpha = 0.14f))
+                    .border(1.5.dp, cardColor, RoundedCornerShape(50))
+                    .padding(horizontal = 18.dp, vertical = 7.dp)
             ) {
-                Text("↑", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                Text(
+                    text = if (question.isReverseRed) "▲ OPPOSITE DIRECTION!" else "● SAME DIRECTION!",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = cardLip
+                )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tactile3DButton(
-                    onClick = { submitDir(FlickDirection.LEFT) },
-                    faceColor = StudioSurfaceWhite,
-                    lipColor = StudioShadowLip,
-                    borderColor = StudioBorderSoft,
-                    cornerRadius = 16.dp,
-                    depth = 3.dp,
-                    playClickSound = false,
-                    modifier = Modifier
-                        .size(width = 88.dp, height = 52.dp)
-                        .testTag("flick_left_btn")
-                ) {
-                    Text("←", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+
+            // Swipeable Hero Arrow Card
+            TactileSurfaceCard(
+                surfaceColor = cardColor,
+                lipColor = cardLip,
+                borderColor = cardLip,
+                cornerRadius = 30.dp,
+                lipHeight = 6.dp,
+                modifier = Modifier.size(cardSize)
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = if (question.isReverseRed) "▲" else "●",
+                        fontSize = 18.sp,
+                        color = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(14.dp)
+                    )
+                    AnimatedContent(
+                        targetState = question.displayedDirection,
+                        transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.85f)) togetherWith fadeOut() },
+                        label = "flick_arrow"
+                    ) { dir ->
+                        Text(
+                            text = dir.arrowSymbol,
+                            fontSize = if (isShort) 56.sp else 84.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
                 }
+            }
+
+            // Dual Input Tactile D-Pad (Swipe OR Tap)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Tactile3DButton(
-                    onClick = { submitDir(FlickDirection.DOWN) },
+                    onClick = { submitDir(FlickDirection.UP) },
                     faceColor = StudioSurfaceWhite,
                     lipColor = StudioShadowLip,
                     borderColor = StudioBorderSoft,
@@ -260,24 +237,54 @@ fun FlickMasterGameCanvas(
                     depth = 3.dp,
                     playClickSound = false,
                     modifier = Modifier
-                        .size(width = 88.dp, height = 52.dp)
-                        .testTag("flick_down_btn")
+                        .size(width = 88.dp, height = btnHeight)
+                        .testTag("flick_up_btn")
                 ) {
-                    Text("↓", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                    Text("↑", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
                 }
-                Tactile3DButton(
-                    onClick = { submitDir(FlickDirection.RIGHT) },
-                    faceColor = StudioSurfaceWhite,
-                    lipColor = StudioShadowLip,
-                    borderColor = StudioBorderSoft,
-                    cornerRadius = 16.dp,
-                    depth = 3.dp,
-                    playClickSound = false,
-                    modifier = Modifier
-                        .size(width = 88.dp, height = 52.dp)
-                        .testTag("flick_right_btn")
-                ) {
-                    Text("→", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tactile3DButton(
+                        onClick = { submitDir(FlickDirection.LEFT) },
+                        faceColor = StudioSurfaceWhite,
+                        lipColor = StudioShadowLip,
+                        borderColor = StudioBorderSoft,
+                        cornerRadius = 16.dp,
+                        depth = 3.dp,
+                        playClickSound = false,
+                        modifier = Modifier
+                            .size(width = 88.dp, height = btnHeight)
+                            .testTag("flick_left_btn")
+                    ) {
+                        Text("←", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                    }
+                    Tactile3DButton(
+                        onClick = { submitDir(FlickDirection.DOWN) },
+                        faceColor = StudioSurfaceWhite,
+                        lipColor = StudioShadowLip,
+                        borderColor = StudioBorderSoft,
+                        cornerRadius = 16.dp,
+                        depth = 3.dp,
+                        playClickSound = false,
+                        modifier = Modifier
+                            .size(width = 88.dp, height = btnHeight)
+                            .testTag("flick_down_btn")
+                    ) {
+                        Text("↓", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                    }
+                    Tactile3DButton(
+                        onClick = { submitDir(FlickDirection.RIGHT) },
+                        faceColor = StudioSurfaceWhite,
+                        lipColor = StudioShadowLip,
+                        borderColor = StudioBorderSoft,
+                        cornerRadius = 16.dp,
+                        depth = 3.dp,
+                        playClickSound = false,
+                        modifier = Modifier
+                            .size(width = 88.dp, height = btnHeight)
+                            .testTag("flick_right_btn")
+                    ) {
+                        Text("→", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                    }
                 }
             }
         }
@@ -305,9 +312,10 @@ fun ReverseRpsGameCanvas(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
     ) {
         Box(
             modifier = Modifier
@@ -398,9 +406,10 @@ fun ColorOfDeceptionGameCanvas(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
     ) {
         Text(
             text = "DOES THE WORD MATCH ITS COLOR?",
@@ -511,91 +520,95 @@ fun TapTheColorGameCanvas(
     val board = boards[bIndex % boards.size]
     val expectedColorIdx = board.targetOrder[stepIndex % board.targetOrder.size]
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
-    ) {
-        // Sequence Bar
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val maxGridWidth = minOf(330.dp, (maxHeight - 108.dp).coerceAtLeast(180.dp))
         Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
-            Text("TAP IN ORDER", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                board.targetOrder.forEachIndexed { i, cIdx ->
-                    val isDone = i < stepIndex
-                    val isCurrent = i == stepIndex
-                    Box(
-                        modifier = Modifier
-                            .size(if (isCurrent) 48.dp else 40.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (isDone) StudioSurfaceSoft else chromaColor(cIdx, colorblindMode))
-                            .border(
-                                width = if (isCurrent) 3.dp else 1.dp,
-                                color = if (isCurrent) InkPrimary else StudioBorderSoft,
-                                shape = RoundedCornerShape(14.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (isDone) "✓" else chromaShape(cIdx),
-                            fontSize = if (isCurrent) 22.sp else 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isDone) MintSuccess else Color.White
-                        )
+            // Sequence Bar
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("TAP IN ORDER", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    board.targetOrder.forEachIndexed { i, cIdx ->
+                        val isDone = i < stepIndex
+                        val isCurrent = i == stepIndex
+                        Box(
+                            modifier = Modifier
+                                .size(if (isCurrent) 48.dp else 40.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (isDone) StudioSurfaceSoft else chromaColor(cIdx, colorblindMode))
+                                .border(
+                                    width = if (isCurrent) 3.dp else 1.dp,
+                                    color = if (isCurrent) InkPrimary else StudioBorderSoft,
+                                    shape = RoundedCornerShape(14.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isDone) "✓" else chromaShape(cIdx),
+                                fontSize = if (isCurrent) 22.sp else 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isDone) MintSuccess else Color.White
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // 3x3 Color+Shape Grid
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 330.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            for (r in 0..2) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    for (c in 0..2) {
-                        val idx = r * 3 + c
-                        val tileColorIdx = board.boardColors[idx]
-                        Tactile3DButton(
-                            onClick = {
-                                val dt = (roundElapsedMs - shownAtMs).coerceAtLeast(0L)
-                                val isRight = tileColorIdx == expectedColorIdx
-                                onAnswer(isRight, dt)
-                                shownAtMs = roundElapsedMs
-                                if (isRight) {
-                                    if (stepIndex + 1 >= board.targetOrder.size) {
-                                        stepIndex = 0
-                                        bIndex++
-                                    } else {
-                                        stepIndex++
+            // 3x3 Color+Shape Grid
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = maxGridWidth),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                for (r in 0..2) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        for (c in 0..2) {
+                            val idx = r * 3 + c
+                            val tileColorIdx = board.boardColors[idx]
+                            Tactile3DButton(
+                                onClick = {
+                                    val dt = (roundElapsedMs - shownAtMs).coerceAtLeast(0L)
+                                    val isRight = tileColorIdx == expectedColorIdx
+                                    onAnswer(isRight, dt)
+                                    shownAtMs = roundElapsedMs
+                                    if (isRight) {
+                                        if (stepIndex + 1 >= board.targetOrder.size) {
+                                            stepIndex = 0
+                                            bIndex++
+                                        } else {
+                                            stepIndex++
+                                        }
                                     }
-                                }
-                            },
-                            faceColor = chromaColor(tileColorIdx, colorblindMode),
-                            lipColor = chromaDark(tileColorIdx, colorblindMode),
-                            cornerRadius = 18.dp,
-                            depth = 4.dp,
-                            playClickSound = false,
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1.08f)
-                        ) {
-                            Text(
-                                text = chromaShape(tileColorIdx),
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
+                                },
+                                faceColor = chromaColor(tileColorIdx, colorblindMode),
+                                lipColor = chromaDark(tileColorIdx, colorblindMode),
+                                cornerRadius = 18.dp,
+                                depth = 4.dp,
+                                playClickSound = false,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1.08f)
+                            ) {
+                                Text(
+                                    text = chromaShape(tileColorIdx),
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
                         }
                     }
                 }
@@ -631,145 +644,149 @@ fun RapidSortingGameCanvas(
     val rightLip = if (colorblindMode) ColorblindAmberDark else CoralHeroDark
     var dragX by remember { mutableFloatStateOf(0f) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(cardIdx) {
-                detectHorizontalDragGestures(
-                    onDragStart = { dragX = 0f },
-                    onHorizontalDrag = { _, dx -> dragX += dx },
-                    onDragEnd = {
-                        if (dragX < -swipeThresholdPx) submitSide(true)
-                        else if (dragX > swipeThresholdPx) submitSide(false)
-                        dragX = 0f
-                    }
-                )
-            }
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
-    ) {
-        // Left & Right Anchor Bins
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            TactileSurfaceCard(
-                surfaceColor = SkySoftTint,
-                borderColor = SkyPrimary,
-                cornerRadius = 18.dp,
-                lipHeight = 2.dp,
-                modifier = Modifier.weight(1f)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("◀ LEFT", style = MaterialTheme.typography.labelMedium, color = SkyPrimaryDark)
-                    Text(
-                        text = round.leftAnchors.joinToString("   "),
-                        fontFamily = TelemetryMonoFont,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = InkPrimary
-                    )
-                }
-            }
-            TactileSurfaceCard(
-                surfaceColor = CoralSoftTint,
-                borderColor = rightFace,
-                cornerRadius = 18.dp,
-                lipHeight = 2.dp,
-                modifier = Modifier.weight(1f)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("RIGHT ▶", style = MaterialTheme.typography.labelMedium, color = rightLip)
-                    Text(
-                        text = round.rightAnchors.joinToString("   "),
-                        fontFamily = TelemetryMonoFont,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = InkPrimary
-                    )
-                }
-            }
-        }
-
-        // Stacked Cards (Peek + Front)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(StudioSurfaceSoft)
-                    .padding(horizontal = 14.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "NEXT: ${nextCard.value}",
-                    fontFamily = TelemetryMonoFont,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = InkMuted
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            TactileSurfaceCard(
-                surfaceColor = StudioSurfaceWhite,
-                borderColor = StudioBorderSoft,
-                lipColor = StudioShadowLip,
-                cornerRadius = 26.dp,
-                lipHeight = 5.dp,
-                modifier = Modifier.size(164.dp)
-            ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = currentCard.value,
-                        fontFamily = TelemetryMonoFont,
-                        fontSize = 62.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = InkPrimary
-                    )
-                }
-            }
-        }
-
-        Row(
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isShort = maxHeight < 420.dp
+        val cardSize = minOf(164.dp, (maxHeight * 0.34f).coerceIn(108.dp, 164.dp))
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 400.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .fillMaxSize()
+                .pointerInput(cardIdx) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragX = 0f },
+                        onHorizontalDrag = { _, dx -> dragX += dx },
+                        onDragEnd = {
+                            if (dragX < -swipeThresholdPx) submitSide(true)
+                            else if (dragX > swipeThresholdPx) submitSide(false)
+                            dragX = 0f
+                        }
+                    )
+                }
+                .padding(horizontal = 18.dp, vertical = if (isShort) 6.dp else 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
-            Tactile3DButton(
-                onClick = { submitSide(true) },
-                faceColor = SkyPrimary,
-                lipColor = SkyPrimaryDark,
-                cornerRadius = 20.dp,
-                depth = 4.dp,
-                playClickSound = false,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(68.dp)
+            // Left & Right Anchor Bins
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("◀ LEFT", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                TactileSurfaceCard(
+                    surfaceColor = SkySoftTint,
+                    borderColor = SkyPrimary,
+                    cornerRadius = 18.dp,
+                    lipHeight = 2.dp,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = if (isShort) 8.dp else 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("◀ LEFT", style = MaterialTheme.typography.labelMedium, color = SkyPrimaryDark)
+                        Text(
+                            text = round.leftAnchors.joinToString("   "),
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = if (isShort) 20.sp else 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
+                }
+                TactileSurfaceCard(
+                    surfaceColor = CoralSoftTint,
+                    borderColor = rightFace,
+                    cornerRadius = 18.dp,
+                    lipHeight = 2.dp,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = if (isShort) 8.dp else 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("RIGHT ▶", style = MaterialTheme.typography.labelMedium, color = rightLip)
+                        Text(
+                            text = round.rightAnchors.joinToString("   "),
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = if (isShort) 20.sp else 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
+                }
             }
-            Tactile3DButton(
-                onClick = { submitSide(false) },
-                faceColor = rightFace,
-                lipColor = rightLip,
-                cornerRadius = 20.dp,
-                depth = 4.dp,
-                playClickSound = false,
+
+            // Stacked Cards (Peek + Front)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(StudioSurfaceSoft)
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "NEXT: ${nextCard.value}",
+                        fontFamily = TelemetryMonoFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkMuted
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                TactileSurfaceCard(
+                    surfaceColor = StudioSurfaceWhite,
+                    borderColor = StudioBorderSoft,
+                    lipColor = StudioShadowLip,
+                    cornerRadius = 26.dp,
+                    lipHeight = 5.dp,
+                    modifier = Modifier.size(cardSize)
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = currentCard.value,
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = if (isShort) 44.sp else 62.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
+                }
+            }
+
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(68.dp)
+                    .fillMaxWidth()
+                    .widthIn(max = 400.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("RIGHT ▶", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Tactile3DButton(
+                    onClick = { submitSide(true) },
+                    faceColor = SkyPrimary,
+                    lipColor = SkyPrimaryDark,
+                    cornerRadius = 20.dp,
+                    depth = 4.dp,
+                    playClickSound = false,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(if (isShort) 52.dp else 68.dp)
+                ) {
+                    Text("◀ LEFT", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                }
+                Tactile3DButton(
+                    onClick = { submitSide(false) },
+                    faceColor = rightFace,
+                    lipColor = rightLip,
+                    cornerRadius = 20.dp,
+                    depth = 4.dp,
+                    playClickSound = false,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(if (isShort) 52.dp else 68.dp)
+                ) {
+                    Text("RIGHT ▶", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                }
             }
         }
     }
@@ -819,9 +836,10 @@ fun ColorSwitchGameCanvas(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
     ) {
         // Target Orb Badge
         Row(

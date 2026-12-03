@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -140,17 +141,24 @@ fun GameDetailBriefingScreen(
         )
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(StudioSurfaceWhite)
             .navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
+        val isShortScreen = maxHeight < 540.dp
+        val headerHeight = if (isShortScreen) 168.dp else 228.dp
+        val sideCardWidth = if (isShortScreen) 68.dp else 86.dp
+        val sideCardHeight = if (isShortScreen) 80.dp else 102.dp
+        val centerCardWidth = if (isShortScreen) 88.dp else 112.dp
+        val centerCardHeight = if (isShortScreen) 100.dp else 128.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 600.dp)
+                .widthIn(max = 680.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -161,7 +169,7 @@ fun GameDetailBriefingScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(228.dp)
+                        .height(headerHeight)
                         .background(GameDetailHeaderBrush)
                 ) {
                     // Back & Favorite Buttons
@@ -222,26 +230,26 @@ fun GameDetailBriefingScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 26.dp),
+                            .padding(bottom = if (isShortScreen) 18.dp else 26.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         // Left tilted card (-9 deg)
                         Surface(
-                            shape = RoundedCornerShape(26.dp),
+                            shape = RoundedCornerShape(if (isShortScreen) 20.dp else 26.dp),
                             color = StudioSurfaceWhite.copy(alpha = 0.85f),
                             shadowElevation = 10.dp,
                             modifier = Modifier
-                                .offset(x = (-64).dp, y = 8.dp)
+                                .offset(x = if (isShortScreen) (-52).dp else (-64).dp, y = 8.dp)
                                 .rotate(-9f)
-                                .size(width = 86.dp, height = 102.dp)
+                                .size(width = sideCardWidth, height = sideCardHeight)
                         ) {
                             Box(
-                                modifier = Modifier.padding(10.dp),
+                                modifier = Modifier.padding(8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "${gameType?.factor?.basePoint ?: 10}",
-                                    fontSize = 26.sp,
+                                    fontSize = if (isShortScreen) 20.sp else 26.sp,
                                     fontWeight = FontWeight.Black,
                                     color = MemoryViolet
                                 )
@@ -250,21 +258,21 @@ fun GameDetailBriefingScreen(
 
                         // Right tilted card (+8 deg)
                         Surface(
-                            shape = RoundedCornerShape(26.dp),
+                            shape = RoundedCornerShape(if (isShortScreen) 20.dp else 26.dp),
                             color = StudioSurfaceWhite.copy(alpha = 0.85f),
                             shadowElevation = 10.dp,
                             modifier = Modifier
-                                .offset(x = 64.dp, y = 10.dp)
+                                .offset(x = if (isShortScreen) 52.dp else 64.dp, y = 10.dp)
                                 .rotate(8f)
-                                .size(width = 86.dp, height = 102.dp)
+                                .size(width = sideCardWidth, height = sideCardHeight)
                         ) {
                             Box(
-                                modifier = Modifier.padding(10.dp),
+                                modifier = Modifier.padding(8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "20s",
-                                    fontSize = 24.sp,
+                                    fontSize = if (isShortScreen) 19.sp else 24.sp,
                                     fontWeight = FontWeight.Black,
                                     color = CoralHero
                                 )
@@ -273,18 +281,18 @@ fun GameDetailBriefingScreen(
 
                         // Center featured artwork card (-2 deg)
                         Surface(
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(if (isShortScreen) 22.dp else 28.dp),
                             color = StudioSurfaceWhite,
                             shadowElevation = 18.dp,
                             modifier = Modifier
                                 .rotate(-2f)
-                                .size(width = 112.dp, height = 128.dp)
+                                .size(width = centerCardWidth, height = centerCardHeight)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(10.dp)
-                                    .clip(RoundedCornerShape(20.dp)),
+                                    .padding(if (isShortScreen) 8.dp else 10.dp)
+                                    .clip(RoundedCornerShape(if (isShortScreen) 16.dp else 20.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 MiniGameArtworkCanvas(
@@ -480,8 +488,13 @@ fun GameDetailBriefingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(StudioSurfaceWhite)
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = if (isShortScreen) 6.dp else 8.dp,
+                        bottom = if (isShortScreen) 8.dp else 14.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(if (isShortScreen) 8.dp else 10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -490,7 +503,7 @@ fun GameDetailBriefingScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .height(if (isShortScreen) 42.dp else 48.dp)
                             .clip(RoundedCornerShape(24.dp))
                             .background(StudioSurfaceWhite)
                             .border(2.dp, Color(0xFFE7E2F3), RoundedCornerShape(24.dp))
@@ -503,7 +516,7 @@ fun GameDetailBriefingScreen(
                     ) {
                         Text(
                             text = "How to play",
-                            fontSize = 14.sp,
+                            fontSize = if (isShortScreen) 13.sp else 14.sp,
                             fontWeight = FontWeight.Black,
                             color = InkPrimary
                         )
@@ -512,7 +525,7 @@ fun GameDetailBriefingScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .height(if (isShortScreen) 42.dp else 48.dp)
                             .clip(RoundedCornerShape(24.dp))
                             .background(StudioSurfaceWhite)
                             .border(2.dp, Color(0xFFE7E2F3), RoundedCornerShape(24.dp))
@@ -525,7 +538,7 @@ fun GameDetailBriefingScreen(
                     ) {
                         Text(
                             text = if (isExam) "Start exam" else "Practice solo",
-                            fontSize = 14.sp,
+                            fontSize = if (isShortScreen) 13.sp else 14.sp,
                             fontWeight = FontWeight.Black,
                             color = InkPrimary
                         )
@@ -547,12 +560,12 @@ fun GameDetailBriefingScreen(
                     pulseIdle = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(60.dp)
+                        .height(if (isShortScreen) 50.dp else 60.dp)
                         .testTag("detail_battle_live_button")
                 ) {
                     Text(
                         text = if (isExam) "Start Promotion Exam" else "3-Round Challenge",
-                        fontSize = 17.sp,
+                        fontSize = if (isShortScreen) 15.5.sp else 17.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White
                     )
