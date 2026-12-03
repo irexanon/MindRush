@@ -39,7 +39,6 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -68,7 +67,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import me.mindrush.BuildConfig
 import me.mindrush.data.MindRushRepository
 import me.mindrush.data.local.BattleHistoryEntity
 import me.mindrush.data.local.DailyActivityEntity
@@ -1701,51 +1699,6 @@ fun SettingsDetailScreen(
                                 onClick = { showResetConfirm = true }
                             )
                         }
-                    }
-                }
-            }
-
-            // Section 4: ABOUT & OFFLINE PRIVACY
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(StudioSurfaceSoft)
-                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(20.dp))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(PastelLavenderBg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Shield,
-                            contentDescription = null,
-                            tint = MemoryVioletDark,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Mind Rush v${BuildConfig.VERSION_NAME} · Offline Edition",
-                            fontFamily = DisplayFont,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = InkPrimary
-                        )
-                        Text(
-                            text = "100% offline — all scores and records stay on this device with zero data collection.",
-                            fontFamily = BodyFont,
-                            fontSize = 11.5.sp,
-                            lineHeight = 16.sp,
-                            color = InkSecondary
-                        )
                     }
                 }
             }
