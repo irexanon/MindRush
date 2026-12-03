@@ -42,6 +42,8 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Vibration
@@ -163,17 +165,13 @@ fun BattleSessionScreen(
     val haptic = LocalHapticFeedback.current
     val shakeOffset = remember { Animatable(0f) }
 
-    // Trauma-decay horizontal micro-shake on wrong answers
+    // Gentle haptic feedback on wrong answers (no heavy canvas shake)
     LaunchedEffect(session.answerEventCounter) {
         if (session.stage == BattleStage.ACTIVE_ROUND && session.answerEventCounter > 0) {
             if (session.lastAnswerWasCorrect == false) {
                 if (GameSoundEngine.isHapticsEnabled) {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 }
-                shakeOffset.snapTo(16f)
-                shakeOffset.animateTo(-12f, tween(36))
-                shakeOffset.animateTo(6f, tween(36))
-                shakeOffset.animateTo(0f, tween(40))
             } else if (session.lastAnswerWasCorrect == true) {
                 if (GameSoundEngine.isHapticsEnabled) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -692,25 +690,13 @@ private fun HowToBriefingStage(
 
     LaunchedEffect(session.seed, session.currentRoundIndex, game, session.isPaused) {
         if (session.isPaused) return@LaunchedEffect
-        var lastSample = System.nanoTime() / 1_000_000L
-        while (elapsedHowToMs < totalHowToMs) {
-            delay(33L)
-            val now = System.nanoTime() / 1_000_000L
-            val dt = (now - lastSample).coerceIn(0L, 120L).toInt()
-            lastSample = now
-            elapsedHowToMs = (elapsedHowToMs + dt).coerceAtMost(totalHowToMs)
-        }
-    }
-
-    LaunchedEffect(session.seed, session.currentRoundIndex, game, session.isPaused) {
-        if (session.isPaused) return@LaunchedEffect
         while (true) {
-            delay(1100L)
+            delay(1200L)
             demoStep = (demoStep + 1) % 6
         }
     }
 
-    val smoothBarFraction = (1f - (elapsedHowToMs.toFloat() / totalHowToMs.toFloat())).coerceIn(0.03f, 1f)
+    val smoothBarFraction = 1f
 
     // Brain Wars BattleGameLayer: Top HUD is already mounted while the 5.0s How-To overlay sits over the arena stage
     Column(modifier = Modifier.fillMaxSize()) {
@@ -859,22 +845,14 @@ private fun ActiveRoundStage(
     } else null
 
     val isSoundMuted by viewModel.soundMutedState.collectAsStateWithLifecycle()
+    val isMusicEnabled by viewModel.musicEnabledState.collectAsStateWithLifecycle()
     val isHapticsEnabled by viewModel.hapticsEnabledState.collectAsStateWithLifecycle()
-    val isFinalCountdownUrgent = session.roundTimeRemainingSec in 0.05f..5.0f &&
+    val isFinalCountdownUrgent = session.roundTimeRemainingSec in 0.05f..3.0f &&
         !session.isPaused &&
         !session.isReadyGoOverlayVisible &&
         !session.isTimesUpOverlayVisible
 
-    val urgentGlowAlpha = if (isFinalCountdownUrgent) {
-        val inf = rememberInfiniteTransition(label = "urgent_edge_glow")
-        val a by inf.animateFloat(
-            initialValue = 0.14f,
-            targetValue = 0.45f,
-            animationSpec = infiniteRepeatable(tween(280, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "urgent_glow_alpha"
-        )
-        a
-    } else 0f
+    val urgentGlowAlpha = 0f
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -1124,6 +1102,36 @@ private fun ActiveRoundStage(
                         }
 
                         Tactile3DButton(
+                            onClick = { viewModel.toggleMusicEnabled() },
+                            faceColor = StudioSurfaceSoft,
+                            lipColor = StudioShadowLip,
+                            borderColor = StudioBorderSoft,
+                            cornerRadius = 16.dp,
+                            depth = 3.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("pause_music_toggle")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isMusicEnabled) Icons.Filled.MusicNote else Icons.Filled.MusicOff,
+                                    contentDescription = null,
+                                    tint = if (isMusicEnabled) MemoryVioletDark else InkMuted,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = if (isMusicEnabled) "Background Music: ON" else "Background Music: OFF",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = InkPrimary
+                                )
+                            }
+                        }
+
+                        Tactile3DButton(
                             onClick = { viewModel.toggleHapticsEnabled() },
                             faceColor = StudioSurfaceSoft,
                             lipColor = StudioShadowLip,
@@ -1215,12 +1223,21 @@ private fun BattleResultStage(
                 color = if (isWin) MintSuccessDark else CoralHero
             )
 
+            val weakestCompletedRound = remember(session.completedRounds) {
+                session.completedRounds.minByOrNull { it.playerScore }
+            }
+            val strategyTip = weakestCompletedRound?.gameType?.tipText ?: "Take a breath and look ahead!"
+
             PerformanceGaugeMeter(
                 performanceFraction = ((result?.playerTotalScore ?: 0) / 520f).coerceIn(0.06f, 0.96f),
                 minLabel = "0",
                 maxLabel = "520+",
-                calloutHeadline = if (isWin) "You beat ${session.rival?.name ?: "Rival"}!" else "Good effort! Try again!",
-                calloutSubtitle = "Score: ${result?.playerTotalScore ?: 0} vs ${result?.rivalTotalScore ?: 0}  •  Speed $reactionLabel"
+                calloutHeadline = if (isWin) "You beat ${session.rival?.name ?: "Rival"} (AI Bot)!" else "Great effort against ${session.rival?.name ?: "Bot"}!",
+                calloutSubtitle = if (isWin) {
+                    "Score: ${result?.playerTotalScore ?: 0} vs ${result?.rivalTotalScore ?: 0}  •  Speed $reactionLabel"
+                } else {
+                    "Tip for ${weakestCompletedRound?.gameType?.title ?: "next time"}: $strategyTip"
+                }
             )
 
             // Reward Strip (honest offline Score, XP, Accuracy)

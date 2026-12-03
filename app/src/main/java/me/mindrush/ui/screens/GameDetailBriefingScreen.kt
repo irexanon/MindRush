@@ -124,7 +124,7 @@ fun GameDetailBriefingScreen(
     val subtitle = gameType?.let { "${it.primaryAxis.label} · ${it.secondaryAxis.label} · 20s rounds" }
         ?: "Promotion Exam · 3 rounds · 20s each"
     val description = gameType?.howToRule
-        ?: "Complete 3 back-to-back 20-second cognitive rounds and score ${nextGrade.examTargetTotalScore}+ total points to unlock ${nextGrade.animalName}!"
+        ?: "Complete 3 back-to-back 20-second rounds and score ${nextGrade.examTargetTotalScore}+ total points to unlock ${nextGrade.animalName}!"
 
     val trainsPills = if (gameType != null) {
         listOf(
@@ -405,7 +405,7 @@ fun GameDetailBriefingScreen(
                                         color = InkPrimary
                                     )
                                     Text(
-                                        text = "$highScore / $nextTargetScore pts",
+                                        text = "$highScore / $nextTargetScore points",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = MemoryVioletDark
@@ -433,7 +433,7 @@ fun GameDetailBriefingScreen(
                         // TRAINS Section with Colored Domain Chips (wraps cleanly on compact screens)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "TRAINS",
+                                text = "SKILLS IN PLAY",
                                 fontFamily = BodyFont,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,

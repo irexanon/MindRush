@@ -2,6 +2,7 @@ package me.mindrush.ui.audio
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.SoundPool
 import java.io.File
 import java.io.FileOutputStream
@@ -12,6 +13,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
+
+enum class MusicScene {
+    NONE,
+    HUB,
+    GAMEPLAY
+}
 
 /**
  * Low-Latency Polyphonic Procedural Game Audio Engine backed by Android SoundPool.
@@ -24,16 +31,31 @@ object GameSoundEngine {
     private val initExecutor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "MindRush-SoundInit").apply { isDaemon = true }
     }
+    private val musicExecutor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "MindRush-Music").apply { isDaemon = true }
+    }
     private val initialized = AtomicBoolean(false)
 
     @Volatile
     var isMuted: Boolean = false
 
     @Volatile
+    var isMusicEnabled: Boolean = true
+
+    @Volatile
     var isHapticsEnabled: Boolean = true
 
     @Volatile
     private var soundPool: SoundPool? = null
+
+    @Volatile private var cacheDirPath: File? = null
+    @Volatile private var hubMusicFile: File? = null
+    @Volatile private var gameplayMusicFile: File? = null
+    @Volatile private var musicPlayer: MediaPlayer? = null
+    @Volatile private var activeMusicScene: MusicScene = MusicScene.NONE
+    @Volatile private var desiredMusicScene: MusicScene = MusicScene.NONE
+    @Volatile private var isMusicPausedByGame: Boolean = false
+    @Volatile private var isMusicPausedByLifecycle: Boolean = false
 
     @Volatile private var idClick: Int = 0
     @Volatile private var idSoftStep: Int = 0
@@ -75,6 +97,7 @@ object GameSoundEngine {
                     .build()
 
                 val dir = File(appContext.cacheDir, "mindrush_sfx_v1").apply { mkdirs() }
+                cacheDirPath = dir
 
                 idClick = loadSynth(pool, dir, "click.wav") {
                     synthHarmonic(freqHz = 740.0, overtoneRatio = 2.0, overtoneMix = 0.22, durationMs = 42, volume = 0.55f)
@@ -125,23 +148,130 @@ object GameSoundEngine {
                 }
 
                 soundPool = pool
+
+                // Pre-synthesize seamless adaptive flow music tracks in cache (v2 full instrumentation)
+                File(dir, "bgm_hub_v1.wav").delete()
+                File(dir, "bgm_gameplay_v1.wav").delete()
+
+                val hubFile = File(dir, "bgm_hub_v2.wav")
+                if (!hubFile.exists() || hubFile.length() < 1024L) {
+                    writeWavFile(hubFile, GameMusicSynth.buildHubAmbientLoop())
+                }
+                hubMusicFile = hubFile
+
+                val gameFile = File(dir, "bgm_gameplay_v2.wav")
+                if (!gameFile.exists() || gameFile.length() < 1024L) {
+                    writeWavFile(gameFile, GameMusicSynth.buildGameplayFlowLoop())
+                }
+                gameplayMusicFile = gameFile
+
+                syncMusicPlayback()
             } catch (_: Throwable) {
                 // Gracefully degrade in headless / test environments
             }
         }
     }
 
+    fun setMusicScene(scene: MusicScene) {
+        if (desiredMusicScene == scene) return
+        desiredMusicScene = scene
+        syncMusicPlayback()
+    }
+
+    fun setMusicPausedByGame(paused: Boolean) {
+        if (isMusicPausedByGame == paused) return
+        isMusicPausedByGame = paused
+        syncMusicPlayback()
+    }
+
+    fun setMusicEnabledState(enabled: Boolean) {
+        isMusicEnabled = enabled
+        syncMusicPlayback()
+    }
+
     fun pauseAll() {
+        isMusicPausedByLifecycle = true
         try {
             soundPool?.autoPause()
         } catch (_: Throwable) {
         }
+        syncMusicPlayback()
     }
 
     fun resumeAll() {
+        isMusicPausedByLifecycle = false
         try {
             soundPool?.autoResume()
         } catch (_: Throwable) {
+        }
+        syncMusicPlayback()
+    }
+
+    private fun syncMusicPlayback() {
+        musicExecutor.execute {
+            try {
+                val shouldPlay = isMusicEnabled &&
+                    !isMusicPausedByLifecycle &&
+                    !isMusicPausedByGame &&
+                    desiredMusicScene != MusicScene.NONE
+
+                if (!shouldPlay) {
+                    musicPlayer?.let { player ->
+                        if (player.isPlaying) player.pause()
+                    }
+                    return@execute
+                }
+
+                val targetFile = when (desiredMusicScene) {
+                    MusicScene.HUB -> hubMusicFile
+                    MusicScene.GAMEPLAY -> gameplayMusicFile
+                    MusicScene.NONE -> null
+                } ?: return@execute
+
+                val targetVol = when (desiredMusicScene) {
+                    MusicScene.HUB -> 0.34f
+                    MusicScene.GAMEPLAY -> 0.40f
+                    MusicScene.NONE -> 0f
+                }
+
+                if (activeMusicScene != desiredMusicScene || musicPlayer == null) {
+                    try {
+                        musicPlayer?.stop()
+                    } catch (_: Throwable) {
+                    }
+                    try {
+                        musicPlayer?.release()
+                    } catch (_: Throwable) {
+                    }
+                    musicPlayer = null
+                    activeMusicScene = MusicScene.NONE
+
+                    val attrs = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+
+                    val player = MediaPlayer().apply {
+                        setAudioAttributes(attrs)
+                        setDataSource(targetFile.absolutePath)
+                        isLooping = true
+                        prepare()
+                        setVolume(targetVol, targetVol)
+                        start()
+                    }
+                    musicPlayer = player
+                    activeMusicScene = desiredMusicScene
+                } else {
+                    musicPlayer?.let { player ->
+                        player.setVolume(targetVol, targetVol)
+                        if (!player.isPlaying) {
+                            player.start()
+                        }
+                    }
+                }
+            } catch (_: Throwable) {
+                // Gracefully ignore in headless / restricted audio environments
+            }
         }
     }
 

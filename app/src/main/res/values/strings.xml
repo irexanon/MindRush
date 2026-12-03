@@ -1,14 +1,13 @@
 <resources>
-    <string name="app_name">MindRush</string>
-    <string name="arena_subtitle">1v1 Cognitive Esports Arena</string>
-    <string name="splash_tagline">Train faster. Think sharper.</string>
+    <string name="app_name">Mind Rush</string>
+    <string name="arena_subtitle">1v1 Brain Battle Arena</string>
+    <string name="splash_tagline">Warm up your mind. Have fun.</string>
     <string name="nav_arena">Arena</string>
     <string name="nav_training">Explore</string>
     <string name="nav_radar">Insights</string>
     <string name="nav_grades">Profile</string>
     <string name="btn_ranked_battle">Battle Arena</string>
-    <string name="btn_casual_battle">Practice (0 Hearts)</string>
-    <string name="btn_refill_hearts">Refill Hearts</string>
+    <string name="btn_casual_battle">Practice Solo</string>
     <string name="btn_start_round">Start Round</string>
     <string name="btn_rematch">Instant Rematch</string>
     <string name="btn_back_arena">Back to Arena</string>

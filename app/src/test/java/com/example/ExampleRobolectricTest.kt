@@ -19,10 +19,10 @@ import org.robolectric.annotation.Config
 class ExampleRobolectricTest {
 
     @Test
-    fun `read MindRush app name from context`() {
+    fun `read Mind Rush app name from context`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
-        assertEquals("MindRush", appName)
+        assertEquals("Mind Rush", appName)
     }
 
     @Test

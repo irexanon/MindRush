@@ -634,7 +634,7 @@ enum class AnimalGrade(
     val requiredExp: Int,
     val examTargetTotalScore: Int
 ) {
-    GRADE0(0, "Chicken", "Starter Hatchling", "🐔", 0, 260),
+    GRADE0(0, "Sparrow", "Starter Fledgling", "🐦", 0, 260),
     GRADE1(1, "Turtle", "Steady Shell", "🐢", 200, 300),
     GRADE2(2, "Rabbit", "Quick Hopper", "🐰", 450, 340),
     GRADE3(3, "Cat", "Agile Whiskers", "🐱", 750, 380),
@@ -827,21 +827,24 @@ object BotOpponentGenerator {
         val rng = Random(seed)
         val skillFactor = (rivalRadar.getScore(gameType.primaryAxis) / 1000f).coerceIn(0.28f, 0.94f)
         val gradeFactor = (rivalGrade.gradeIndex / 24f).coerceIn(0f, 1f)
-        val combinedSkill = (skillFactor * 0.65f + gradeFactor * 0.35f).coerceIn(0.26f, 0.95f)
+        val combinedSkill = (skillFactor * 0.65f + gradeFactor * 0.35f).coerceIn(0.18f, 0.95f)
 
         val events = mutableListOf<Pair<Int, Int>>()
-        val minStep = gameType.botStepRangeSec.first.coerceAtLeast(1)
-        val maxStep = gameType.botStepRangeSec.last.coerceAtLeast(minStep)
+        // Gentler base step range for early grades
+        val gradeOffset = if (rivalGrade.gradeIndex <= 3) 1 else 0
+        val minStep = (gameType.botStepRangeSec.first + gradeOffset).coerceAtLeast(1)
+        val maxStep = (gameType.botStepRangeSec.last + gradeOffset).coerceAtLeast(minStep)
         var currentSec = (minStep + 1).coerceAtMost(4)
         var botCombo = 0
         var botRunningScore = 0
 
         while (currentSec <= 19) {
-            val isCorrect = rng.nextFloat() < (0.74f + combinedSkill * 0.19f)
-            val baseReaction = minStep * 420L
+            val accuracyBase = if (rivalGrade.gradeIndex <= 3) 0.52f else 0.68f
+            val isCorrect = rng.nextFloat() < (accuracyBase + combinedSkill * 0.28f)
+            val baseReaction = minStep * 520L
             val simulatedReactionMs = rng.nextLong(
-                baseReaction.coerceAtLeast(320L),
-                (baseReaction + 1100L - (combinedSkill * 500).toLong()).coerceAtLeast(baseReaction + 220L)
+                baseReaction.coerceAtLeast(420L),
+                (baseReaction + 1400L - (combinedSkill * 600).toLong()).coerceAtLeast(baseReaction + 300L)
             )
             val breakdown = ScoringEngine.calcPlayerPoint(
                 factor = gameType.factor,

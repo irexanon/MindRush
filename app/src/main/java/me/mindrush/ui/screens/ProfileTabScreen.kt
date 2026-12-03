@@ -405,7 +405,7 @@ fun ProfileAndGradesTab(
                         iconTint = SkyPrimaryDark,
                         icon = Icons.Filled.BarChart,
                         title = "Insights & weekly goal",
-                        subtitle = "Brain power gauge · 7-day activity chart",
+                        subtitle = "Weekly rhythm · 7-day activity chart",
                         onClick = onOpenInsights
                     )
 
@@ -414,7 +414,7 @@ fun ProfileAndGradesTab(
                         iconTint = LimeTextDark,
                         icon = Icons.Filled.SportsEsports,
                         title = "Training records",
-                        subtitle = "$playedGamesCount of 30 games played · ${profile.wins}W-${profile.losses}L",
+                        subtitle = "$playedGamesCount games tried · ${profile.wins}W-${profile.losses}L",
                         onClick = onOpenTrainingRecords
                     )
 

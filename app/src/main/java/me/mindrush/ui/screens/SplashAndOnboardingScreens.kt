@@ -33,7 +33,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -198,7 +201,7 @@ fun MindRushSplashScreen(
                 ) {
                     Text(
                         text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = InkPrimary)) { append("Mind") }
+                            withStyle(SpanStyle(color = InkPrimary)) { append("Mind ") }
                             withStyle(SpanStyle(color = CoralHero)) { append("Rush") }
                         },
                         fontFamily = DisplayFont,
@@ -207,7 +210,7 @@ fun MindRushSplashScreen(
                         letterSpacing = (-0.8).sp
                     )
                     Text(
-                        text = "Battle with your brain",
+                        text = "Warm up your mind. Have fun.",
                         fontFamily = BodyFont,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -264,7 +267,11 @@ fun GettingStartedScreen(
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { totalPages })
     val scope = rememberCoroutineScope()
 
-    var callsign by rememberSaveable { mutableStateOf(initialName.ifBlank { "Challenger" }) }
+    var callsign by rememberSaveable {
+        mutableStateOf(
+            if (initialName.isBlank() || initialName == "Challenger") "" else initialName
+        )
+    }
     var colorblind by rememberSaveable { mutableStateOf(initialColorblind) }
     var selectedAvatarColorIndex by rememberSaveable { mutableIntStateOf(initialAvatarColorIndex) }
 
@@ -333,22 +340,22 @@ fun GettingStartedScreen(
                         // Dynamic slide headline & subtitle
                         val (line1, coralHighlight, line2, subtitle) = when (page) {
                             0 -> WelcomeCopy(
-                                "Train your ",
-                                "Sharpest",
-                                "Brain in 60s",
-                                "Fast-paced 3-round brain challenges across 30 sharp cognitive mini-games."
+                                "Quick & Fun ",
+                                "60-Second",
+                                "Mind Games",
+                                "Play fast 3-round matches across fun math, memory, puzzle, and speed games."
                             )
                             1 -> WelcomeCopy(
-                                "Master Fast ",
+                                "Enjoy Fast ",
                                 "3-Round",
-                                "Brain Duels",
-                                "Chain rapid combos, sharpen your reaction speed, and beat the target score in 20-second rounds."
+                                "Bot Matches",
+                                "Build quick streaks, test your reaction speed, and beat the target score in 20-second rounds."
                             )
                             else -> WelcomeCopy(
                                 "Climb 25 ",
-                                "Animal Grades",
-                                "Chicken to Phoenix",
-                                "Track your 6-axis Brain Radar across Speed, Judgment, Calculation, Accuracy, Observation, and Memory."
+                                "Animal Ranks",
+                                "Sparrow to Phoenix",
+                                "See your 6-part Skill Chart across Speed, Judgment, Math, Accuracy, Focus, and Memory."
                             )
                         }
 
@@ -591,7 +598,7 @@ private fun WelcomeBrainOrbitHero() {
             Icon(Icons.Filled.Calculate, contentDescription = null, tint = TrophyGold, modifier = Modifier.size(22.dp))
         }
 
-        // Bottom floating pill "+240 pts"
+        // Bottom floating pill
         Surface(
             shape = RoundedCornerShape(50),
             color = StudioSurfaceWhite,
@@ -612,7 +619,7 @@ private fun WelcomeBrainOrbitHero() {
                         .background(CoralHero)
                 )
                 Text(
-                    text = "+240 pts · Speed Combo",
+                    text = "Fast 20s Rounds · Play Offline",
                     fontFamily = BodyFont,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -713,7 +720,7 @@ private fun WelcomeAnimalGradesHero() {
                     letterSpacing = 0.8.sp
                 )
                 Text(
-                    text = "25 Milestones from Chicken to Phoenix",
+                    text = "25 Ranks from Sparrow to Phoenix",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = InkSecondary
@@ -909,6 +916,16 @@ private fun CreateProfileOnboardingScreen(
                         value = callsign,
                         onValueChange = onCallsignChange,
                         singleLine = true,
+                        placeholder = {
+                            Text(
+                                text = "Enter your name",
+                                color = InkMuted
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Done
+                        ),
                         shape = RoundedCornerShape(20.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = InkPrimary,

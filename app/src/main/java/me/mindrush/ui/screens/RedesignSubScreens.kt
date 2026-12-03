@@ -383,7 +383,7 @@ fun BrainRadarDetailScreen(
                         .height(54.dp)
                 ) {
                     Text(
-                        text = "Train ${weakestAxis.label} (lowest)",
+                        text = "Next Focus: ${weakestAxis.label}",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White
@@ -948,7 +948,7 @@ fun InsightsDetailScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "BRAIN POWER",
+                        text = "WEEKLY RHYTHM",
                         fontFamily = BodyFont,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -1420,7 +1420,7 @@ fun MatchHistoryDetailScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${match.playerTotalScore} – ${match.rivalTotalScore} pts · +${match.expEarned} XP",
+                                        text = "${match.playerTotalScore} – ${match.rivalTotalScore} points · +${match.expEarned} XP",
                                         fontFamily = TelemetryMonoFont,
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold,
@@ -1499,10 +1499,12 @@ private fun HistorySummaryPill(
 fun SettingsDetailScreen(
     profile: PlayerProfileEntity,
     soundEnabled: Boolean,
+    musicEnabled: Boolean,
     hapticsEnabled: Boolean,
     autoSkipHowTo: Boolean,
     onBack: () -> Unit,
     onToggleSound: () -> Unit,
+    onToggleMusic: () -> Unit,
     onToggleHaptics: () -> Unit,
     onToggleAutoSkipHowTo: () -> Unit,
     onToggleColorblind: () -> Unit,
@@ -1602,6 +1604,13 @@ fun SettingsDetailScreen(
                                 showDivider = true
                             )
                             SettingsToggleRow(
+                                title = "Background music",
+                                subtitle = "Upbeat lounge groove in menus & lively arcade rhythm in rounds",
+                                checked = musicEnabled,
+                                onToggle = onToggleMusic,
+                                showDivider = true
+                            )
+                            SettingsToggleRow(
                                 title = "Haptics",
                                 subtitle = "Tactile vibration feedback on taps and combos",
                                 checked = hapticsEnabled,
@@ -1647,7 +1656,7 @@ fun SettingsDetailScreen(
                                 showDivider = true
                             )
                             SettingsActionRow(
-                                title = "How MindRush Works",
+                                title = "How Mind Rush Works",
                                 valueText = "Replay tour",
                                 valueColor = InkMuted,
                                 showDivider = false,
@@ -1724,7 +1733,7 @@ fun SettingsDetailScreen(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "MindRush v${BuildConfig.VERSION_NAME} · 30 Brain Challenges",
+                            text = "Mind Rush v${BuildConfig.VERSION_NAME} · Offline Edition",
                             fontFamily = DisplayFont,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
@@ -1752,7 +1761,7 @@ fun SettingsDetailScreen(
             },
             text = {
                 Text(
-                    "This will reset your Animal Grade, XP, match history, and 30-game high scores back to Grade 0 (Chicken).",
+                    "This will reset your Animal Grade, XP, match history, and game high scores back to Grade 0 (Sparrow).",
                     color = InkSecondary
                 )
             },

@@ -89,6 +89,7 @@ import me.mindrush.model.AnimalGrade
 import me.mindrush.model.CognitiveAxis
 import me.mindrush.model.MiniGameType
 import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.audio.MusicScene
 import me.mindrush.ui.components.AnimalGradeCrest
 import me.mindrush.ui.components.CoralBrainHeroIllustration
 import me.mindrush.ui.components.MiniGameArtworkCanvas
@@ -183,6 +184,7 @@ fun MindRushApp(viewModel: MindRushViewModel) {
     val session by viewModel.sessionState.collectAsStateWithLifecycle()
     val statusBanner by viewModel.statusBannerMessage.collectAsStateWithLifecycle()
     val soundMuted by viewModel.soundMutedState.collectAsStateWithLifecycle()
+    val musicEnabled by viewModel.musicEnabledState.collectAsStateWithLifecycle()
     val hapticsEnabled by viewModel.hapticsEnabledState.collectAsStateWithLifecycle()
     val autoSkipHowTo by viewModel.autoSkipHowToState.collectAsStateWithLifecycle()
 
@@ -193,6 +195,22 @@ fun MindRushApp(viewModel: MindRushViewModel) {
     var trainingInitialAxisFilter by rememberSaveable { mutableStateOf<CognitiveAxis?>(null) }
     var inspectedBriefingGameId by rememberSaveable { mutableStateOf<Int?>(null) } // -1 = Grade Exam
     var showEditIdentityFromSettings by remember { mutableStateOf(false) }
+
+    LaunchedEffect(
+        splashDone,
+        isProfileLoaded,
+        session.stage,
+        session.isPaused,
+        session.isTimesUpOverlayVisible
+    ) {
+        val targetScene = when {
+            !splashDone || !isProfileLoaded -> MusicScene.NONE
+            session.stage == BattleStage.ACTIVE_ROUND && !session.isTimesUpOverlayVisible -> MusicScene.GAMEPLAY
+            else -> MusicScene.HUB
+        }
+        GameSoundEngine.setMusicScene(targetScene)
+        GameSoundEngine.setMusicPausedByGame(session.stage == BattleStage.ACTIVE_ROUND && session.isPaused)
+    }
 
     LaunchedEffect(statusBanner) {
         if (statusBanner != null) {
@@ -288,10 +306,12 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                     HubSubScreen.SETTINGS -> SettingsDetailScreen(
                         profile = profile,
                         soundEnabled = !soundMuted,
+                        musicEnabled = musicEnabled,
                         hapticsEnabled = hapticsEnabled,
                         autoSkipHowTo = autoSkipHowTo,
                         onBack = { activeSubScreen = HubSubScreen.NONE },
                         onToggleSound = { viewModel.toggleSoundMuted() },
+                        onToggleMusic = { viewModel.toggleMusicEnabled() },
                         onToggleHaptics = { viewModel.toggleHapticsEnabled() },
                         onToggleAutoSkipHowTo = { viewModel.toggleAutoSkipHowTo() },
                         onToggleColorblind = { viewModel.toggleColorblindMode() },
@@ -763,6 +783,86 @@ private fun ArenaHomeTab(
                 }
             }
 
+            // Dark #1E1B2E Animal Grade Progress Banner Card (placed right below header, above challenge card)
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .defaultMinSize(minHeight = 68.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(InkPrimary)
+                        .clickable {
+                            GameSoundEngine.playButtonClick()
+                            onOpenAnimalGrades()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(LimeVolt),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AnimalGradeCrest(grade = grade, size = 32.dp)
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Grade ${grade.gradeIndex} · ${grade.animalName}",
+                                fontFamily = DisplayFont,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (nextGrade != null) "Next: ${nextGrade.animalName}" else "Max Grade",
+                                fontFamily = BodyFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = LimeVolt
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.16f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(gradeProgress)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(LimeVolt)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "$gradePct%",
+                        fontFamily = TelemetryMonoFont,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LimeVolt
+                    )
+                }
+            }
+
             // Hero Quick Match Card (instant 3-round offline challenge)
             item {
                 Box(
@@ -944,7 +1044,7 @@ private fun ArenaHomeTab(
                         )
                         Text(
                             text = if (dailyDoneToday) {
-                                "Best today: ${profile.bestDailyChallengeScore} pts · Replay"
+                                "Best today: ${profile.bestDailyChallengeScore} points · Replay"
                             } else {
                                 "Boost ${weakestAxis.label} · +150 Bonus XP"
                             },
@@ -1142,86 +1242,6 @@ private fun ArenaHomeTab(
                     }
                 }
             }
-
-            // Dark #1E1B2E Animal Grade Progress Banner Card
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .defaultMinSize(minHeight = 68.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(InkPrimary)
-                        .clickable {
-                            GameSoundEngine.playButtonClick()
-                            onOpenAnimalGrades()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(LimeVolt),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimalGradeCrest(grade = grade, size = 32.dp)
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Grade ${grade.gradeIndex} · ${grade.animalName}",
-                                fontFamily = DisplayFont,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (nextGrade != null) "Next: ${nextGrade.animalName}" else "Max Grade",
-                                fontFamily = BodyFont,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = LimeVolt
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(Color.White.copy(alpha = 0.16f))
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .fillMaxWidth(gradeProgress)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(LimeVolt)
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = "$gradePct%",
-                        fontFamily = TelemetryMonoFont,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = LimeVolt
-                    )
-                }
-            }
         }
     }
 }
@@ -1402,7 +1422,7 @@ private fun ExploreAllGamesTab(
                         shadowElevation = 3.dp
                     ) {
                         Text(
-                            text = "${filtered.size} games",
+                            text = "Tap to play",
                             fontFamily = BodyFont,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1502,7 +1522,7 @@ private fun ExploreAllGamesTab(
                         onValueChange = { searchQuery = it },
                         placeholder = {
                             Text(
-                                text = "Search 30 brain games...",
+                                text = "Search games by name or skill...",
                                 fontFamily = BodyFont,
                                 fontSize = 13.sp,
                                 color = InkMuted

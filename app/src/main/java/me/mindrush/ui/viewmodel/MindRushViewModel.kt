@@ -166,6 +166,11 @@ class MindRushViewModel(
     )
     val soundMutedState: StateFlow<Boolean> = _soundMuted.asStateFlow()
 
+    private val _musicEnabled = MutableStateFlow(
+        prefs?.getBoolean(KEY_MUSIC_ENABLED, GameSoundEngine.isMusicEnabled) ?: GameSoundEngine.isMusicEnabled
+    )
+    val musicEnabledState: StateFlow<Boolean> = _musicEnabled.asStateFlow()
+
     private val _hapticsEnabled = MutableStateFlow(
         prefs?.getBoolean(KEY_HAPTICS_ENABLED, GameSoundEngine.isHapticsEnabled) ?: GameSoundEngine.isHapticsEnabled
     )
@@ -183,6 +188,7 @@ class MindRushViewModel(
 
     init {
         GameSoundEngine.isMuted = _soundMuted.value
+        GameSoundEngine.setMusicEnabledState(_musicEnabled.value)
         GameSoundEngine.isHapticsEnabled = _hapticsEnabled.value
         viewModelScope.launch {
             repository.ensureInitialized()
@@ -215,6 +221,14 @@ class MindRushViewModel(
         if (!nextMuted) GameSoundEngine.playButtonClick()
     }
 
+    fun toggleMusicEnabled() {
+        val nextEnabled = !_musicEnabled.value
+        _musicEnabled.value = nextEnabled
+        GameSoundEngine.setMusicEnabledState(nextEnabled)
+        prefs?.edit()?.putBoolean(KEY_MUSIC_ENABLED, nextEnabled)?.apply()
+        GameSoundEngine.playButtonClick()
+    }
+
     fun toggleHapticsEnabled() {
         val nextEnabled = !_hapticsEnabled.value
         GameSoundEngine.isHapticsEnabled = nextEnabled
@@ -234,11 +248,15 @@ class MindRushViewModel(
         val st = _sessionState.value.stage
         if (st == BattleStage.ACTIVE_ROUND || st == BattleStage.HOW_TO) {
             _sessionState.update { it.copy(isPaused = true) }
+            if (st == BattleStage.ACTIVE_ROUND) {
+                GameSoundEngine.setMusicPausedByGame(true)
+            }
         }
     }
 
     fun resumeRound() {
         _sessionState.update { it.copy(isPaused = false) }
+        GameSoundEngine.setMusicPausedByGame(false)
     }
 
     fun toggleColorblindMode() {
@@ -697,12 +715,14 @@ class MindRushViewModel(
 
     fun exitSessionToHub() {
         stageTimerJob?.cancel()
+        GameSoundEngine.setMusicPausedByGame(false)
         _sessionState.value = ActiveSessionState(stage = BattleStage.IDLE)
     }
 
     companion object {
         private const val PREFS_NAME = "mindrush_prefs"
         private const val KEY_SOUND_MUTED = "sound_muted"
+        private const val KEY_MUSIC_ENABLED = "music_enabled"
         private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
         private const val KEY_AUTO_SKIP_HOWTO = "auto_skip_howto_played"
     }

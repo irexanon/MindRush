@@ -1,6 +1,6 @@
 {
-  "name": "MindRush",
-  "description": "Offline cognitive brain-training arena with 30 rapid-fire mini-games, 6-axis brain radar, and 25 animal grades.",
+  "name": "Mind Rush",
+  "description": "Fast offline puzzle, math, memory, and reaction mini-games with friendly bot matches and 25 animal ranks.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
