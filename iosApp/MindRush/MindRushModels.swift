@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Cognitive Axes & App Theme Mode
 
-public enum CognitiveAxis: String, CaseIterable, Codable, Identifiable {
+public enum CognitiveAxis: String, CaseIterable, Codable, Identifiable, Sendable {
     case speed = "SPEED"
     case judgment = "JUDGMENT"
     case calculation = "CALCULATION"
@@ -26,7 +26,7 @@ public enum CognitiveAxis: String, CaseIterable, Codable, Identifiable {
     private var thisAxis: CognitiveAxis { self }
 }
 
-public enum AppThemeMode: String, CaseIterable, Codable, Identifiable {
+public enum AppThemeMode: String, CaseIterable, Codable, Identifiable, Sendable {
     case system = "system"
     case light = "light"
     case dark = "dark"
@@ -44,7 +44,7 @@ public enum AppThemeMode: String, CaseIterable, Codable, Identifiable {
 
 // MARK: - Training Factor & Scoring Engine
 
-public struct TrainingFactor: Equatable, Codable {
+public struct TrainingFactor: Equatable, Codable, Sendable {
     public let basePoint: Int
     public let comboBonus: Int
     public let speedBonusMax: Int
@@ -69,11 +69,23 @@ public struct TrainingFactor: Equatable, Codable {
     }
 }
 
-public struct PointCalculationResult: Equatable {
+public struct PointCalculationResult: Equatable, Sendable {
     public let totalPointDelta: Int
     public let newComboCount: Int
     public let speedBonusEarned: Int
     public let popupText: String
+
+    public init(
+        totalPointDelta: Int,
+        newComboCount: Int,
+        speedBonusEarned: Int,
+        popupText: String
+    ) {
+        self.totalPointDelta = totalPointDelta
+        self.newComboCount = newComboCount
+        self.speedBonusEarned = speedBonusEarned
+        self.popupText = popupText
+    }
 }
 
 public enum ScoringEngine {
@@ -91,10 +103,10 @@ public enum ScoringEngine {
             let rawPenalty = Int((Double(factor.basePoint) * factor.wrongPenaltyRatio).rounded())
             let clampedDelta = -min(currentScore, max(0, rawPenalty))
             return PointCalculationResult(
-                totalPointDelta = clampedDelta,
-                newComboCount = 0,
-                speedBonusEarned = 0,
-                popupText = clampedDelta < 0 ? "\(clampedDelta)" : "MISS"
+                totalPointDelta: clampedDelta,
+                newComboCount: 0,
+                speedBonusEarned: 0,
+                popupText: clampedDelta < 0 ? "\(clampedDelta)" : "MISS"
             )
         }
 
@@ -115,17 +127,17 @@ public enum ScoringEngine {
         let delta = factor.basePoint + comboPoints + speedBonus
         let popup = speedBonus > 0 ? "+\(delta) FAST!" : "+\(delta)"
         return PointCalculationResult(
-            totalPointDelta = delta,
-            newComboCount = nextCombo,
-            speedBonusEarned = speedBonus,
-            popupText = popup
+            totalPointDelta: delta,
+            newComboCount: nextCombo,
+            speedBonusEarned: speedBonus,
+            popupText: popup
         )
     }
 }
 
 // MARK: - All 30 Mini-Games Catalog (Exact Parity with Android)
 
-public enum MiniGameType: Int, CaseIterable, Codable, Identifiable {
+public enum MiniGameType: Int, CaseIterable, Codable, Identifiable, Sendable {
     case operations = 0
     case flickMaster = 1
     case simplicity = 2
