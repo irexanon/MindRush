@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,12 +21,6 @@ import me.mindrush.ui.updates.PlayUpdateManager
 import me.mindrush.ui.viewmodel.MindRushViewModel
 
 class MainActivity : ComponentActivity() {
-
-    private val playUpdateLauncher = registerForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        PlayUpdateManager.onUpdateFlowResult(result.resultCode)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,8 +42,13 @@ class MainActivity : ComponentActivity() {
                 val vm: MindRushViewModel = viewModel(
                     factory = MindRushViewModel.Factory(applicationContext)
                 )
+                val playUpdateLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.StartIntentSenderForResult()
+                ) { result ->
+                    PlayUpdateManager.onUpdateFlowResult(result.resultCode)
+                }
                 val lifecycleOwner = LocalLifecycleOwner.current
-                DisposableEffect(lifecycleOwner, vm) {
+                DisposableEffect(lifecycleOwner, vm, playUpdateLauncher) {
                     val observer = LifecycleEventObserver { _, event ->
                         when (event) {
                             Lifecycle.Event.ON_PAUSE -> {
