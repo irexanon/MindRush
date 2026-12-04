@@ -40,13 +40,17 @@ import me.mindrush.ui.components.Tactile3DButton
 import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroDark
+import me.mindrush.ui.theme.DarkStageSurfaceBg
 import me.mindrush.ui.theme.DisplayFont
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.InverseSurfaceBg
+import me.mindrush.ui.theme.InverseSurfaceContent
+import me.mindrush.ui.theme.IsDarkTheme
 import me.mindrush.ui.theme.LimeVolt
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
-import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
 import me.mindrush.ui.theme.StudioSurfaceWhite
 import me.mindrush.ui.theme.TelemetryMonoFont
 import kotlin.math.roundToInt
@@ -85,7 +89,7 @@ fun AppUpdateAvailableDialog(
                     modifier = Modifier
                         .size(66.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(InkPrimary),
+                        .background(DarkStageSurfaceBg),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -109,7 +113,7 @@ fun AppUpdateAvailableDialog(
                             fontFamily = TelemetryMonoFont,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MintSuccessDark,
+                            color = MintText,
                             letterSpacing = 0.6.sp,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
@@ -292,7 +296,7 @@ fun AppUpdateDownloadPill(
             modifier = Modifier
                 .shadow(10.dp, RoundedCornerShape(50))
                 .clip(RoundedCornerShape(50))
-                .background(InkPrimary)
+                .background(InverseSurfaceBg)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -300,14 +304,14 @@ fun AppUpdateDownloadPill(
             CircularProgressIndicator(
                 modifier = Modifier.size(15.dp),
                 strokeWidth = 2.dp,
-                color = LimeVolt
+                color = if (IsDarkTheme) CoralHero else LimeVolt
             )
             Text(
                 text = if (pct > 0) "Downloading update · $pct%" else "Downloading update...",
                 fontFamily = BodyFont,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = InverseSurfaceContent
             )
         }
     }

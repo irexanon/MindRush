@@ -83,42 +83,37 @@ import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralSoftTint
 import me.mindrush.ui.theme.CoralTextDark
 import me.mindrush.ui.theme.DisplayFont
+import me.mindrush.ui.theme.GoldText
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.IsDarkTheme
 import me.mindrush.ui.theme.LimeSoftPill
 import me.mindrush.ui.theme.LimeTextDark
 import me.mindrush.ui.theme.LimeVolt
 import me.mindrush.ui.theme.MemoryViolet
-import me.mindrush.ui.theme.MemoryVioletDark
-import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
-import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
+import me.mindrush.ui.theme.PassportHeroBrush
 import me.mindrush.ui.theme.PastelLavenderBg
 import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.PastelLimeBg
 import me.mindrush.ui.theme.PastelPeachBg
 import me.mindrush.ui.theme.PastelSkyBg
-import me.mindrush.ui.theme.SkyPrimaryDark
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
+import me.mindrush.ui.theme.StudioCanvasBg
 import me.mindrush.ui.theme.StudioSurfaceSoft
 import me.mindrush.ui.theme.StudioSurfaceWhite
 import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TopHeaderWashBrush
 import me.mindrush.ui.theme.TrophyGold
-import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.TrophyGoldTint
+import me.mindrush.ui.theme.VioletText
 import me.mindrush.ui.theme.avatarBrushForIndex
 import me.mindrush.ui.viewmodel.MindRushViewModel
 import kotlin.math.roundToInt
-
-private val PassportHeroBrush = Brush.linearGradient(
-    colors = listOf(
-        Color(0xFF1E1B2E),
-        Color(0xFF2D2747)
-    )
-)
 
 /**
  * Editorial Competitive Player Passport Profile Tab:
@@ -195,12 +190,12 @@ fun ProfileAndGradesTab(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(290.dp)
+                .height(230.dp)
                 .background(TopHeaderWashBrush)
         )
 
@@ -209,8 +204,8 @@ fun ProfileAndGradesTab(
                 .fillMaxSize()
                 .widthIn(max = 620.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // 1. Clean Top Header Bar
             item {
@@ -223,15 +218,15 @@ fun ProfileAndGradesTab(
                         Text(
                             text = "Profile",
                             fontFamily = DisplayFont,
-                            fontSize = 24.sp,
+                            fontSize = 21.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = InkPrimary,
-                            letterSpacing = (-0.5).sp
+                            letterSpacing = (-0.4).sp
                         )
                         Text(
                             text = "Player Passport & Telemetry",
                             fontFamily = BodyFont,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = InkSecondary
                         )
@@ -291,13 +286,16 @@ fun ProfileAndGradesTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .shadow(
-                            elevation = 16.dp,
-                            shape = RoundedCornerShape(28.dp),
-                            ambientColor = InkPrimary.copy(alpha = 0.25f),
-                            spotColor = MemoryViolet.copy(alpha = 0.20f)
+                            elevation = 12.dp,
+                            shape = RoundedCornerShape(22.dp),
+                            ambientColor = InkPrimary.copy(alpha = 0.20f),
+                            spotColor = MemoryViolet.copy(alpha = 0.18f)
                         )
-                        .clip(RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(22.dp))
                         .background(PassportHeroBrush)
+                        .then(
+                            if (IsDarkTheme) Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(22.dp)) else Modifier
+                        )
                         .drawBehind {
                             drawCircle(
                                 color = Color(0xFF8E73E8).copy(alpha = 0.16f),
@@ -310,18 +308,18 @@ fun ProfileAndGradesTab(
                                 center = Offset(size.width * 0.10f, size.height * 0.92f)
                             )
                         }
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(15.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // Avatar with status dot
                         Box(
                             modifier = Modifier
-                                .size(76.dp)
+                                .size(64.dp)
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     showEditIdentityDialog = true
@@ -329,14 +327,14 @@ fun ProfileAndGradesTab(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(72.dp)
+                                    .size(60.dp)
                                     .align(Alignment.Center)
                                     .clip(CircleShape)
                                     .background(avatarBrushForIndex(profile.avatarColorIndex))
-                                    .border(3.dp, Color.White.copy(alpha = 0.92f), CircleShape),
+                                    .border(2.5.dp, Color.White.copy(alpha = 0.92f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                AnimalGradeCrest(grade = currentGrade, size = 50.dp)
+                                AnimalGradeCrest(grade = currentGrade, size = 42.dp)
                             }
                             Box(
                                 modifier = Modifier
@@ -422,18 +420,18 @@ fun ProfileAndGradesTab(
                             Text(
                                 text = profile.name,
                                 fontFamily = DisplayFont,
-                                fontSize = 22.sp,
+                                fontSize = 19.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                letterSpacing = (-0.4).sp
+                                letterSpacing = (-0.3).sp
                             )
 
                             Text(
                                 text = "${currentGrade.animalName} · ${currentGrade.tierTitle}",
                                 fontFamily = BodyFont,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White.copy(alpha = 0.72f),
                                 maxLines = 1,
@@ -511,26 +509,28 @@ fun ProfileAndGradesTab(
 
             // 3. Asymmetric Bento Performance Grid
             item {
+                val ringTrack = StudioBorderSoft
+                val mintArcColor = MintSuccess
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     // Left Hero Bento: Win Rate Ring + W/L/D Breakdown
                     Column(
                         modifier = Modifier
                             .weight(1.12f)
                             .fillMaxHeight()
-                            .shadow(6.dp, RoundedCornerShape(22.dp), ambientColor = InkPrimary.copy(alpha = 0.05f))
-                            .clip(RoundedCornerShape(22.dp))
+                            .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = InkPrimary.copy(alpha = 0.05f))
+                            .clip(RoundedCornerShape(18.dp))
                             .background(StudioSurfaceWhite)
-                            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                             .clickable {
                                 GameSoundEngine.playButtonClick()
                                 onOpenMatchHistory()
                             }
-                            .padding(14.dp),
+                            .padding(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -542,7 +542,7 @@ fun ProfileAndGradesTab(
                             Text(
                                 text = "WIN RATE",
                                 fontFamily = BodyFont,
-                                fontSize = 10.sp,
+                                fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkMuted,
                                 letterSpacing = 0.8.sp
@@ -550,7 +550,7 @@ fun ProfileAndGradesTab(
                             Text(
                                 text = "$totalMatches played",
                                 fontFamily = BodyFont,
-                                fontSize = 10.sp,
+                                fontSize = 9.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = InkSecondary
                             )
@@ -558,16 +558,16 @@ fun ProfileAndGradesTab(
 
                         Box(
                             modifier = Modifier
-                                .padding(vertical = 8.dp)
-                                .size(86.dp),
+                                .padding(vertical = 6.dp)
+                                .size(74.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val stroke = 8.dp.toPx()
+                                val stroke = 7.dp.toPx()
                                 val arcRectSize = Size(size.width - stroke, size.height - stroke)
                                 val topLeft = Offset(stroke / 2f, stroke / 2f)
                                 drawArc(
-                                    color = Color(0xFFECE8F5),
+                                    color = ringTrack,
                                     startAngle = -90f,
                                     sweepAngle = 360f,
                                     useCenter = false,
@@ -577,7 +577,7 @@ fun ProfileAndGradesTab(
                                 )
                                 if (totalMatches > 0) {
                                     drawArc(
-                                        color = MintSuccess,
+                                        color = mintArcColor,
                                         startAngle = -90f,
                                         sweepAngle = 360f * (winRatePct / 100f).coerceIn(0.04f, 1f),
                                         useCenter = false,
@@ -590,7 +590,7 @@ fun ProfileAndGradesTab(
                             Text(
                                 text = "$winRatePct%",
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = 20.sp,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkPrimary
                             )
@@ -600,7 +600,7 @@ fun ProfileAndGradesTab(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            RecordMicroPill("${profile.wins}W", MintSoftTint, MintSuccessDark)
+                            RecordMicroPill("${profile.wins}W", MintSoftTint, MintText)
                             RecordMicroPill("${profile.losses}L", CoralSoftTint, CoralTextDark)
                             RecordMicroPill("${profile.draws}D", StudioSurfaceSoft, InkSecondary)
                         }
@@ -611,16 +611,16 @@ fun ProfileAndGradesTab(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(18.dp))
                                 .background(TrophyGoldTint)
-                                .border(1.5.dp, Color(0xFFF3DC9B), RoundedCornerShape(22.dp))
-                                .padding(14.dp),
+                                .border(1.dp, TrophyGold.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                                .padding(12.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
@@ -631,22 +631,22 @@ fun ProfileAndGradesTab(
                                 Text(
                                     text = "ARENA RP",
                                     fontFamily = BodyFont,
-                                    fontSize = 10.sp,
+                                    fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TrophyGoldDark,
+                                    color = GoldText,
                                     letterSpacing = 0.8.sp
                                 )
                                 Icon(
                                     imageVector = Icons.Filled.EmojiEvents,
                                     contentDescription = null,
                                     tint = TrophyGold,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                             Text(
                                 text = "${profile.rating}",
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = 23.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkPrimary
                             )
@@ -656,10 +656,10 @@ fun ProfileAndGradesTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(18.dp))
                                 .background(CoralSoftTint)
-                                .border(1.5.dp, Color(0xFFF9CFC0), RoundedCornerShape(22.dp))
-                                .padding(14.dp),
+                                .border(1.dp, CoralHero.copy(alpha = 0.32f), RoundedCornerShape(18.dp))
+                                .padding(12.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
@@ -670,7 +670,7 @@ fun ProfileAndGradesTab(
                                 Text(
                                     text = "BEST STREAK",
                                     fontFamily = BodyFont,
-                                    fontSize = 10.sp,
+                                    fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = CoralTextDark,
                                     letterSpacing = 0.8.sp
@@ -679,27 +679,27 @@ fun ProfileAndGradesTab(
                                     imageVector = Icons.Filled.Bolt,
                                     contentDescription = null,
                                     tint = CoralHero,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                             Row(
                                 verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Text(
                                     text = "${profile.bestWinStreak}",
                                     fontFamily = TelemetryMonoFont,
-                                    fontSize = 23.sp,
+                                    fontSize = 20.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary
                                 )
                                 Text(
                                     text = "now ${profile.winStreak}",
                                     fontFamily = BodyFont,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = CoralTextDark,
-                                    modifier = Modifier.padding(bottom = 3.dp)
+                                    modifier = Modifier.padding(bottom = 2.dp)
                                 )
                             }
                         }
@@ -721,16 +721,16 @@ fun ProfileAndGradesTab(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(6.dp, RoundedCornerShape(24.dp), ambientColor = InkPrimary.copy(alpha = 0.05f))
-                        .clip(RoundedCornerShape(24.dp))
+                        .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = InkPrimary.copy(alpha = 0.05f))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(StudioSurfaceWhite)
-                        .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(24.dp))
+                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                         .clickable {
                             GameSoundEngine.playButtonClick()
                             onOpenBrainRadar()
                         }
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -739,34 +739,34 @@ fun ProfileAndGradesTab(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(PastelLavenderBg),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Psychology,
                                     contentDescription = null,
-                                    tint = MemoryVioletDark,
-                                    modifier = Modifier.size(21.dp)
+                                    tint = VioletText,
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
                             Column {
                                 Text(
                                     text = "Brain Radar",
                                     fontFamily = DisplayFont,
-                                    fontSize = 15.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary
                                 )
                                 Text(
                                     text = "6 cognitive domains",
                                     fontFamily = BodyFont,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = InkMuted
                                 )
@@ -775,7 +775,7 @@ fun ProfileAndGradesTab(
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(50),
@@ -784,10 +784,10 @@ fun ProfileAndGradesTab(
                                 Text(
                                     text = if (avgRadar100 > 0) "Avg $avgRadar100" else "Calibrating",
                                     fontFamily = TelemetryMonoFont,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = LimeTextDark,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                 )
                             }
                             Icon(
@@ -800,11 +800,11 @@ fun ProfileAndGradesTab(
                     }
 
                     // 2x3 Micro Skill Bars
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         for (rowIdx in 0..2) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 val left = skillBars[rowIdx * 2]
                                 val right = skillBars[rowIdx * 2 + 1]
@@ -828,10 +828,10 @@ fun ProfileAndGradesTab(
 
             // 5. 2x2 Studio Bento Navigation Hub
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         ProfileBentoTile(
                             iconBg = PastelPeachBg,
@@ -848,15 +848,15 @@ fun ProfileAndGradesTab(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .defaultMinSize(minHeight = 106.dp)
-                                .clip(RoundedCornerShape(22.dp))
+                                .defaultMinSize(minHeight = 92.dp)
+                                .clip(RoundedCornerShape(18.dp))
                                 .background(StudioSurfaceWhite)
-                                .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     onOpenInsights()
                                 }
-                                .padding(13.dp),
+                                .padding(11.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
@@ -866,33 +866,33 @@ fun ProfileAndGradesTab(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(RoundedCornerShape(11.dp))
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(9.dp))
                                         .background(PastelSkyBg),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.BarChart,
                                         contentDescription = null,
-                                        tint = SkyPrimaryDark,
-                                        modifier = Modifier.size(19.dp)
+                                        tint = SkyText,
+                                        modifier = Modifier.size(17.dp)
                                     )
                                 }
                                 MiniSparklineBars(sessionsByDay = weekSessionsList)
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(5.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text(
                                     text = "Insights",
                                     fontFamily = DisplayFont,
-                                    fontSize = 14.sp,
+                                    fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary
                                 )
                                 Text(
                                     text = "$weeklySessionsTotal sessions this week",
                                     fontFamily = BodyFont,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = InkMuted,
                                     maxLines = 1,
@@ -904,7 +904,7 @@ fun ProfileAndGradesTab(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         ProfileBentoTile(
                             iconBg = PastelLimeBg,
@@ -918,7 +918,7 @@ fun ProfileAndGradesTab(
                         )
                         ProfileBentoTile(
                             iconBg = PastelLemonBg,
-                            iconTint = TrophyGoldDark,
+                            iconTint = GoldText,
                             icon = Icons.Filled.History,
                             title = "Match History",
                             metric = "${profile.wins}W · ${profile.losses}L",
@@ -981,30 +981,30 @@ fun ProfileAndGradesTab(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(PastelLavenderBg),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.SportsEsports,
                                     contentDescription = null,
-                                    tint = MemoryVioletDark,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = VioletText,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "No personal records yet",
                                     fontFamily = DisplayFont,
-                                    fontSize = 13.5.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary
                                 )
                                 Text(
                                     text = "Play any mini-game to record your highest score here.",
                                     fontFamily = BodyFont,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = InkSecondary
                                 )
@@ -1021,21 +1021,21 @@ fun ProfileAndGradesTab(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(15.dp))
                                     .background(StudioSurfaceWhite)
-                                    .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
+                                    .border(1.dp, StudioBorderSoft, RoundedCornerShape(15.dp))
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
                                         onOpenBriefing(game.originalId)
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(13.dp))
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(11.dp))
                                         .background(StudioSurfaceSoft),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1049,7 +1049,7 @@ fun ProfileAndGradesTab(
                                     Text(
                                         text = game.title,
                                         fontFamily = DisplayFont,
-                                        fontSize = 14.sp,
+                                        fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = InkPrimary,
                                         maxLines = 1,
@@ -1058,23 +1058,23 @@ fun ProfileAndGradesTab(
                                     Text(
                                         text = "${game.primaryAxis.label} · Played ${record.timesPlayed}×",
                                         fontFamily = BodyFont,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = InkMuted
                                     )
                                 }
 
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     color = if (idx == 0) TrophyGoldTint else CoralSoftTint
                                 ) {
                                     Text(
                                         text = "${record.bestScore}",
                                         fontFamily = TelemetryMonoFont,
-                                        fontSize = 13.5.sp,
+                                        fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (idx == 0) TrophyGoldDark else CoralTextDark,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        color = if (idx == 0) GoldText else CoralTextDark,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                                     )
                                 }
                             }
@@ -1183,7 +1183,7 @@ private fun SkillMicroBar(
 private fun MiniSparklineBars(sessionsByDay: List<Int>) {
     val maxVal = (sessionsByDay.maxOrNull() ?: 1).coerceAtLeast(1)
     Row(
-        modifier = Modifier.height(26.dp),
+        modifier = Modifier.height(22.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.Bottom
     ) {
@@ -1191,11 +1191,11 @@ private fun MiniSparklineBars(sessionsByDay: List<Int>) {
             val heightRatio = if (count <= 0) 0.2f else (count.toFloat() / maxVal).coerceIn(0.28f, 1f)
             Box(
                 modifier = Modifier
-                    .width(5.dp)
+                    .width(4.dp)
                     .fillMaxHeight(heightRatio)
                     .clip(RoundedCornerShape(3.dp))
                     .background(
-                        if (count > 0) SkyPrimaryDark else Color(0xFFE5DFF2)
+                        if (count > 0) SkyText else StudioBorderSoft
                     )
             )
         }
@@ -1215,15 +1215,15 @@ private fun ProfileBentoTile(
 ) {
     Column(
         modifier = modifier
-            .defaultMinSize(minHeight = 106.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .defaultMinSize(minHeight = 92.dp)
+            .clip(RoundedCornerShape(18.dp))
             .background(StudioSurfaceWhite)
-            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+            .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
             .clickable {
                 GameSoundEngine.playButtonClick()
                 onClick()
             }
-            .padding(13.dp),
+            .padding(11.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
@@ -1233,8 +1233,8 @@ private fun ProfileBentoTile(
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(11.dp))
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(9.dp))
                     .background(iconBg),
                 contentAlignment = Alignment.Center
             ) {
@@ -1242,23 +1242,23 @@ private fun ProfileBentoTile(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
             Text(
                 text = metric,
                 fontFamily = TelemetryMonoFont,
-                fontSize = 11.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = iconTint
             )
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(5.dp))
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = title,
                 fontFamily = DisplayFont,
-                fontSize = 14.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = InkPrimary,
                 maxLines = 1,
@@ -1267,7 +1267,7 @@ private fun ProfileBentoTile(
             Text(
                 text = subtitle,
                 fontFamily = BodyFont,
-                fontSize = 11.sp,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = InkMuted,
                 maxLines = 1,
@@ -1290,27 +1290,31 @@ fun EditProfileIdentityDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = StudioSurfaceWhite,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = "Edit Profile",
                 fontFamily = DisplayFont,
-                fontSize = 19.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = InkPrimary
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = draftName,
                     onValueChange = { draftName = it.take(18) },
                     label = { Text("Nickname") },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = InkPrimary,
+                        unfocusedTextColor = InkPrimary,
                         focusedBorderColor = CoralHero,
-                        unfocusedBorderColor = StudioBorderSoft
+                        unfocusedBorderColor = StudioBorderSoft,
+                        focusedLabelColor = CoralHero,
+                        unfocusedLabelColor = InkMuted
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1319,7 +1323,7 @@ fun EditProfileIdentityDialog(
                     Text(
                         text = "AVATAR COLOR",
                         fontFamily = BodyFont,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkMuted,
                         letterSpacing = 0.8.sp
@@ -1333,11 +1337,11 @@ fun EditProfileIdentityDialog(
                             val selected = idx == draftColorIndex
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(38.dp)
                                     .clip(CircleShape)
                                     .background(swatch)
                                     .border(
-                                        width = if (selected) 3.dp else 1.5.dp,
+                                        width = if (selected) 2.5.dp else 1.5.dp,
                                         color = if (selected) InkPrimary else StudioBorderSoft,
                                         shape = CircleShape
                                     )
@@ -1351,7 +1355,7 @@ fun EditProfileIdentityDialog(
                                     Icon(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = "Selected color",
-                                        tint = InkPrimary,
+                                        tint = Color.White,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }

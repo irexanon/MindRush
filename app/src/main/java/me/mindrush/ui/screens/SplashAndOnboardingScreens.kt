@@ -121,6 +121,8 @@ import me.mindrush.ui.theme.DisplayFont
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.LimeSoftPill
+import me.mindrush.ui.theme.LimeTextDark
 import me.mindrush.ui.theme.MemoryViolet
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.StudioBorderSoft
@@ -185,6 +187,7 @@ fun MindRushSplashScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (compactHeight) 14.dp else 24.dp)
             ) {
+                val splashRingColor = CoralHero.copy(alpha = 0.30f)
                 Box(
                     modifier = Modifier
                         .size(orbitSize)
@@ -193,7 +196,7 @@ fun MindRushSplashScreen(
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawCircle(
-                            color = CoralHero.copy(alpha = 0.30f),
+                            color = splashRingColor,
                             radius = size.minDimension / 2f - 4.dp.toPx(),
                             style = Stroke(
                                 width = 2.dp.toPx(),
@@ -368,7 +371,7 @@ fun GettingStartedScreen(
                                 .width(42.dp)
                                 .height(5.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(Color(0xFFEDEAF4))
+                                .background(StudioBorderSoft)
                         )
 
                         Column(
@@ -423,7 +426,7 @@ fun GettingStartedScreen(
                                                 .height(8.dp)
                                                 .width(if (active) 26.dp else 8.dp)
                                                 .clip(RoundedCornerShape(50))
-                                                .background(if (active) CoralHero else Color(0xFFE5DFEE))
+                                                .background(if (active) CoralHero else StudioBorderSoft)
                                                 .clickable {
                                                     GameSoundEngine.playButtonClick()
                                                     scope.launch { pagerState.animateScrollToPage(i) }
@@ -611,13 +614,14 @@ private fun WelcomeBrainOrbitHero() {
         val heroSize = minOf(maxWidth, maxHeight, 280.dp).coerceAtLeast(150.dp)
         val ratio = heroSize.value / 276f
 
+        val orbitRingColor = CoralHero.copy(alpha = 0.28f)
         Box(
             modifier = Modifier.size(heroSize),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.size(242.dp * ratio)) {
                 drawCircle(
-                    color = CoralHero.copy(alpha = 0.28f),
+                    color = orbitRingColor,
                     radius = size.minDimension / 2f,
                     style = Stroke(
                         width = 1.6.dp.toPx(),
@@ -899,13 +903,14 @@ private fun ArenaSignInScreen(
                     verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 10.dp else 16.dp),
                     modifier = Modifier.padding(horizontal = 24.dp)
                 ) {
+                    val loginRingColor = CoralHero.copy(alpha = 0.24f)
                     Box(
                         modifier = Modifier.size(orbitSize),
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             drawCircle(
-                                color = CoralHero.copy(alpha = 0.24f),
+                                color = loginRingColor,
                                 radius = size.minDimension / 2f - 3.dp.toPx(),
                                 style = Stroke(
                                     width = 1.8.dp.toPx(),
@@ -988,7 +993,7 @@ private fun ArenaSignInScreen(
                             .width(40.dp)
                             .height(4.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFFECE8F4))
+                            .background(StudioBorderSoft)
                     )
 
                     Text(
@@ -1003,7 +1008,7 @@ private fun ArenaSignInScreen(
                     if (isGoogleSignedIn) {
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = Color(0xFFEEF6C2),
+                            color = LimeSoftPill,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -1014,7 +1019,7 @@ private fun ArenaSignInScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = null,
-                                    tint = Color(0xFF3C6A0E),
+                                    tint = LimeTextDark,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -1023,7 +1028,7 @@ private fun ArenaSignInScreen(
                                     fontFamily = BodyFont,
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF3C6A0E)
+                                    color = LimeTextDark
                                 )
                             }
                         }
@@ -1057,7 +1062,7 @@ private fun ArenaSignInScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp)
-                                .border(1.5.dp, Color(0xFFE2DCEB), RoundedCornerShape(28.dp))
+                                .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(28.dp))
                                 .clip(RoundedCornerShape(28.dp))
                                 .clickable(enabled = !isSigningIn, onClick = onGoogleSignIn)
                                 .testTag("onboarding_google_signin_button")

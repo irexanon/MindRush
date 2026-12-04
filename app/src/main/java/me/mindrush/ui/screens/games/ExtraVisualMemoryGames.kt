@@ -66,7 +66,9 @@ import me.mindrush.ui.components.TactileSurfaceCard
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroDark
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.CoralTextDark
 import me.mindrush.ui.theme.DisplayFont
+import me.mindrush.ui.theme.GoldText
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
@@ -75,9 +77,11 @@ import me.mindrush.ui.theme.MemoryVioletDark
 import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioShadowLip
 import me.mindrush.ui.theme.StudioSurfaceSoft
@@ -339,7 +343,7 @@ fun RotateFitGameCanvas(
                 fontFamily = DisplayFont,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = CoralHeroDark,
+                color = CoralTextDark,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
             )
         }
@@ -427,7 +431,7 @@ fun PrecisionSliderGameCanvas(
         Text(
             text = "TAP THE EXACT SPOT ON THE BAR",
             style = MaterialTheme.typography.labelLarge,
-            color = MintSuccessDark,
+            color = MintText,
             letterSpacing = 1.1.sp
         )
 
@@ -487,17 +491,19 @@ fun PrecisionSliderGameCanvas(
                     .testTag("precision_bar_tap"),
                 contentAlignment = Alignment.Center
             ) {
+                val barTrackColor = StudioSurfaceSoft
+                val barTickColor = InkMuted.copy(alpha = 0.45f)
                 Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
                     val cy = size.height / 2f
                     drawRoundRect(
-                        color = StudioSurfaceSoft,
+                        color = barTrackColor,
                         topLeft = Offset(0f, cy - 10.dp.toPx()),
                         size = Size(size.width, 20.dp.toPx()),
                         cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
                     )
                     // Subtle center 50% tick
                     drawLine(
-                        color = InkMuted.copy(alpha = 0.45f),
+                        color = barTickColor,
                         start = Offset(size.width * 0.5f, cy - 16.dp.toPx()),
                         end = Offset(size.width * 0.5f, cy + 16.dp.toPx()),
                         strokeWidth = 2.dp.toPx()
@@ -536,7 +542,12 @@ fun OddOneOutGameCanvas(
     var qIndex by remember(roundSeed) { mutableIntStateOf(0) }
     var shownAtMs by remember(roundSeed) { mutableLongStateOf(0L) }
 
-    val problem = remember(roundSeed, qIndex) {
+    val coralCol = CoralHero
+    val skyCol = SkyPrimary
+    val violetCol = MemoryViolet
+    val mintCol = MintSuccess
+    val goldCol = TrophyGold
+    val problem = remember(roundSeed, qIndex, coralCol, skyCol, violetCol, mintCol, goldCol) {
         val rng = Random(roundSeed + qIndex * 2909L)
         val gridSize = if (qIndex >= 3) 4 else 3
         val total = gridSize * gridSize
@@ -550,7 +561,7 @@ fun OddOneOutGameCanvas(
             Icons.Filled.WbSunny,
             Icons.Filled.ChangeHistory
         )
-        val colors = listOf(CoralHero, SkyPrimary, MemoryViolet, MintSuccess, TrophyGold)
+        val colors = listOf(coralCol, skyCol, violetCol, mintCol, goldCol)
         val baseIcon = icons[rng.nextInt(icons.size)]
         val baseColor = colors[rng.nextInt(colors.size)]
         val mode = rng.nextInt(2)
@@ -577,7 +588,7 @@ fun OddOneOutGameCanvas(
             Text(
                 text = "TAP THE ODD ONE OUT",
                 style = MaterialTheme.typography.labelLarge,
-                color = TrophyGoldDark,
+                color = GoldText,
                 letterSpacing = 1.1.sp
             )
             Column(
@@ -643,14 +654,19 @@ fun MostCommonGameCanvas(
     var qIndex by remember(roundSeed) { mutableIntStateOf(0) }
     var shownAtMs by remember(roundSeed) { mutableLongStateOf(0L) }
 
-    val problem = remember(roundSeed, qIndex) {
+    val goldCol = TrophyGold
+    val coralCol = CoralHero
+    val skyCol = SkyPrimary
+    val violetCol = MemoryViolet
+    val mintCol = MintSuccess
+    val problem = remember(roundSeed, qIndex, goldCol, coralCol, skyCol, violetCol, mintCol) {
         val rng = Random(roundSeed + qIndex * 3137L)
         val palette = listOf(
-            MajoritySymbol("Star", Icons.Filled.Star, TrophyGold),
-            MajoritySymbol("Heart", Icons.Filled.Favorite, CoralHero),
-            MajoritySymbol("Bolt", Icons.Filled.Bolt, SkyPrimary),
-            MajoritySymbol("Shield", Icons.Filled.Shield, MemoryViolet),
-            MajoritySymbol("Sun", Icons.Filled.WbSunny, MintSuccess)
+            MajoritySymbol("Star", Icons.Filled.Star, goldCol),
+            MajoritySymbol("Heart", Icons.Filled.Favorite, coralCol),
+            MajoritySymbol("Bolt", Icons.Filled.Bolt, skyCol),
+            MajoritySymbol("Shield", Icons.Filled.Shield, violetCol),
+            MajoritySymbol("Sun", Icons.Filled.WbSunny, mintCol)
         ).shuffled(rng).take(3)
         // Counts: 6, 4, 2 => clear unique winner on 12-tile (3x4) board
         val tiles = buildList {
@@ -843,17 +859,26 @@ fun ShadowMatchGameCanvas(
     var qIndex by remember(roundSeed) { mutableIntStateOf(0) }
     var shownAtMs by remember(roundSeed) { mutableLongStateOf(0L) }
 
-    val problem = remember(roundSeed, qIndex) {
+    val goldCol = TrophyGold
+    val skyCol = SkyPrimary
+    val coralCol = CoralHero
+    val violetCol = MemoryViolet
+    val skyTextCol = SkyText
+    val mintCol = MintSuccess
+    val goldTextCol = GoldText
+    val coralTextCol = CoralTextDark
+
+    val problem = remember(roundSeed, qIndex, goldCol, skyCol, coralCol, violetCol, skyTextCol, mintCol, goldTextCol, coralTextCol) {
         val rng = Random(roundSeed + qIndex * 6011L)
         val pool = listOf(
-            ShadowItem("Star", Icons.Filled.Star, TrophyGold),
-            ShadowItem("Bolt", Icons.Filled.Bolt, SkyPrimary),
-            ShadowItem("Heart", Icons.Filled.Favorite, CoralHero),
-            ShadowItem("Hex", Icons.Filled.Hexagon, MemoryViolet),
-            ShadowItem("Moon", Icons.Filled.NightlightRound, SkyPrimaryDark),
-            ShadowItem("Shield", Icons.Filled.Shield, MintSuccess),
-            ShadowItem("Sun", Icons.Filled.WbSunny, TrophyGoldDark),
-            ShadowItem("Triangle", Icons.Filled.ChangeHistory, CoralHeroDark)
+            ShadowItem("Star", Icons.Filled.Star, goldCol),
+            ShadowItem("Bolt", Icons.Filled.Bolt, skyCol),
+            ShadowItem("Heart", Icons.Filled.Favorite, coralCol),
+            ShadowItem("Hex", Icons.Filled.Hexagon, violetCol),
+            ShadowItem("Moon", Icons.Filled.NightlightRound, skyTextCol),
+            ShadowItem("Shield", Icons.Filled.Shield, mintCol),
+            ShadowItem("Sun", Icons.Filled.WbSunny, goldTextCol),
+            ShadowItem("Triangle", Icons.Filled.ChangeHistory, coralTextCol)
         ).shuffled(rng)
         val target = pool[0]
         val opts = pool.take(4).shuffled(rng)
@@ -1165,12 +1190,16 @@ fun ColorEchoGameCanvas(
     var isPeeking by remember(roundSeed, qIndex) { mutableStateOf(true) }
     var readyAtMs by remember(roundSeed, qIndex) { mutableLongStateOf(0L) }
 
-    val palette = remember {
+    val coralCol = CoralHero
+    val skyCol = SkyPrimary
+    val goldCol = TrophyGold
+    val mintCol = MintSuccess
+    val palette = remember(coralCol, skyCol, goldCol, mintCol) {
         listOf(
-            EchoColor("Coral", "●", CoralHero),
-            EchoColor("Sky", "▲", SkyPrimary),
-            EchoColor("Gold", "◆", TrophyGold),
-            EchoColor("Mint", "■", MintSuccess)
+            EchoColor("Coral", "●", coralCol),
+            EchoColor("Sky", "▲", skyCol),
+            EchoColor("Gold", "◆", goldCol),
+            EchoColor("Mint", "■", mintCol)
         )
     }
 

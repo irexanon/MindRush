@@ -73,6 +73,7 @@ import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioShadowLip
 import me.mindrush.ui.theme.StudioSurfaceSoft
@@ -88,6 +89,7 @@ import kotlin.math.abs
 // ID 15: Tap the Color | ID 19: Rapid Sorting | ID 28: Color Switch
 // =====================================================================
 
+@Composable
 private fun chromaColor(index: Int, colorblindMode: Boolean): Color = when (index % 4) {
     0 -> if (colorblindMode) ColorblindAmber else CoralHero
     1 -> SkyPrimary
@@ -95,6 +97,7 @@ private fun chromaColor(index: Int, colorblindMode: Boolean): Color = when (inde
     else -> TrophyGold
 }
 
+@Composable
 private fun chromaDark(index: Int, colorblindMode: Boolean): Color = when (index % 4) {
     0 -> if (colorblindMode) ColorblindAmberDark else CoralHeroDark
     1 -> SkyPrimaryDark
@@ -683,7 +686,7 @@ fun RapidSortingGameCanvas(
                             .padding(vertical = if (isShort) 8.dp else 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("◀ LEFT", style = MaterialTheme.typography.labelMedium, color = SkyPrimaryDark)
+                        Text("◀ LEFT", style = MaterialTheme.typography.labelMedium, color = SkyText)
                         Text(
                             text = round.leftAnchors.joinToString("   "),
                             fontFamily = TelemetryMonoFont,
@@ -871,7 +874,7 @@ fun ColorSwitchGameCanvas(
                 fontFamily = TelemetryMonoFont,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = chromaDark(puzzle.targetColorIndex, colorblindMode)
+                color = chromaColor(puzzle.targetColorIndex, colorblindMode)
             )
         }
 

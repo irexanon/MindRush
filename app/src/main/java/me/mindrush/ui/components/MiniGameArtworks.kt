@@ -17,28 +17,32 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import me.mindrush.model.MiniGameType
-import me.mindrush.ui.theme.CoralHero
-import me.mindrush.ui.theme.CoralHeroBright
-import me.mindrush.ui.theme.CoralHeroDark
-import me.mindrush.ui.theme.InkPrimary
-import me.mindrush.ui.theme.MemoryViolet
-import me.mindrush.ui.theme.MemoryVioletDark
-import me.mindrush.ui.theme.MintSuccess
-import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.IsDarkTheme
+import me.mindrush.ui.theme.LightMindRushPalette
 import me.mindrush.ui.theme.PastelLavenderBg
 import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.PastelLimeBg
 import me.mindrush.ui.theme.PastelPeachBg
-import me.mindrush.ui.theme.SkyPrimary
-import me.mindrush.ui.theme.SkyPrimaryBright
-import me.mindrush.ui.theme.SkyPrimaryDark
-import me.mindrush.ui.theme.StudioSurfaceWhite
-import me.mindrush.ui.theme.TrophyGold
-import me.mindrush.ui.theme.TrophyGoldBright
-import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.StudioSurfaceSoft
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+private val CoralHero get() = LightMindRushPalette.coralHero
+private val CoralHeroBright get() = LightMindRushPalette.coralHeroBright
+private val CoralHeroDark get() = LightMindRushPalette.coralHeroDark
+private val InkPrimary get() = LightMindRushPalette.inkPrimary
+private val MemoryViolet get() = LightMindRushPalette.memoryViolet
+private val MemoryVioletDark get() = LightMindRushPalette.memoryVioletDark
+private val MintSuccess get() = LightMindRushPalette.mintSuccess
+private val MintSuccessDark get() = LightMindRushPalette.mintSuccessDark
+private val SkyPrimary get() = LightMindRushPalette.skyPrimary
+private val SkyPrimaryBright get() = LightMindRushPalette.skyPrimaryBright
+private val SkyPrimaryDark get() = LightMindRushPalette.skyPrimaryDark
+private val StudioSurfaceWhite get() = LightMindRushPalette.surfaceWhite
+private val TrophyGold get() = LightMindRushPalette.trophyGold
+private val TrophyGoldBright get() = LightMindRushPalette.trophyGoldBright
+private val TrophyGoldDark get() = LightMindRushPalette.trophyGoldDark
 
 /**
  * 31 Genuinely Unique Custom Vector Illustrations:
@@ -51,12 +55,14 @@ fun MiniGameArtworkCanvas(
     modifier: Modifier = Modifier
 ) {
     val variant = gameType?.pastelVariant ?: 3
+    val isDark = IsDarkTheme
     val (bgTop, bgBottom) = when (variant) {
-        0 -> Color(0xFFFFF2EB) to PastelPeachBg
-        1 -> Color(0xFFF5F0FF) to PastelLavenderBg
-        2 -> Color(0xFFF4FDE2) to PastelLimeBg
-        else -> Color(0xFFFFFAE0) to PastelLemonBg
+        0 -> (if (isDark) StudioSurfaceSoft else Color(0xFFFFF2EB)) to PastelPeachBg
+        1 -> (if (isDark) StudioSurfaceSoft else Color(0xFFF5F0FF)) to PastelLavenderBg
+        2 -> (if (isDark) StudioSurfaceSoft else Color(0xFFF4FDE2)) to PastelLimeBg
+        else -> (if (isDark) StudioSurfaceSoft else Color(0xFFFFFAE0)) to PastelLemonBg
     }
+    val haloColor = if (isDark) Color(0xFFF3F0FA).copy(alpha = 0.90f) else Color.White.copy(alpha = 0.72f)
 
     Canvas(modifier = modifier) {
         drawRect(brush = Brush.verticalGradient(listOf(bgTop, bgBottom)))
@@ -66,7 +72,7 @@ fun MiniGameArtworkCanvas(
 
         // Soft luminous halo behind emblem
         drawCircle(
-            color = Color.White.copy(alpha = 0.72f),
+            color = haloColor,
             radius = r * 1.28f,
             center = Offset(cx, cy)
         )

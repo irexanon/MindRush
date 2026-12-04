@@ -59,7 +59,10 @@ import me.mindrush.ui.components.TactileSurfaceCard
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroDark
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.CoralTextDark
+import me.mindrush.ui.theme.DarkStageSurfaceBg
 import me.mindrush.ui.theme.DisplayFont
+import me.mindrush.ui.theme.GoldText
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
@@ -69,9 +72,11 @@ import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioShadowLip
 import me.mindrush.ui.theme.StudioSurfaceSoft
@@ -80,6 +85,7 @@ import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.TrophyGoldTint
+import me.mindrush.ui.theme.VioletText
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -188,7 +194,7 @@ fun BiggerSumGameCanvas(
                             text = if (isLeft) "LEFT" else "RIGHT",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isLeft) SkyPrimaryDark else CoralHeroDark,
+                            color = if (isLeft) SkyText else CoralTextDark,
                             letterSpacing = 1.sp
                         )
                         Spacer(modifier = Modifier.height(6.dp))
@@ -389,7 +395,7 @@ fun ExactChangeGameCanvas(
         rng.nextInt(14, 78)
     }
 
-    val coins = remember { listOf(25 to TrophyGold, 10 to SkyPrimary, 5 to MintSuccess, 1 to CoralHero) }
+    val coins = listOf(25 to TrophyGold, 10 to SkyPrimary, 5 to MintSuccess, 1 to CoralHero)
 
     Column(
         modifier = Modifier
@@ -415,7 +421,7 @@ fun ExactChangeGameCanvas(
                 Text(
                     text = "BUILD EXACT CHANGE",
                     style = MaterialTheme.typography.labelLarge,
-                    color = TrophyGoldDark,
+                    color = GoldText,
                     letterSpacing = 1.1.sp
                 )
                 Text(
@@ -648,9 +654,13 @@ fun StopTheBarGameCanvas(
         Text(
             text = "STOP INSIDE THE GREEN ZONE",
             style = MaterialTheme.typography.labelLarge,
-            color = MintSuccessDark,
+            color = MintText,
             letterSpacing = 1.2.sp
         )
+
+        val trackBg = StudioSurfaceSoft
+        val zoneCol = MintSuccess
+        val markerCol = CoralHero
 
         TactileSurfaceCard(
             surfaceColor = StudioSurfaceWhite,
@@ -669,20 +679,20 @@ fun StopTheBarGameCanvas(
                 val trackY = size.height * 0.5f
                 val trackH = 26.dp.toPx()
                 drawRoundRect(
-                    color = StudioSurfaceSoft,
+                    color = trackBg,
                     topLeft = Offset(0f, trackY - trackH / 2f),
                     size = Size(size.width, trackH),
                     cornerRadius = CornerRadius(trackH / 2f, trackH / 2f)
                 )
                 drawRoundRect(
-                    color = MintSuccess,
+                    color = zoneCol,
                     topLeft = Offset(size.width * zoneStart, trackY - trackH / 2f),
                     size = Size(size.width * zoneWidth, trackH),
                     cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
                 )
                 val markerX = (size.width * cursorPos).coerceIn(8.dp.toPx(), size.width - 8.dp.toPx())
                 drawRoundRect(
-                    color = CoralHero,
+                    color = markerCol,
                     topLeft = Offset(markerX - 6.dp.toPx(), trackY - 26.dp.toPx()),
                     size = Size(12.dp.toPx(), 52.dp.toPx()),
                     cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
@@ -751,7 +761,7 @@ fun WhackTheSignalGameCanvas(
             Text(
                 text = "TAP GREEN · AVOID RED",
                 style = MaterialTheme.typography.labelLarge,
-                color = MintSuccessDark,
+                color = MintText,
                 letterSpacing = 1.1.sp
             )
             Column(
@@ -844,14 +854,14 @@ fun QuickReflexGameCanvas(
                 else -> "TAP GO NOW!"
             },
             style = MaterialTheme.typography.labelLarge,
-            color = if (lightStage == 2) MintSuccessDark else CoralHero,
+            color = if (lightStage == 2) MintText else CoralHero,
             letterSpacing = 1.2.sp
         )
 
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(30.dp))
-                .background(InkPrimary)
+                .background(DarkStageSurfaceBg)
                 .padding(horizontal = 22.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -946,7 +956,7 @@ fun EvenOrOddGameCanvas(
                 fontFamily = DisplayFont,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (problem.isEvenOddRule) MemoryVioletDark else TrophyGoldDark,
+                color = if (problem.isEvenOddRule) VioletText else GoldText,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
@@ -1054,7 +1064,7 @@ fun AlphabetOrderGameCanvas(
                 fontFamily = DisplayFont,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (problem.ascending) SkyPrimaryDark else CoralHeroDark,
+                color = if (problem.ascending) SkyText else CoralTextDark,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
             )
         }
@@ -1140,6 +1150,13 @@ fun ClockFlipGameCanvas(
             letterSpacing = 1.2.sp
         )
 
+        val clockBg = StudioSurfaceWhite
+        val clockRingCol = InkPrimary.copy(alpha = 0.14f)
+        val tickMajorCol = InkPrimary
+        val tickMinorCol = InkMuted
+        val minuteHandCol = SkyPrimary
+        val hourHandCol = CoralHero
+
         TactileSurfaceCard(
             surfaceColor = StudioSurfaceWhite,
             borderColor = StudioBorderSoft,
@@ -1153,9 +1170,9 @@ fun ClockFlipGameCanvas(
                 val cy = size.height / 2f
                 val radius = size.minDimension / 2f
 
-                drawCircle(color = StudioSurfaceWhite, radius = radius, center = Offset(cx, cy))
+                drawCircle(color = clockBg, radius = radius, center = Offset(cx, cy))
                 drawCircle(
-                    color = InkPrimary.copy(alpha = 0.14f),
+                    color = clockRingCol,
                     radius = radius - 2.dp.toPx(),
                     center = Offset(cx, cy),
                     style = Stroke(width = 3.dp.toPx())
@@ -1168,7 +1185,7 @@ fun ClockFlipGameCanvas(
                     val innerR = radius * (if (isCardinal) 0.74f else 0.83f)
                     val outerR = radius * 0.92f
                     drawLine(
-                        color = if (isCardinal) InkPrimary else InkMuted,
+                        color = if (isCardinal) tickMajorCol else tickMinorCol,
                         start = Offset(cx + (cos(angle) * innerR).toFloat(), cy + (sin(angle) * innerR).toFloat()),
                         end = Offset(cx + (cos(angle) * outerR).toFloat(), cy + (sin(angle) * outerR).toFloat()),
                         strokeWidth = if (isCardinal) 3.5.dp.toPx() else 2.dp.toPx(),
@@ -1179,7 +1196,7 @@ fun ClockFlipGameCanvas(
                 // Minute hand (long, SkyPrimary)
                 val minAngle = (problem.minute * 6.0 - 90.0) * PI / 180.0
                 drawLine(
-                    color = SkyPrimary,
+                    color = minuteHandCol,
                     start = Offset(cx, cy),
                     end = Offset(
                         cx + (cos(minAngle) * radius * 0.72f).toFloat(),
@@ -1192,7 +1209,7 @@ fun ClockFlipGameCanvas(
                 // Hour hand (short, CoralHero)
                 val hourAngle = (((problem.hour % 12) + problem.minute / 60.0) * 30.0 - 90.0) * PI / 180.0
                 drawLine(
-                    color = CoralHero,
+                    color = hourHandCol,
                     start = Offset(cx, cy),
                     end = Offset(
                         cx + (cos(hourAngle) * radius * 0.48f).toFloat(),
@@ -1202,7 +1219,7 @@ fun ClockFlipGameCanvas(
                     cap = StrokeCap.Round
                 )
 
-                drawCircle(color = InkPrimary, radius = 5.5.dp.toPx(), center = Offset(cx, cy))
+                drawCircle(color = tickMajorCol, radius = 5.5.dp.toPx(), center = Offset(cx, cy))
             }
         }
 

@@ -8,16 +8,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import me.mindrush.ui.ads.AdMobManager
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.screens.MindRushApp
 import me.mindrush.ui.theme.MindRushTheme
 import me.mindrush.ui.updates.PlayUpdateManager
+import me.mindrush.ui.viewmodel.AppThemeMode
 import me.mindrush.ui.viewmodel.MindRushViewModel
 
 class MainActivity : ComponentActivity() {
@@ -27,21 +31,31 @@ class MainActivity : ComponentActivity() {
         GameSoundEngine.init(applicationContext)
         AdMobManager.init(applicationContext)
         PlayUpdateManager.init(applicationContext)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
-                scrim = Color.TRANSPARENT,
-                darkScrim = Color.TRANSPARENT
-            ),
-            navigationBarStyle = SystemBarStyle.light(
-                scrim = Color.TRANSPARENT,
-                darkScrim = Color.TRANSPARENT
-            )
-        )
+        enableEdgeToEdge()
         setContent {
-            MindRushTheme {
-                val vm: MindRushViewModel = viewModel(
-                    factory = MindRushViewModel.Factory(applicationContext)
+            val vm: MindRushViewModel = viewModel(
+                factory = MindRushViewModel.Factory(applicationContext)
+            )
+            val themeMode by vm.themeModeState.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val isDarkTheme = when (themeMode) {
+                AppThemeMode.SYSTEM -> systemDark
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+            DisposableEffect(isDarkTheme) {
+                val barStyle = if (isDarkTheme) {
+                    SystemBarStyle.dark(scrim = Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(scrim = Color.TRANSPARENT, darkScrim = Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle
                 )
+                onDispose {}
+            }
+            MindRushTheme(darkTheme = isDarkTheme) {
                 val playUpdateLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.StartIntentSenderForResult()
                 ) { result ->

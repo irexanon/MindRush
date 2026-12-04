@@ -62,9 +62,11 @@ import me.mindrush.ui.components.Tactile3DButton
 import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroDark
-import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.CoralTextDark
+import me.mindrush.ui.theme.DarkStageSurfaceBg
 import me.mindrush.ui.theme.DisplayFont
 import me.mindrush.ui.theme.GameDetailHeaderBrush
+import me.mindrush.ui.theme.GoldText
 import me.mindrush.ui.theme.InkBody
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
@@ -73,17 +75,19 @@ import me.mindrush.ui.theme.LimeSoftPill
 import me.mindrush.ui.theme.LimeTextDark
 import me.mindrush.ui.theme.MemoryViolet
 import me.mindrush.ui.theme.MemoryVioletDark
-import me.mindrush.ui.theme.MemoryVioletDeep
 import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.PastelLavenderBg
 import me.mindrush.ui.theme.PastelPeachBg
 import me.mindrush.ui.theme.PastelSkyBg
-import me.mindrush.ui.theme.SkyPrimaryDark
+import me.mindrush.ui.theme.SkyText
+import me.mindrush.ui.theme.StudioBorderSoft
+import me.mindrush.ui.theme.StudioCanvasBg
 import me.mindrush.ui.theme.StudioSurfaceWhite
 import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.TrophyGoldTint
+import me.mindrush.ui.theme.VioletText
 
 /**
  * Screen #3 · Game Detail from Brain Wars Redesign HTML:
@@ -142,31 +146,31 @@ fun GameDetailBriefingScreen(
 
     val trainsPills = if (gameType != null) {
         listOf(
-            Triple(gameType.primaryAxis.label, PastelLavenderBg, Color(0xFF4B388F)),
-            Triple(gameType.secondaryAxis.label, PastelPeachBg, Color(0xFF9C3518)),
-            Triple(gameType.benefit1, PastelSkyBg, SkyPrimaryDark)
+            Triple(gameType.primaryAxis.label, PastelLavenderBg, VioletText),
+            Triple(gameType.secondaryAxis.label, PastelPeachBg, CoralTextDark),
+            Triple(gameType.benefit1, PastelSkyBg, SkyText)
         )
     } else {
         listOf(
-            Triple("All 6 Axes", PastelLavenderBg, Color(0xFF4B388F)),
-            Triple("Grade Exam", PastelPeachBg, Color(0xFF9C3518)),
-            Triple(nextGrade.animalName, PastelSkyBg, SkyPrimaryDark)
+            Triple("All 6 Axes", PastelLavenderBg, VioletText),
+            Triple("Grade Exam", PastelPeachBg, CoralTextDark),
+            Triple(nextGrade.animalName, PastelSkyBg, SkyText)
         )
     }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
             .navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
         val isShortScreen = maxHeight < 540.dp
-        val headerHeight = if (isShortScreen) 168.dp else 228.dp
-        val sideCardWidth = if (isShortScreen) 68.dp else 86.dp
-        val sideCardHeight = if (isShortScreen) 80.dp else 102.dp
-        val centerCardWidth = if (isShortScreen) 88.dp else 112.dp
-        val centerCardHeight = if (isShortScreen) 100.dp else 128.dp
+        val headerHeight = if (isShortScreen) 152.dp else 196.dp
+        val sideCardWidth = if (isShortScreen) 64.dp else 76.dp
+        val sideCardHeight = if (isShortScreen) 76.dp else 90.dp
+        val centerCardWidth = if (isShortScreen) 82.dp else 98.dp
+        val centerCardHeight = if (isShortScreen) 94.dp else 110.dp
 
         Column(
             modifier = Modifier
@@ -317,33 +321,33 @@ fun GameDetailBriefingScreen(
                     }
                 }
 
-                // Overlapping Top-Rounded White Sheet Content
+                // Overlapping Top-Rounded Sheet Content
                 Surface(
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                    color = StudioSurfaceWhite,
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    color = StudioCanvasBg,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = (-16).dp)
+                        .offset(y = (-14).dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = title,
                                 fontFamily = DisplayFont,
-                                fontSize = 24.sp,
+                                fontSize = 21.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = InkPrimary,
-                                letterSpacing = (-0.5).sp
+                                letterSpacing = (-0.4).sp
                             )
                             Text(
                                 text = subtitle,
                                 fontFamily = BodyFont,
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = InkMuted
                             )
@@ -358,7 +362,7 @@ fun GameDetailBriefingScreen(
                                 label = if (isExam) "TARGET" else "BEST",
                                 value = "$highScore",
                                 bgColor = TrophyGoldTint,
-                                labelColor = TrophyGoldDark,
+                                labelColor = GoldText,
                                 valueColor = InkPrimary,
                                 modifier = Modifier.weight(1f)
                             )
@@ -367,39 +371,39 @@ fun GameDetailBriefingScreen(
                                 value = if (isExam) "G${nextGrade.gradeIndex}" else "Lv.$levelNumber",
                                 bgColor = LimeSoftPill,
                                 labelColor = LimeTextDark,
-                                valueColor = Color(0xFF3C4310),
+                                valueColor = InkPrimary,
                                 modifier = Modifier.weight(1f)
                             )
                             DetailStatBox(
                                 label = "PLAYED",
                                 value = "$timesPlayed",
                                 bgColor = MemoryVioletTint,
-                                labelColor = MemoryVioletDark,
-                                valueColor = MemoryVioletDeep,
+                                labelColor = VioletText,
+                                valueColor = InkPrimary,
                                 modifier = Modifier.weight(1f)
                             )
                         }
 
-                        // Purple Level Progress Card (#F1ECFC, exact match to HTML #3)
+                        // Purple Level Progress Card
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(17.dp))
                                 .background(MemoryVioletTint)
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                .padding(horizontal = 13.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            horizontalArrangement = Arrangement.spacedBy(11.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(11.dp))
                                     .background(MemoryViolet),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = if (isExam) "G${currentGrade.gradeIndex}" else "L$levelNumber",
-                                    fontSize = 15.sp,
+                                    fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Black,
                                     color = Color.White
                                 )
@@ -407,7 +411,7 @@ fun GameDetailBriefingScreen(
 
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -421,15 +425,15 @@ fun GameDetailBriefingScreen(
                                         } else {
                                             "Master Tier Reached"
                                         },
-                                        fontSize = 13.sp,
+                                        fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Black,
                                         color = InkPrimary
                                     )
                                     Text(
-                                        text = "$highScore / $nextTargetScore points",
-                                        fontSize = 12.sp,
+                                        text = "$highScore / $nextTargetScore pts",
+                                        fontSize = 11.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = MemoryVioletDark
+                                        color = VioletText
                                     )
                                 }
 
@@ -438,7 +442,7 @@ fun GameDetailBriefingScreen(
                                         .fillMaxWidth()
                                         .height(6.dp)
                                         .clip(RoundedCornerShape(50))
-                                        .background(Color(0xFFDCD1F6))
+                                        .background(StudioBorderSoft)
                                 ) {
                                     Box(
                                         modifier = Modifier
@@ -497,16 +501,16 @@ fun GameDetailBriefingScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(TrophyGoldTint)
-                                    .border(1.5.dp, TrophyGold, RoundedCornerShape(20.dp))
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .border(1.dp, TrophyGold.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
+                                        .size(36.dp)
                                         .clip(CircleShape)
                                         .background(TrophyGold),
                                     contentAlignment = Alignment.Center
@@ -515,22 +519,22 @@ fun GameDetailBriefingScreen(
                                         imageVector = Icons.Filled.Lock,
                                         contentDescription = "Locked Game",
                                         tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "LOCKED GAME",
                                         fontFamily = BodyFont,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = TrophyGoldDark,
+                                        color = GoldText,
                                         letterSpacing = 0.7.sp
                                     )
                                     Text(
                                         text = "Watch a short ad to unlock ${gameType?.title ?: "this game"}.",
                                         fontFamily = BodyFont,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = InkPrimary
                                     )
@@ -545,14 +549,14 @@ fun GameDetailBriefingScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(StudioSurfaceWhite)
+                    .background(StudioCanvasBg)
                     .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = if (isShortScreen) 6.dp else 8.dp,
-                        bottom = if (isShortScreen) 8.dp else 14.dp
+                        start = 14.dp,
+                        end = 14.dp,
+                        top = if (isShortScreen) 5.dp else 7.dp,
+                        bottom = if (isShortScreen) 7.dp else 12.dp
                     ),
-                verticalArrangement = Arrangement.spacedBy(if (isShortScreen) 8.dp else 10.dp)
+                verticalArrangement = Arrangement.spacedBy(if (isShortScreen) 7.dp else 8.dp)
             ) {
                         if (!isUnlocked && !isExam) {
                             Tactile3DButton(
@@ -562,29 +566,29 @@ fun GameDetailBriefingScreen(
                                 },
                                 faceColor = TrophyGold,
                                 lipColor = TrophyGoldDark,
-                                cornerRadius = 30.dp,
+                                cornerRadius = 24.dp,
                                 depth = 4.dp,
                                 pulseIdle = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(if (isShortScreen) 52.dp else 60.dp)
+                                    .height(if (isShortScreen) 48.dp else 54.dp)
                                     .testTag("detail_watch_ad_unlock_button")
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                                 ) {
                                     Icon(
                                         imageVector = if (isOnline) Icons.Filled.PlayCircle else Icons.Filled.WifiOff,
                                         contentDescription = null,
-                                        tint = InkPrimary,
-                                        modifier = Modifier.size(24.dp)
+                                        tint = Color(0xFF1E1B2E),
+                                        modifier = Modifier.size(22.dp)
                                     )
                                     Text(
                                         text = if (isOnline) "Watch Ad to Unlock" else "Connect Online to Unlock",
-                                        fontSize = if (isShortScreen) 15.sp else 16.5.sp,
+                                        fontSize = if (isShortScreen) 14.5.sp else 15.5.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = InkPrimary
+                                        color = Color(0xFF1E1B2E)
                                     )
                                 }
                             }
@@ -593,22 +597,22 @@ fun GameDetailBriefingScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(15.dp))
                                     .background(PastelLavenderBg)
-                                    .border(1.5.dp, Color(0xFFD5C8F5), RoundedCornerShape(18.dp))
+                                    .border(1.dp, MemoryViolet.copy(alpha = 0.30f), RoundedCornerShape(15.dp))
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
                                         onStartGame(true)
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                    .padding(horizontal = 12.dp, vertical = 9.dp)
                                     .testTag("detail_guide_button"),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(9.dp))
                                         .background(MemoryViolet),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -616,30 +620,30 @@ fun GameDetailBriefingScreen(
                                         imageVector = Icons.AutoMirrored.Filled.MenuBook,
                                         contentDescription = "How to Play",
                                         tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "How to Play",
                                         fontFamily = DisplayFont,
-                                        fontSize = 13.5.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = InkPrimary
                                     )
                                     Text(
                                         text = "Review exam rules & target score",
                                         fontFamily = BodyFont,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = MemoryVioletDark
+                                        color = VioletText
                                     )
                                 }
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                     contentDescription = null,
-                                    tint = MemoryVioletDark,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = VioletText,
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
 
@@ -647,17 +651,17 @@ fun GameDetailBriefingScreen(
                                 onClick = { onStartGame(true) },
                                 faceColor = CoralHero,
                                 lipColor = CoralHeroDark,
-                                cornerRadius = 28.dp,
+                                cornerRadius = 24.dp,
                                 depth = 4.dp,
                                 pulseIdle = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(if (isShortScreen) 50.dp else 58.dp)
+                                    .height(if (isShortScreen) 48.dp else 54.dp)
                                     .testTag("detail_battle_live_button")
                             ) {
                                 Text(
                                     text = "Start Promotion Exam",
-                                    fontSize = if (isShortScreen) 15.5.sp else 17.sp,
+                                    fontSize = if (isShortScreen) 15.sp else 16.sp,
                                     fontWeight = FontWeight.Black,
                                     color = Color.White
                                 )
@@ -668,22 +672,22 @@ fun GameDetailBriefingScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(15.dp))
                                     .background(PastelLavenderBg)
-                                    .border(1.5.dp, Color(0xFFD5C8F5), RoundedCornerShape(18.dp))
+                                    .border(1.dp, MemoryViolet.copy(alpha = 0.30f), RoundedCornerShape(15.dp))
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
                                         onStartGame(true)
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 9.dp)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
                                     .testTag("detail_guide_button"),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(9.dp))
                                         .background(MemoryViolet),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -691,23 +695,23 @@ fun GameDetailBriefingScreen(
                                         imageVector = Icons.AutoMirrored.Filled.MenuBook,
                                         contentDescription = "How to Play",
                                         tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "How to Play",
                                         fontFamily = DisplayFont,
-                                        fontSize = 13.5.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = InkPrimary
                                     )
                                     Text(
                                         text = "Watch a 5s interactive rule preview",
                                         fontFamily = BodyFont,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = MemoryVioletDark,
+                                        color = VioletText,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -715,15 +719,15 @@ fun GameDetailBriefingScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                     contentDescription = null,
-                                    tint = MemoryVioletDark,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = VioletText,
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
 
                             // Equal-prominence Play Modes: Play Solo (Offline) vs Live Match (Online 1v1)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
                                 Tactile3DButton(
                                     onClick = {
@@ -732,28 +736,28 @@ fun GameDetailBriefingScreen(
                                     },
                                     faceColor = MemoryViolet,
                                     lipColor = MemoryVioletDark,
-                                    cornerRadius = 22.dp,
+                                    cornerRadius = 18.dp,
                                     depth = 4.dp,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(if (isShortScreen) 54.dp else 62.dp)
+                                        .height(if (isShortScreen) 50.dp else 56.dp)
                                         .testTag("detail_start_button")
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.PlayArrow,
                                             contentDescription = null,
                                             tint = Color.White,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(18.dp)
                                         )
                                         Column {
                                             Text(
                                                 text = "Play Solo",
                                                 fontFamily = DisplayFont,
-                                                fontSize = if (isShortScreen) 14.sp else 15.sp,
+                                                fontSize = 13.5.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = Color.White,
                                                 maxLines = 1
@@ -761,7 +765,7 @@ fun GameDetailBriefingScreen(
                                             Text(
                                                 text = "20s · Offline",
                                                 fontFamily = BodyFont,
-                                                fontSize = 10.sp,
+                                                fontSize = 9.5.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = Color.White.copy(alpha = 0.85f),
                                                 maxLines = 1
@@ -772,12 +776,12 @@ fun GameDetailBriefingScreen(
 
                                 val liveFace = when {
                                     !isOnline -> InkSecondary
-                                    !isSignedIn -> InkPrimary
+                                    !isSignedIn -> DarkStageSurfaceBg
                                     else -> CoralHero
                                 }
                                 val liveLip = when {
                                     !isOnline -> Color(0xFF423E54)
-                                    !isSignedIn -> Color(0xFF0E0C1A)
+                                    !isSignedIn -> Color(0xFF110F1D)
                                     else -> CoralHeroDark
                                 }
 
@@ -788,17 +792,17 @@ fun GameDetailBriefingScreen(
                                     },
                                     faceColor = liveFace,
                                     lipColor = liveLip,
-                                    cornerRadius = 22.dp,
+                                    cornerRadius = 18.dp,
                                     depth = 4.dp,
                                     pulseIdle = isOnline && isSignedIn,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(if (isShortScreen) 54.dp else 62.dp)
+                                        .height(if (isShortScreen) 50.dp else 56.dp)
                                         .testTag("detail_battle_live_button")
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Icon(
                                             imageVector = when {
@@ -808,13 +812,13 @@ fun GameDetailBriefingScreen(
                                             },
                                             contentDescription = null,
                                             tint = Color.White,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(17.dp)
                                         )
                                         Column {
                                             Text(
                                                 text = "Live Match",
                                                 fontFamily = DisplayFont,
-                                                fontSize = if (isShortScreen) 14.sp else 15.sp,
+                                                fontSize = 13.5.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = Color.White,
                                                 maxLines = 1
@@ -826,7 +830,7 @@ fun GameDetailBriefingScreen(
                                                     else -> "3-round 1v1"
                                                 },
                                                 fontFamily = BodyFont,
-                                                fontSize = 10.sp,
+                                                fontSize = 9.5.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = Color.White.copy(alpha = 0.85f),
                                                 maxLines = 1
@@ -852,22 +856,22 @@ private fun DetailStatBox(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(15.dp))
             .background(bgColor)
-            .padding(vertical = 10.dp, horizontal = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+            .padding(vertical = 8.dp, horizontal = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Text(
             text = label,
             fontFamily = BodyFont,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             color = labelColor
         )
         Text(
             text = value,
             fontFamily = TelemetryMonoFont,
-            fontSize = 19.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             color = valueColor
         )

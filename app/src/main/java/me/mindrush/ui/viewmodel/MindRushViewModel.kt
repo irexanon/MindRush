@@ -41,6 +41,17 @@ import me.mindrush.ui.audio.GameSoundEngine
 import kotlin.math.ceil
 import kotlin.math.max
 
+enum class AppThemeMode(val storageKey: String, val label: String) {
+    SYSTEM("system", "System"),
+    LIGHT("light", "Light"),
+    DARK("dark", "Dark");
+
+    companion object {
+        fun fromStorageKey(key: String?): AppThemeMode =
+            entries.firstOrNull { it.storageKey == key } ?: SYSTEM
+    }
+}
+
 enum class SessionMode {
     QUICK_MATCH,
     LIVE_MATCH,
@@ -212,6 +223,11 @@ class MindRushViewModel(
     )
     val autoSkipHowToState: StateFlow<Boolean> = _autoSkipHowTo.asStateFlow()
 
+    private val _themeMode = MutableStateFlow(
+        AppThemeMode.fromStorageKey(prefs?.getString(KEY_THEME_MODE, AppThemeMode.SYSTEM.storageKey))
+    )
+    val themeModeState: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+
     private var stageTimerJob: Job? = null
     private var liveRoomListenerJob: Job? = null
     private var isStartingBattleSession: Boolean = false
@@ -363,6 +379,13 @@ class MindRushViewModel(
         val next = !_autoSkipHowTo.value
         _autoSkipHowTo.value = next
         prefs?.edit()?.putBoolean(KEY_AUTO_SKIP_HOWTO, next)?.apply()
+        GameSoundEngine.playButtonClick()
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        if (_themeMode.value == mode) return
+        _themeMode.value = mode
+        prefs?.edit()?.putString(KEY_THEME_MODE, mode.storageKey)?.apply()
         GameSoundEngine.playButtonClick()
     }
 
@@ -1143,6 +1166,7 @@ class MindRushViewModel(
         private const val KEY_MUSIC_ENABLED = "music_enabled"
         private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
         private const val KEY_AUTO_SKIP_HOWTO = "auto_skip_howto_played"
+        private const val KEY_THEME_MODE = "app_theme_mode"
     }
 
     class Factory(private val context: Context) : ViewModelProvider.Factory {

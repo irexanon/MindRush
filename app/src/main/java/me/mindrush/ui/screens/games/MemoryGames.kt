@@ -59,6 +59,8 @@ import me.mindrush.ui.theme.ColorblindAmberDark
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroDark
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.CoralTextDark
+import me.mindrush.ui.theme.GoldText
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
@@ -68,6 +70,7 @@ import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
 import me.mindrush.ui.theme.PastelLavenderBg
 import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.PastelLimeBg
@@ -75,13 +78,14 @@ import me.mindrush.ui.theme.PastelPeachBg
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioShadowLip
 import me.mindrush.ui.theme.StudioSurfaceSoft
 import me.mindrush.ui.theme.StudioSurfaceWhite
 import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGold
-import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.VioletText
 
 // =====================================================================
 // MEMORY MINI-GAMES (6 GAMES)
@@ -156,7 +160,7 @@ fun SequenceLeaderGameCanvas(
                     else -> "TAP SAME ORDER (${userStep}/${expectedOrder.size})"
                 },
                 style = MaterialTheme.typography.labelLarge,
-                color = if (isDemoPhase) MemoryVioletDark else if (reverseOrder) CoralHeroDark else MintSuccessDark
+                color = if (isDemoPhase) VioletText else if (reverseOrder) CoralTextDark else MintText
             )
         }
 
@@ -295,7 +299,7 @@ fun ConcentrationGameCanvas(
             Text(
                 text = if (isPeeking) "MEMORIZE PAIRS!" else "MATCH PAIRS (${matchedIndices.size / 2}/${board.cards.size / 2})",
                 style = MaterialTheme.typography.labelLarge,
-                color = if (isPeeking) TrophyGoldDark else MemoryVioletDark
+                color = if (isPeeking) GoldText else VioletText
             )
         }
 
@@ -440,7 +444,7 @@ fun HighOrLowGameCanvas(
             Text(
                 text = if (!introDone) "REMEMBER THIS FIRST CARD!" else "HIGHER OR LOWER THAN LAST CARD?",
                 style = MaterialTheme.typography.labelLarge,
-                color = if (!introDone) CoralHero else MemoryVioletDark
+                color = if (!introDone) CoralHero else VioletText
             )
 
             Row(
@@ -461,7 +465,7 @@ fun HighOrLowGameCanvas(
                                 .padding(vertical = if (isShort) 12.dp else 22.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("LAST", style = MaterialTheme.typography.labelMedium, color = MemoryVioletDark)
+                            Text("LAST", style = MaterialTheme.typography.labelMedium, color = VioletText)
                             Text(
                                 text = "?",
                                 fontFamily = TelemetryMonoFont,
@@ -490,7 +494,7 @@ fun HighOrLowGameCanvas(
                         Text(
                             text = if (!introDone) "START CARD" else "NEW CARD",
                             style = MaterialTheme.typography.labelMedium,
-                            color = SkyPrimaryDark
+                            color = SkyText
                         )
                         AnimatedContent(
                             targetState = currentValue,
@@ -590,7 +594,7 @@ fun WeathercastGameCanvas(
             Text(
                 text = if (isMemorizing) "REMEMBER THE 4 ZONES!" else "WHAT WAS IN ${regionNames[puzzle.askRegionIndex]}?",
                 style = MaterialTheme.typography.labelLarge,
-                color = if (isMemorizing) SkyPrimaryDark else CoralHeroDark,
+                color = if (isMemorizing) SkyText else CoralTextDark,
                 textAlign = TextAlign.Center
             )
         }
@@ -760,9 +764,9 @@ fun SpinningBlockGameCanvas(
                     },
                     style = MaterialTheme.typography.labelLarge,
                     color = when (phase) {
-                        0 -> SkyPrimaryDark
-                        1 -> CoralHeroDark
-                        else -> MintSuccessDark
+                        0 -> SkyText
+                        1 -> CoralTextDark
+                        else -> MintText
                     }
                 )
             }

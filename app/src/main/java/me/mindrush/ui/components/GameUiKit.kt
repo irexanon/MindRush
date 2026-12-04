@@ -70,9 +70,12 @@ import me.mindrush.ui.theme.ArcadeDisplayFont
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroBright
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.GoldText
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.InverseSurfaceBg
+import me.mindrush.ui.theme.InverseSurfaceContent
 import me.mindrush.ui.theme.MemoryViolet
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
@@ -83,6 +86,7 @@ import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryBright
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioCanvasBg
 import me.mindrush.ui.theme.StudioShadowLip
@@ -92,6 +96,8 @@ import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldBright
 import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.WashButterCream
+import me.mindrush.ui.theme.WashSoftLavender
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -291,34 +297,40 @@ fun FloatingResourcePill(
     }
 }
 
+@Composable
 fun Modifier.precisionArenaStageBackground(
     accentGlow: Color = CoralHero
-): Modifier = this
-    .background(StudioCanvasBg)
-    .drawBehind {
-        val washHeight = (size.height * 0.42f).coerceAtMost(340.dp.toPx())
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color(0xFFF5E9B0),
-                    Color(0xFFE6DDF6),
-                    Color(0x00FFFFFF)
+): Modifier {
+    val canvasBg = StudioCanvasBg
+    val washTop = WashButterCream
+    val washMid = WashSoftLavender
+    return this
+        .background(canvasBg)
+        .drawBehind {
+            val washHeight = (size.height * 0.42f).coerceAtMost(340.dp.toPx())
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        washTop,
+                        washMid,
+                        canvasBg.copy(alpha = 0f)
+                    ),
+                    startY = 0f,
+                    endY = washHeight
                 ),
-                startY = 0f,
-                endY = washHeight
-            ),
-            size = Size(size.width, washHeight)
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(accentGlow.copy(alpha = 0.08f), Color.Transparent),
-                center = Offset(size.width * 0.85f, size.height * 0.14f),
-                radius = size.minDimension * 0.65f
-            ),
-            radius = size.minDimension * 0.65f,
-            center = Offset(size.width * 0.85f, size.height * 0.14f)
-        )
-    }
+                size = Size(size.width, washHeight)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(accentGlow.copy(alpha = 0.08f), Color.Transparent),
+                    center = Offset(size.width * 0.85f, size.height * 0.14f),
+                    radius = size.minDimension * 0.65f
+                ),
+                radius = size.minDimension * 0.65f,
+                center = Offset(size.width * 0.85f, size.height * 0.14f)
+            )
+        }
+}
 
 /**
  * Dynamic Pastel Rotary Roulette Wheel supporting the 3 mini-games drawn from the 30-game catalog.
@@ -353,6 +365,10 @@ fun SpinningRouletteWheel(
         SkyPrimary, MemoryViolet, CoralHero,
         MintSuccess, TrophyGold, SkyPrimaryBright
     )
+    val surfaceWhite = StudioSurfaceWhite
+    val borderSoft = StudioBorderSoft
+    val shadowLip = StudioShadowLip
+    val coralAccent = CoralHero
 
     Box(
         modifier = modifier.size(198.dp),
@@ -364,9 +380,9 @@ fun SpinningRouletteWheel(
             val outerR = size.minDimension * 0.48f
             val wheelR = outerR * 0.85f
 
-            drawCircle(color = StudioSurfaceWhite, radius = outerR, center = Offset(cx, cy))
+            drawCircle(color = surfaceWhite, radius = outerR, center = Offset(cx, cy))
             drawCircle(
-                color = StudioBorderSoft,
+                color = borderSoft,
                 radius = outerR,
                 center = Offset(cx, cy),
                 style = Stroke(width = 2.dp.toPx())
@@ -377,7 +393,7 @@ fun SpinningRouletteWheel(
                 val inner = outerR * 0.88f
                 val outer = outerR * 0.94f
                 drawLine(
-                    color = if (t % 6 == 0) CoralHero else StudioShadowLip,
+                    color = if (t % 6 == 0) coralAccent else shadowLip,
                     start = Offset(cx + (inner * cos(rad)).toFloat(), cy + (inner * sin(rad)).toFloat()),
                     end = Offset(cx + (outer * cos(rad)).toFloat(), cy + (outer * sin(rad)).toFloat()),
                     strokeWidth = if (t % 2 == 0) 2.dp.toPx() else 1.2.dp.toPx(),
@@ -422,7 +438,7 @@ fun SpinningRouletteWheel(
 
                     val rad = startAngle * (PI / 180.0)
                     drawLine(
-                        color = StudioSurfaceWhite,
+                        color = surfaceWhite,
                         start = Offset(cx, cy),
                         end = Offset(
                             cx + (wheelR * cos(rad)).toFloat(),
@@ -433,9 +449,9 @@ fun SpinningRouletteWheel(
                 }
             }
 
-            drawCircle(color = StudioSurfaceWhite, radius = 32.dp.toPx(), center = Offset(cx, cy))
+            drawCircle(color = surfaceWhite, radius = 32.dp.toPx(), center = Offset(cx, cy))
             drawCircle(
-                color = CoralHero,
+                color = coralAccent,
                 radius = 32.dp.toPx(),
                 center = Offset(cx, cy),
                 style = Stroke(width = 2.6.dp.toPx())
@@ -447,7 +463,7 @@ fun SpinningRouletteWheel(
                 lineTo(cx + 10.dp.toPx(), cy - outerR - 1.dp.toPx())
                 close()
             }
-            drawPath(pointer, CoralHero)
+            drawPath(pointer, coralAccent)
         }
 
         // Center Hub displays actual Round 1 game artwork instead of generic text
@@ -485,6 +501,8 @@ fun AnimalGradeCrest(
         3 -> MemoryViolet to PastelLavenderBg
         else -> CoralHero to CoralSoftTint
     }
+    val surfaceWhite = StudioSurfaceWhite
+    val trophyGoldBright = TrophyGoldBright
 
     Box(
         modifier = modifier.size(size),
@@ -510,7 +528,7 @@ fun AnimalGradeCrest(
             drawPath(path = hexPath(rOuter), color = tierSoftBg)
             drawPath(
                 path = hexPath(rOuter * 0.87f),
-                color = StudioSurfaceWhite.copy(alpha = 0.72f)
+                color = surfaceWhite.copy(alpha = 0.72f)
             )
             drawPath(
                 path = hexPath(rOuter),
@@ -531,7 +549,7 @@ fun AnimalGradeCrest(
                         close()
                     }
                     drawPath(crest, tierAccent)
-                    drawCircle(StudioSurfaceWhite, er * 0.24f, Offset(cx, ey - er * 0.1f))
+                    drawCircle(surfaceWhite, er * 0.24f, Offset(cx, ey - er * 0.1f))
                 }
                 1 -> { // Sky (Owl..Eagle): Swept Falcon Wings
                     val wings = Path().apply {
@@ -584,7 +602,7 @@ fun AnimalGradeCrest(
                         close()
                     }
                     drawPath(flame, tierAccent)
-                    drawCircle(TrophyGoldBright, er * 0.30f, Offset(cx, ey + er * 0.12f))
+                    drawCircle(trophyGoldBright, er * 0.30f, Offset(cx, ey + er * 0.12f))
                 }
             }
         }
@@ -613,12 +631,15 @@ fun AnimalGradeCrest(
 
 @Composable
 fun VectorCoinIcon(size: Dp = 18.dp, modifier: Modifier = Modifier) {
+    val goldDark = TrophyGoldDark
+    val goldBright = TrophyGoldBright
+    val gold = TrophyGold
     Canvas(modifier = modifier.size(size)) {
         val r = this.size.minDimension / 2f
         val c = Offset(r, r)
-        drawCircle(color = TrophyGoldDark, radius = r, center = c)
+        drawCircle(color = goldDark, radius = r, center = c)
         drawCircle(
-            brush = Brush.verticalGradient(listOf(TrophyGoldBright, TrophyGold)),
+            brush = Brush.verticalGradient(listOf(goldBright, gold)),
             radius = r * 0.84f,
             center = c
         )
@@ -795,7 +816,7 @@ fun TugOfWarBattleHud(
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.End
                     ) {
-                        Text("GOAL", style = MaterialTheme.typography.labelMedium, color = TrophyGoldDark)
+                        Text("GOAL", style = MaterialTheme.typography.labelMedium, color = GoldText)
                         Text(
                             text = "$examTargetScore",
                             fontFamily = TelemetryMonoFont,
@@ -843,7 +864,7 @@ fun TugOfWarBattleHud(
                 modifier = Modifier
                     .scale(urgentPulse)
                     .clip(RoundedCornerShape(50))
-                    .background(if (isUrgent) CoralHero else InkPrimary)
+                    .background(if (isUrgent) CoralHero else InverseSurfaceBg)
                     .padding(horizontal = 9.dp, vertical = 2.dp)
             ) {
                 Text(
@@ -851,7 +872,7 @@ fun TugOfWarBattleHud(
                     fontFamily = TelemetryMonoFont,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = if (isUrgent) Color.White else InverseSurfaceContent
                 )
             }
             Box(
@@ -890,7 +911,7 @@ fun TugOfWarBattleHud(
                 Text(
                     text = playerName.take(8).uppercase(),
                     style = MaterialTheme.typography.labelMedium,
-                    color = SkyPrimaryDark
+                    color = SkyText
                 )
                 Box(
                     modifier = Modifier
@@ -968,17 +989,17 @@ fun ScoreJuiceOverlay(
         contentAlignment = Alignment.Center
     ) {
         if (wasCorrect == true) {
+            val burstColors = listOf(MintSuccess, TrophyGold, SkyPrimary, CoralHero, MemoryViolet, MintSuccess)
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = size.width / 2f
                 val cy = size.height * 0.55f - (24.dp.toPx() * p)
                 val burstR = (18f + 42f * p).dp.toPx()
-                val colors = listOf(MintSuccess, TrophyGold, SkyPrimary, CoralHero, MemoryViolet, MintSuccess)
                 for (i in 0 until 6) {
                     val angle = (i * 60.0 + 18.0) * (PI / 180.0)
                     val dx = cx + (burstR * cos(angle)).toFloat()
                     val dy = cy + (burstR * 0.55f * sin(angle)).toFloat()
                     drawCircle(
-                        color = colors[i].copy(alpha = alpha * 0.85f),
+                        color = burstColors[i].copy(alpha = alpha * 0.85f),
                         radius = (4.2f * (1f - p * 0.6f)).dp.toPx(),
                         center = Offset(dx, dy)
                     )
@@ -1091,7 +1112,7 @@ fun CelebrationConfettiOverlay(modifier: Modifier = Modifier) {
             )
         }
     }
-    val palette = remember { listOf(CoralHero, SkyPrimary, TrophyGold, MintSuccess, MemoryViolet) }
+    val palette = listOf(CoralHero, SkyPrimary, TrophyGold, MintSuccess, MemoryViolet)
 
     val infinite = rememberInfiniteTransition(label = "confetti_fall")
     val clock by infinite.animateFloat(

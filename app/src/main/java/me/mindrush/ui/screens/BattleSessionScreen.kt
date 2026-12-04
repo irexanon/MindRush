@@ -103,18 +103,25 @@ import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroDark
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.CoralTextDark
 import me.mindrush.ui.theme.DisplayFont
+import me.mindrush.ui.theme.GoldText
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.InverseSurfaceBg
+import me.mindrush.ui.theme.InverseSurfaceContent
 import me.mindrush.ui.theme.MemoryViolet
 import me.mindrush.ui.theme.MemoryVioletDark
 import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
+import me.mindrush.ui.theme.ModalScrim
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioShadowLip
 import me.mindrush.ui.theme.StudioSurfaceSoft
@@ -123,6 +130,7 @@ import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.TrophyGoldTint
+import me.mindrush.ui.theme.VioletText
 import me.mindrush.ui.theme.avatarBrushForIndex
 import me.mindrush.ui.viewmodel.ActiveSessionState
 import me.mindrush.ui.viewmodel.BattleStage
@@ -341,7 +349,7 @@ private fun LiveMatchmakingStage(
                     fontFamily = TelemetryMonoFont,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MemoryVioletDark
+                    color = VioletText
                 )
             }
 
@@ -503,7 +511,7 @@ private fun LiveMatchmakingStage(
                                 fontFamily = TelemetryMonoFont,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MintSuccessDark
+                                color = MintText
                             )
                         } else {
                             Box(
@@ -537,7 +545,7 @@ private fun LiveMatchmakingStage(
                                 fontFamily = BodyFont,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = CoralHeroDark
+                                color = CoralTextDark
                             )
                         }
                     }
@@ -736,7 +744,7 @@ private fun MatchBriefingStage(
                         fontFamily = BodyFont,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = CoralHeroDark,
+                        color = CoralTextDark,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -807,7 +815,7 @@ private fun MatchBriefingStage(
                                     modifier = Modifier
                                         .offset(x = 3.dp, y = 3.dp)
                                         .clip(CircleShape)
-                                        .background(if (isFirst) CoralHero else InkPrimary)
+                                        .background(if (isFirst) CoralHero else InverseSurfaceBg)
                                         .padding(horizontal = 5.dp, vertical = 1.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -816,7 +824,7 @@ private fun MatchBriefingStage(
                                         fontFamily = TelemetryMonoFont,
                                         fontSize = 8.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        color = if (isFirst) Color.White else InverseSurfaceContent
                                     )
                                 }
                             }
@@ -917,7 +925,7 @@ private fun RoundIntervalStage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(profile.name.take(12), style = MaterialTheme.typography.labelLarge, color = MemoryVioletDark)
+                    Text(profile.name.take(12), style = MaterialTheme.typography.labelLarge, color = VioletText)
                     Text(
                         text = "${session.playerTotalScoreSoFar}",
                         fontFamily = TelemetryMonoFont,
@@ -1221,7 +1229,7 @@ private fun ActiveRoundStage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(InkPrimary.copy(alpha = 0.28f))
+                    .background(ModalScrim.copy(alpha = 0.28f))
                     .clickable(enabled = true) {},
                 contentAlignment = Alignment.Center
             ) {
@@ -1256,7 +1264,7 @@ private fun ActiveRoundStage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(InkPrimary.copy(alpha = 0.44f))
+                    .background(ModalScrim.copy(alpha = 0.44f))
                     .clickable(enabled = true) {},
                 contentAlignment = Alignment.Center
             ) {
@@ -1291,7 +1299,7 @@ private fun ActiveRoundStage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(InkPrimary.copy(alpha = 0.52f))
+                    .background(ModalScrim.copy(alpha = 0.52f))
                     .clickable(enabled = true) {},
                 contentAlignment = Alignment.Center
             ) {
@@ -1334,7 +1342,7 @@ private fun ActiveRoundStage(
                                     fontFamily = TelemetryMonoFont,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = SkyPrimaryDark
+                                    color = SkyText
                                 )
                                 Text(
                                     text = session.activeGameType.howToRule,
@@ -1420,7 +1428,7 @@ private fun ActiveRoundStage(
                                 Icon(
                                     imageVector = if (isMusicEnabled) Icons.Filled.MusicNote else Icons.Filled.MusicOff,
                                     contentDescription = null,
-                                    tint = if (isMusicEnabled) MemoryVioletDark else InkMuted,
+                                    tint = if (isMusicEnabled) VioletText else InkMuted,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
@@ -1450,7 +1458,7 @@ private fun ActiveRoundStage(
                                 Icon(
                                     imageVector = Icons.Filled.Vibration,
                                     contentDescription = null,
-                                    tint = if (isHapticsEnabled) MintSuccessDark else InkMuted,
+                                    tint = if (isHapticsEnabled) MintText else InkMuted,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
@@ -1477,8 +1485,8 @@ private fun ActiveRoundStage(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Filled.ExitToApp, contentDescription = null, tint = CoralHeroDark, modifier = Modifier.size(18.dp))
-                                Text("Quit to Home", style = MaterialTheme.typography.titleMedium, color = CoralHeroDark)
+                                Icon(Icons.Filled.ExitToApp, contentDescription = null, tint = CoralTextDark, modifier = Modifier.size(18.dp))
+                                Text("Quit to Home", style = MaterialTheme.typography.titleMedium, color = CoralTextDark)
                             }
                         }
                     }
@@ -1520,7 +1528,7 @@ private fun BattleResultStage(
                     else -> "MATCH OVER"
                 },
                 style = MaterialTheme.typography.displayLarge,
-                color = if (isWin) MintSuccessDark else CoralHero
+                color = if (isWin) MintText else CoralHero
             )
 
             val weakestCompletedRound = remember(session.completedRounds) {
@@ -1545,15 +1553,15 @@ private fun BattleResultStage(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ResultRewardPill("SCORE", "${result?.playerTotalScore ?: 0}", SkyPrimaryDark, SkySoftTint, Modifier.weight(1f))
+                ResultRewardPill("SCORE", "${result?.playerTotalScore ?: 0}", SkyText, SkySoftTint, Modifier.weight(1f))
                 ResultRewardPill(
                     label = if ((result?.dailyBonusXp ?: 0) > 0) "EXP (+DAILY)" else "EXP",
                     value = "+${result?.expEarned ?: 0}",
-                    accent = MemoryVioletDark,
+                    accent = VioletText,
                     tint = MemoryVioletTint,
                     modifier = Modifier.weight(1f)
                 )
-                ResultRewardPill("ACCURACY", "$overallAccuracy%", MintSuccessDark, MintSoftTint, Modifier.weight(1f))
+                ResultRewardPill("ACCURACY", "$overallAccuracy%", MintText, MintSoftTint, Modifier.weight(1f))
             }
 
             if (result?.promotedGrade == true) {
@@ -1573,7 +1581,7 @@ private fun BattleResultStage(
                     ) {
                         AnimalGradeCrest(grade = result.newGrade, size = 48.dp)
                         Column {
-                            Text("GRADE PROMOTED!", style = MaterialTheme.typography.labelLarge, color = TrophyGoldDark)
+                            Text("GRADE PROMOTED!", style = MaterialTheme.typography.labelLarge, color = GoldText)
                             Text("Unlocked G${result.newGrade.gradeIndex} • ${result.newGrade.animalName}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary)
                         }
                     }
@@ -1609,7 +1617,7 @@ private fun BattleResultStage(
                                 fontFamily = TelemetryMonoFont,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (r.playerScore >= r.rivalScore) MintSuccessDark else CoralHero
+                                color = if (r.playerScore >= r.rivalScore) MintText else CoralHero
                             )
                         }
                     }
@@ -1730,7 +1738,7 @@ private fun SoloResultStage(
                         .background(TrophyGoldTint)
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    Text("NEW BEST!", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = TrophyGoldDark)
+                    Text("NEW BEST!", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = GoldText)
                 }
             }
             Box(
@@ -1772,9 +1780,9 @@ private fun SoloResultStage(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ResultRewardPill("EXP", "+${result?.expEarned ?: 0}", MemoryVioletDark, MemoryVioletTint, Modifier.weight(1f))
-            ResultRewardPill("ACCURACY", "${round?.accuracyPercent ?: 0}%", SkyPrimaryDark, SkySoftTint, Modifier.weight(1f))
-            ResultRewardPill("MAX COMBO", "${round?.maxCombo ?: 0}x", MintSuccessDark, MintSoftTint, Modifier.weight(1f))
+            ResultRewardPill("EXP", "+${result?.expEarned ?: 0}", VioletText, MemoryVioletTint, Modifier.weight(1f))
+            ResultRewardPill("ACCURACY", "${round?.accuracyPercent ?: 0}%", SkyText, SkySoftTint, Modifier.weight(1f))
+            ResultRewardPill("MAX COMBO", "${round?.maxCombo ?: 0}x", MintText, MintSoftTint, Modifier.weight(1f))
         }
 
         ScoreTrendLineChart(
@@ -1853,7 +1861,7 @@ private fun GradeExamResultStage(
                 Text(
                     text = if (passed) "RANK UP!" else "ALMOST THERE!",
                     style = MaterialTheme.typography.displayMedium,
-                    color = if (passed) MintSuccessDark else CoralHero
+                    color = if (passed) MintText else CoralHero
                 )
                 Text(
                     text = if (passed && exam != null) {

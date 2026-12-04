@@ -60,9 +60,12 @@ import me.mindrush.ui.theme.CoralSoftTint
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.InverseSurfaceBg
+import me.mindrush.ui.theme.InverseSurfaceContent
 import me.mindrush.ui.theme.MemoryViolet
 import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
 import me.mindrush.ui.theme.PastelBlueRing
 import me.mindrush.ui.theme.PastelCyanRing
 import me.mindrush.ui.theme.PastelLavenderBand
@@ -105,6 +108,21 @@ fun CoralBrainHeroIllustration(
         label = "brain_pulse_scale"
     )
 
+    val coralBlush = CoralBlush
+    val coralSoftTint = CoralSoftTint
+    val coralHero = CoralHero
+    val coralHeroBright = CoralHeroBright
+    val trophyGold = TrophyGold
+    val trophyGoldBright = TrophyGoldBright
+    val trophyGoldTint = TrophyGoldTint
+    val surfaceWhite = StudioSurfaceWhite
+    val surfaceSoft = StudioSurfaceSoft
+    val skyPrimary = SkyPrimary
+    val pastelLimeBg = PastelLimeBg
+    val memoryViolet = MemoryViolet
+    val mintSuccessDark = MintSuccessDark
+    val inkPrimary = InkPrimary
+
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -116,8 +134,8 @@ fun CoralBrainHeroIllustration(
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    CoralBlush.copy(alpha = 0.78f),
-                    CoralSoftTint.copy(alpha = 0.34f),
+                    coralBlush.copy(alpha = 0.78f),
+                    coralSoftTint.copy(alpha = 0.34f),
                     Color.Transparent
                 ),
                 center = Offset(cx, cy),
@@ -129,7 +147,7 @@ fun CoralBrainHeroIllustration(
 
         // Upper dashed neural orbital arc (Reference 1 signature)
         drawArc(
-            color = CoralHero.copy(alpha = 0.42f),
+            color = coralHero.copy(alpha = 0.42f),
             startAngle = 200f,
             sweepAngle = 140f,
             useCenter = false,
@@ -144,7 +162,7 @@ fun CoralBrainHeroIllustration(
 
         if (!compact) {
             // Golden neural wires connecting brain core to satellite skill nodes
-            val wireColor = TrophyGold.copy(alpha = 0.75f)
+            val wireColor = trophyGold.copy(alpha = 0.75f)
             val leftTopNode = Offset(cx - baseR * 1.24f, cy - baseR * 0.92f + floatY.dp.toPx() * 0.4f)
             val leftMidNode = Offset(cx - baseR * 1.52f, cy - baseR * 0.25f - floatY.dp.toPx() * 0.4f)
             val rightTopNode = Offset(cx + baseR * 1.24f, cy - baseR * 0.92f - floatY.dp.toPx() * 0.4f)
@@ -170,13 +188,13 @@ fun CoralBrainHeroIllustration(
             )
 
             // Satellite Skill Badges (% Math, Atom/Logic, Palette/Memory, Rhythm/Speed)
-            drawCircle(color = StudioSurfaceWhite, radius = baseR * 0.24f, center = leftTopNode)
-            drawCircle(color = CoralHero.copy(alpha = 0.22f), radius = baseR * 0.24f, center = leftTopNode, style = Stroke(1.5.dp.toPx()))
+            drawCircle(color = surfaceWhite, radius = baseR * 0.24f, center = leftTopNode)
+            drawCircle(color = coralHero.copy(alpha = 0.22f), radius = baseR * 0.24f, center = leftTopNode, style = Stroke(1.5.dp.toPx()))
             // '%' symbol
-            drawCircle(color = CoralHero, radius = baseR * 0.045f, center = Offset(leftTopNode.x - baseR * 0.06f, leftTopNode.y - baseR * 0.06f))
-            drawCircle(color = CoralHero, radius = baseR * 0.045f, center = Offset(leftTopNode.x + baseR * 0.06f, leftTopNode.y + baseR * 0.06f))
+            drawCircle(color = coralHero, radius = baseR * 0.045f, center = Offset(leftTopNode.x - baseR * 0.06f, leftTopNode.y - baseR * 0.06f))
+            drawCircle(color = coralHero, radius = baseR * 0.045f, center = Offset(leftTopNode.x + baseR * 0.06f, leftTopNode.y + baseR * 0.06f))
             drawLine(
-                color = CoralHero,
+                color = coralHero,
                 start = Offset(leftTopNode.x + baseR * 0.07f, leftTopNode.y - baseR * 0.07f),
                 end = Offset(leftTopNode.x - baseR * 0.07f, leftTopNode.y + baseR * 0.07f),
                 strokeWidth = 2.2.dp.toPx(),
@@ -184,36 +202,36 @@ fun CoralBrainHeroIllustration(
             )
 
             // Left mid orbital node (Atom / Focus rings)
-            drawCircle(color = StudioSurfaceWhite, radius = baseR * 0.23f, center = leftMidNode)
-            drawCircle(color = SkyPrimary.copy(alpha = 0.25f), radius = baseR * 0.23f, center = leftMidNode, style = Stroke(1.5.dp.toPx()))
-            drawCircle(color = SkyPrimary, radius = baseR * 0.11f, center = leftMidNode, style = Stroke(1.8.dp.toPx()))
-            drawCircle(color = CoralHero, radius = baseR * 0.045f, center = leftMidNode)
+            drawCircle(color = surfaceWhite, radius = baseR * 0.23f, center = leftMidNode)
+            drawCircle(color = skyPrimary.copy(alpha = 0.25f), radius = baseR * 0.23f, center = leftMidNode, style = Stroke(1.5.dp.toPx()))
+            drawCircle(color = skyPrimary, radius = baseR * 0.11f, center = leftMidNode, style = Stroke(1.8.dp.toPx()))
+            drawCircle(color = coralHero, radius = baseR * 0.045f, center = leftMidNode)
 
             // Right top orbital node (Palette / Pattern)
-            drawCircle(color = CoralHero, radius = baseR * 0.23f, center = rightTopNode)
-            drawCircle(color = StudioSurfaceWhite, radius = baseR * 0.045f, center = Offset(rightTopNode.x - baseR * 0.06f, rightTopNode.y - baseR * 0.04f))
-            drawCircle(color = TrophyGoldBright, radius = baseR * 0.045f, center = Offset(rightTopNode.x + baseR * 0.06f, rightTopNode.y - baseR * 0.03f))
-            drawCircle(color = PastelLimeBg, radius = baseR * 0.045f, center = Offset(rightTopNode.x, rightTopNode.y + baseR * 0.07f))
+            drawCircle(color = coralHero, radius = baseR * 0.23f, center = rightTopNode)
+            drawCircle(color = surfaceWhite, radius = baseR * 0.045f, center = Offset(rightTopNode.x - baseR * 0.06f, rightTopNode.y - baseR * 0.04f))
+            drawCircle(color = trophyGoldBright, radius = baseR * 0.045f, center = Offset(rightTopNode.x + baseR * 0.06f, rightTopNode.y - baseR * 0.03f))
+            drawCircle(color = pastelLimeBg, radius = baseR * 0.045f, center = Offset(rightTopNode.x, rightTopNode.y + baseR * 0.07f))
 
             // Right mid orbital node (Reflex spark)
-            drawCircle(color = StudioSurfaceWhite, radius = baseR * 0.23f, center = rightMidNode)
-            drawCircle(color = MemoryViolet.copy(alpha = 0.25f), radius = baseR * 0.23f, center = rightMidNode, style = Stroke(1.5.dp.toPx()))
-            drawCircle(color = MemoryViolet, radius = baseR * 0.09f, center = rightMidNode)
+            drawCircle(color = surfaceWhite, radius = baseR * 0.23f, center = rightMidNode)
+            drawCircle(color = memoryViolet.copy(alpha = 0.25f), radius = baseR * 0.23f, center = rightMidNode, style = Stroke(1.5.dp.toPx()))
+            drawCircle(color = memoryViolet, radius = baseR * 0.09f, center = rightMidNode)
         }
 
         // Side coral acoustic/neural pods & lower base pedestal (Reference 1 silhouette)
         drawCircle(
-            color = CoralHero.copy(alpha = 0.92f),
+            color = coralHero.copy(alpha = 0.92f),
             radius = baseR * 0.56f,
             center = Offset(cx - baseR * 0.86f, cy + baseR * 0.34f)
         )
         drawCircle(
-            color = CoralHero.copy(alpha = 0.92f),
+            color = coralHero.copy(alpha = 0.92f),
             radius = baseR * 0.56f,
             center = Offset(cx + baseR * 0.86f, cy + baseR * 0.34f)
         )
         drawArc(
-            brush = Brush.verticalGradient(listOf(CoralHero.copy(alpha = 0.85f), CoralSoftTint.copy(alpha = 0.1f))),
+            brush = Brush.verticalGradient(listOf(coralHero.copy(alpha = 0.85f), coralSoftTint.copy(alpha = 0.1f))),
             startAngle = 180f,
             sweepAngle = 180f,
             useCenter = true,
@@ -223,7 +241,7 @@ fun CoralBrainHeroIllustration(
 
         // Main Coral Medallion Frame & Obsidian Inner Chamber
         drawCircle(
-            brush = Brush.verticalGradient(listOf(CoralHeroBright, CoralHero)),
+            brush = Brush.verticalGradient(listOf(coralHeroBright, coralHero)),
             radius = baseR * 1.06f,
             center = Offset(cx, cy)
         )
@@ -300,14 +318,14 @@ fun CoralBrainHeroIllustration(
             lineTo(cx, cy - baseR * 0.04f)
             close()
         }
-        drawPath(bolt, TrophyGoldBright)
+        drawPath(bolt, trophyGoldBright)
 
         // Top Apex Idea Lightbulb
         val bulbCenter = Offset(cx, cy - baseR * 1.42f - floatY.dp.toPx() * 0.4f)
-        drawCircle(color = TrophyGoldBright.copy(alpha = 0.28f), radius = baseR * 0.26f * pulseScale, center = bulbCenter)
-        drawCircle(color = TrophyGoldBright, radius = baseR * 0.15f, center = bulbCenter)
+        drawCircle(color = trophyGoldBright.copy(alpha = 0.28f), radius = baseR * 0.26f * pulseScale, center = bulbCenter)
+        drawCircle(color = trophyGoldBright, radius = baseR * 0.15f, center = bulbCenter)
         drawRoundRect(
-            color = MintSuccessDark,
+            color = mintSuccessDark,
             topLeft = Offset(bulbCenter.x - baseR * 0.06f, bulbCenter.y + baseR * 0.12f),
             size = Size(baseR * 0.12f, baseR * 0.08f),
             cornerRadius = CornerRadius(3.dp.toPx())
@@ -315,7 +333,7 @@ fun CoralBrainHeroIllustration(
 
         // Bottom golden microphone/beacon node + flanking mini coach silhouettes
         val micCenter = Offset(cx, cy + baseR * 0.94f)
-        drawCircle(color = TrophyGoldBright, radius = baseR * 0.19f, center = micCenter)
+        drawCircle(color = trophyGoldBright, radius = baseR * 0.19f, center = micCenter)
         drawRoundRect(
             color = Color(0xFF2B2738),
             topLeft = Offset(micCenter.x - baseR * 0.07f, micCenter.y - baseR * 0.06f),
@@ -327,17 +345,17 @@ fun CoralBrainHeroIllustration(
             // Left Scholar Coach figure with pointer wand
             val leftCoach = Offset(cx - baseR * 1.02f, cy + baseR * 0.48f)
             drawRoundRect(
-                color = TrophyGoldTint,
+                color = trophyGoldTint,
                 topLeft = Offset(leftCoach.x - baseR * 0.16f, leftCoach.y + baseR * 0.12f),
                 size = Size(baseR * 0.32f, baseR * 0.34f),
                 cornerRadius = CornerRadius(8.dp.toPx())
             )
             drawCircle(color = Color(0xFFF4A27E), radius = baseR * 0.15f, center = leftCoach)
             // Glasses + pointer wand toward brain
-            drawCircle(color = InkPrimary, radius = baseR * 0.045f, center = Offset(leftCoach.x - baseR * 0.04f, leftCoach.y), style = Stroke(1.3.dp.toPx()))
-            drawCircle(color = InkPrimary, radius = baseR * 0.045f, center = Offset(leftCoach.x + baseR * 0.06f, leftCoach.y), style = Stroke(1.3.dp.toPx()))
+            drawCircle(color = inkPrimary, radius = baseR * 0.045f, center = Offset(leftCoach.x - baseR * 0.04f, leftCoach.y), style = Stroke(1.3.dp.toPx()))
+            drawCircle(color = inkPrimary, radius = baseR * 0.045f, center = Offset(leftCoach.x + baseR * 0.06f, leftCoach.y), style = Stroke(1.3.dp.toPx()))
             drawLine(
-                color = InkPrimary,
+                color = inkPrimary,
                 start = Offset(leftCoach.x + baseR * 0.14f, leftCoach.y + baseR * 0.18f),
                 end = Offset(cx - baseR * 0.48f, cy + baseR * 0.18f),
                 strokeWidth = 2.dp.toPx(),
@@ -347,14 +365,14 @@ fun CoralBrainHeroIllustration(
             // Right Analyst Coach figure with laptop
             val rightCoach = Offset(cx + baseR * 1.02f, cy + baseR * 0.52f)
             drawRoundRect(
-                color = TrophyGoldTint,
+                color = trophyGoldTint,
                 topLeft = Offset(rightCoach.x - baseR * 0.16f, rightCoach.y + baseR * 0.12f),
                 size = Size(baseR * 0.32f, baseR * 0.32f),
                 cornerRadius = CornerRadius(8.dp.toPx())
             )
             drawCircle(color = Color(0xFFF4A27E), radius = baseR * 0.15f, center = rightCoach)
             drawRoundRect(
-                color = StudioSurfaceSoft,
+                color = surfaceSoft,
                 topLeft = Offset(rightCoach.x - baseR * 0.24f, rightCoach.y + baseR * 0.22f),
                 size = Size(baseR * 0.34f, baseR * 0.22f),
                 cornerRadius = CornerRadius(4.dp.toPx())
@@ -379,6 +397,9 @@ fun CircularGoalArcGauge(
             animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = 0.78f)
         )
     }
+    val surfaceSoft = StudioSurfaceSoft
+    val coralHeroBright = CoralHeroBright
+    val coralHeroDark = CoralHeroDark
 
     Box(
         modifier = modifier.size(ringSize),
@@ -391,7 +412,7 @@ fun CircularGoalArcGauge(
             val topLeft = Offset(inset, inset)
 
             drawArc(
-                color = StudioSurfaceSoft,
+                color = surfaceSoft,
                 startAngle = 150f,
                 sweepAngle = 240f,
                 useCenter = false,
@@ -414,7 +435,7 @@ fun CircularGoalArcGauge(
             )
             if (animatedProgress.value > 0.005f) {
                 drawArc(
-                    brush = Brush.sweepGradient(listOf(CoralHeroBright, accentColor, CoralHeroDark)),
+                    brush = Brush.sweepGradient(listOf(coralHeroBright, accentColor, coralHeroDark)),
                     startAngle = 150f,
                     sweepAngle = 240f * animatedProgress.value,
                     useCenter = false,
@@ -456,6 +477,11 @@ fun WeeklyActivityPillChart(
 ) {
     val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     val safeValues = List(7) { idx -> dayValues.getOrElse(idx) { 0f }.coerceIn(0f, 1f) }
+    val borderSoft = StudioBorderSoft
+    val surfaceSoft = StudioSurfaceSoft
+    val pastelBlueRing = PastelBlueRing
+    val pastelCyanRing = PastelCyanRing
+    val pastelLavenderBand = PastelLavenderBand
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -475,7 +501,7 @@ fun WeeklyActivityPillChart(
                 val usableHeight = size.height - topPad - bottomPad
 
                 drawLine(
-                    color = StudioBorderSoft,
+                    color = borderSoft,
                     start = Offset(0f, size.height - bottomPad),
                     end = Offset(size.width, size.height - bottomPad),
                     strokeWidth = 1.dp.toPx()
@@ -488,7 +514,7 @@ fun WeeklyActivityPillChart(
 
                     // Subtle empty track
                     drawRoundRect(
-                        color = StudioSurfaceSoft,
+                        color = surfaceSoft,
                         topLeft = Offset(cx - barWidth / 2f, topPad),
                         size = Size(barWidth, usableHeight),
                         cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
@@ -499,21 +525,21 @@ fun WeeklyActivityPillChart(
                         val barTop = size.height - bottomPad - filledH
 
                         drawRoundRect(
-                            color = if (isPeak) PastelBlueRing else PastelCyanRing,
+                            color = if (isPeak) pastelBlueRing else pastelCyanRing,
                             topLeft = Offset(cx - barWidth / 2f, barTop),
                             size = Size(barWidth, filledH),
                             cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
                         )
                         val seg2H = filledH * 0.45f
                         drawRoundRect(
-                            color = PastelLavenderBand,
+                            color = pastelLavenderBand,
                             topLeft = Offset(cx - barWidth / 2f, size.height - bottomPad - seg2H),
                             size = Size(barWidth, seg2H),
                             cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
                         )
                         val seg3H = filledH * 0.22f
                         drawRoundRect(
-                            color = PastelBlueRing,
+                            color = pastelBlueRing,
                             topLeft = Offset(cx - barWidth / 2f, size.height - bottomPad - seg3H),
                             size = Size(barWidth, seg3H),
                             cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
@@ -539,7 +565,7 @@ fun WeeklyActivityPillChart(
                                     modifier = Modifier
                                         .wrapContentWidth(unbounded = true)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(InkPrimary)
+                                        .background(InverseSurfaceBg)
                                         .padding(horizontal = 8.dp, vertical = 3.dp)
                                 ) {
                                     Text(
@@ -547,7 +573,7 @@ fun WeeklyActivityPillChart(
                                         fontFamily = TelemetryMonoFont,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = InverseSurfaceContent,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -595,6 +621,12 @@ fun PerformanceGaugeMeter(
         )
     }
 
+    val coralBlush = CoralBlush
+    val coralHeroBright = CoralHeroBright
+    val coralHeroDark = CoralHeroDark
+    val inkPrimary = InkPrimary
+    val surfaceWhite = StudioSurfaceWhite
+
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -611,9 +643,9 @@ fun PerformanceGaugeMeter(
                 val topLeft = Offset(strokeW / 2f, strokeW / 2f + 4.dp.toPx())
                 val arcSize = Size(arcDiameter, arcDiameter)
 
-                drawArc(CoralBlush, 180f, 60f, false, topLeft, arcSize, style = Stroke(width = strokeW, cap = StrokeCap.Butt))
-                drawArc(CoralHeroBright, 240f, 60f, false, topLeft, arcSize, style = Stroke(width = strokeW, cap = StrokeCap.Butt))
-                drawArc(CoralHeroDark, 300f, 60f, false, topLeft, arcSize, style = Stroke(width = strokeW, cap = StrokeCap.Butt))
+                drawArc(coralBlush, 180f, 60f, false, topLeft, arcSize, style = Stroke(width = strokeW, cap = StrokeCap.Butt))
+                drawArc(coralHeroBright, 240f, 60f, false, topLeft, arcSize, style = Stroke(width = strokeW, cap = StrokeCap.Butt))
+                drawArc(coralHeroDark, 300f, 60f, false, topLeft, arcSize, style = Stroke(width = strokeW, cap = StrokeCap.Butt))
 
                 val angleDeg = 180.0 + (animatedVal.value * 180.0)
                 val angleRad = angleDeg * (PI / 180.0)
@@ -623,9 +655,9 @@ fun PerformanceGaugeMeter(
                     pivot.x + (needleLen * cos(angleRad)).toFloat(),
                     pivot.y + (needleLen * sin(angleRad)).toFloat()
                 )
-                drawLine(InkPrimary, pivot, tip, strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
-                drawCircle(InkPrimary, radius = 8.dp.toPx(), center = pivot)
-                drawCircle(StudioSurfaceWhite, radius = 3.dp.toPx(), center = pivot)
+                drawLine(inkPrimary, pivot, tip, strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(inkPrimary, radius = 8.dp.toPx(), center = pivot)
+                drawCircle(surfaceWhite, radius = 3.dp.toPx(), center = pivot)
             }
         }
 
@@ -682,6 +714,10 @@ fun ScoreTrendLineChart(
     }
     val maxVal = (safePoints.maxOrNull() ?: 10).coerceAtLeast(10)
 
+    val borderSoft = StudioBorderSoft
+    val coralHero = CoralHero
+    val surfaceWhite = StudioSurfaceWhite
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -694,7 +730,7 @@ fun ScoreTrendLineChart(
             val h = size.height
             val w = size.width
             listOf(0.25f, 0.55f, 0.85f).forEach { frac ->
-                drawLine(StudioBorderSoft, Offset(0f, h * frac), Offset(w, h * frac), strokeWidth = 1.dp.toPx())
+                drawLine(borderSoft, Offset(0f, h * frac), Offset(w, h * frac), strokeWidth = 1.dp.toPx())
             }
 
             val stepX = w / (safePoints.size - 1).coerceAtLeast(1)
@@ -708,10 +744,10 @@ fun ScoreTrendLineChart(
                     if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
                 }
             }
-            drawPath(path, CoralHero, style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, coralHero, style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             offsets.forEach { pt ->
-                drawCircle(StudioSurfaceWhite, radius = 5.5.dp.toPx(), center = pt)
-                drawCircle(CoralHero, radius = 3.8.dp.toPx(), center = pt)
+                drawCircle(surfaceWhite, radius = 5.5.dp.toPx(), center = pt)
+                drawCircle(coralHero, radius = 3.8.dp.toPx(), center = pt)
             }
         }
 
@@ -784,7 +820,7 @@ fun PersonalMasteryComparisonCard(
                 fontFamily = TelemetryMonoFont,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (clampedAcc >= 80) MintSuccessDark else InkPrimary
+                color = if (clampedAcc >= 80) MintText else InkPrimary
             )
             Row(
                 modifier = Modifier.weight(1f),

@@ -121,25 +121,31 @@ import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroCardBrush
 import me.mindrush.ui.theme.CoralSoftTint
 import me.mindrush.ui.theme.CoralTextDark
+import me.mindrush.ui.theme.DarkStageSurfaceBg
 import me.mindrush.ui.theme.DisplayFont
+import me.mindrush.ui.theme.GoldText
+import me.mindrush.ui.theme.HeroCardInk
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.InverseSurfaceBg
+import me.mindrush.ui.theme.InverseSurfaceContent
+import me.mindrush.ui.theme.IsDarkTheme
 import me.mindrush.ui.theme.LimeSoftPill
 import me.mindrush.ui.theme.LimeTextDark
 import me.mindrush.ui.theme.LimeVolt
 import me.mindrush.ui.theme.MemoryViolet
-import me.mindrush.ui.theme.MemoryVioletDark
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
-import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
+import me.mindrush.ui.theme.ModalScrim
 import me.mindrush.ui.theme.PastelLavenderBg
 import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.PastelLimeBg
 import me.mindrush.ui.theme.PastelPeachBg
 import me.mindrush.ui.theme.PastelPinkBg
 import me.mindrush.ui.theme.PastelSkyBg
-import me.mindrush.ui.theme.SkyPrimaryDark
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioCanvasBg
 import me.mindrush.ui.theme.StudioSurfaceSoft
@@ -148,6 +154,8 @@ import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TopHeaderWashBrush
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.TrophyGoldTint
+import me.mindrush.ui.theme.VioletText
 import me.mindrush.ui.theme.WeakestSkillBannerBrush
 import me.mindrush.ui.theme.avatarBrushForIndex
 import me.mindrush.ui.viewmodel.BattleStage
@@ -171,19 +179,27 @@ private enum class HubSubScreen {
     SETTINGS
 }
 
-private enum class ExploreFilter(
-    val label: String,
-    val pillBg: Color,
-    val pillText: Color
-) {
-    ALL("All", InkPrimary, Color.White),
-    SPEED("Speed", Color(0xFFDDF2FA), Color(0xFF145A78)),
-    JUDGMENT("Judgment", Color(0xFFFDD9CC), Color(0xFFB33819)),
-    CALCULATION("Calculation", Color(0xFFFFF0B8), Color(0xFF8A5D0A)),
-    ACCURACY("Accuracy", Color(0xFFEEF6C2), Color(0xFF3C6A0E)),
-    OBSERVATION("Observation", Color(0xFFE5DCFA), Color(0xFF5339B0)),
-    MEMORY("Memory", Color(0xFFFFD3E1), Color(0xFF932757)),
-    FAVORITES("Favorites", CoralSoftTint, CoralHero)
+private enum class ExploreFilter(val label: String) {
+    ALL("All"),
+    SPEED("Speed"),
+    JUDGMENT("Judgment"),
+    CALCULATION("Calculation"),
+    ACCURACY("Accuracy"),
+    OBSERVATION("Observation"),
+    MEMORY("Memory"),
+    FAVORITES("Favorites");
+
+    @Composable
+    fun colors(): Pair<Color, Color> = when (this) {
+        ALL -> InverseSurfaceBg to InverseSurfaceContent
+        SPEED -> PastelSkyBg to SkyText
+        JUDGMENT -> PastelPeachBg to CoralTextDark
+        CALCULATION -> PastelLemonBg to GoldText
+        ACCURACY -> PastelLimeBg to LimeTextDark
+        OBSERVATION -> PastelLavenderBg to VioletText
+        MEMORY -> PastelPinkBg to CoralTextDark
+        FAVORITES -> CoralSoftTint to CoralHero
+    }
 }
 
 private data class ExploreEntry(
@@ -216,6 +232,7 @@ fun MindRushApp(
     val musicEnabled by viewModel.musicEnabledState.collectAsStateWithLifecycle()
     val hapticsEnabled by viewModel.hapticsEnabledState.collectAsStateWithLifecycle()
     val autoSkipHowTo by viewModel.autoSkipHowToState.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeModeState.collectAsStateWithLifecycle()
     val cloudUser by viewModel.cloudUserState.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnlineState.collectAsStateWithLifecycle()
     val unlockedGameIds by viewModel.unlockedGameIdsState.collectAsStateWithLifecycle()
@@ -424,11 +441,13 @@ fun MindRushApp(
                         profile = profile,
                         cloudUser = cloudUser,
                         isOnline = isOnline,
+                        themeMode = themeMode,
                         soundEnabled = !soundMuted,
                         musicEnabled = musicEnabled,
                         hapticsEnabled = hapticsEnabled,
                         autoSkipHowTo = autoSkipHowTo,
                         onBack = { activeSubScreen = HubSubScreen.NONE },
+                        onSelectThemeMode = { viewModel.setThemeMode(it) },
                         onToggleSound = { viewModel.toggleSoundMuted() },
                         onToggleMusic = { viewModel.toggleMusicEnabled() },
                         onToggleHaptics = { viewModel.toggleHapticsEnabled() },
@@ -468,7 +487,7 @@ fun MindRushApp(
                     if (useRail) {
                         Row(modifier = Modifier.fillMaxSize()) {
                             NavigationRail(
-                                containerColor = StudioSurfaceWhite,
+                                containerColor = StudioCanvasBg,
                                 modifier = Modifier.statusBarsPadding().navigationBarsPadding()
                             ) {
                                 Spacer(modifier = Modifier.height(16.dp))
@@ -511,7 +530,7 @@ fun MindRushApp(
                         }
                     } else {
                         Scaffold(
-                            containerColor = StudioSurfaceWhite,
+                            containerColor = StudioCanvasBg,
                             bottomBar = {
                                 RedesignFloatingBottomNavBar(
                                     selectedIndex = selectedTab,
@@ -633,13 +652,13 @@ fun MindRushApp(
                 modifier = Modifier
                     .shadow(10.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50))
-                    .background(InkPrimary)
-                    .padding(horizontal = 18.dp, vertical = 10.dp)
+                    .background(InverseSurfaceBg)
+                    .padding(horizontal = 16.dp, vertical = 9.dp)
             ) {
                 Text(
                     text = statusBanner.orEmpty(),
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color.White
+                    color = InverseSurfaceContent
                 )
             }
         }
@@ -739,18 +758,18 @@ private fun RedesignFloatingBottomNavBar(
     onSelect: (Int) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         color = StudioSurfaceWhite,
-        shadowElevation = 14.dp,
+        shadowElevation = 10.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, StudioBorderSoft, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .border(1.dp, StudioBorderSoft, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -759,34 +778,41 @@ private fun RedesignFloatingBottomNavBar(
                 if (selected) {
                     Box(
                         modifier = Modifier
-                            .offset(y = (-4).dp)
-                            .size(48.dp)
-                            .shadow(
-                                elevation = 10.dp,
-                                shape = RoundedCornerShape(16.dp),
-                                ambientColor = CoralHero.copy(alpha = 0.40f),
-                                spotColor = CoralHero.copy(alpha = 0.40f)
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(CoralHero)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelect(idx) }
                             .testTag("nav_tab_${tab.name.lowercase()}"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = tab.label,
-                            tint = Color.White,
-                            modifier = Modifier.size(23.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .offset(y = (-2).dp)
+                                .size(44.dp)
+                                .shadow(
+                                    elevation = 8.dp,
+                                    shape = RoundedCornerShape(14.dp),
+                                    ambientColor = CoralHero.copy(alpha = 0.36f),
+                                    spotColor = CoralHero.copy(alpha = 0.36f)
+                                )
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(CoralHero),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = tab.label,
+                                tint = Color.White,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
                     }
                 } else {
                     Column(
                         modifier = Modifier
-                            .defaultMinSize(minWidth = 56.dp, minHeight = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .defaultMinSize(minWidth = 54.dp, minHeight = 48.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable { onSelect(idx) }
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                             .testTag("nav_tab_${tab.name.lowercase()}"),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
@@ -794,16 +820,16 @@ private fun RedesignFloatingBottomNavBar(
                         Icon(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
-                            tint = Color(0xFFA9A3BE),
-                            modifier = Modifier.size(21.dp)
+                            tint = InkMuted,
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = tab.label,
                             fontFamily = BodyFont,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF7D7796),
+                            color = InkSecondary,
                             maxLines = 1
                         )
                     }
@@ -876,20 +902,20 @@ private fun ArenaHomeTab(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
     ) {
         // Top warm butter-cream -> soft-lavender header wash
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(280.dp)
+                .height(220.dp)
                 .background(TopHeaderWashBrush)
         )
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(top = 10.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Top Bar: Compact Persisted Avatar + Name/Grade + XP Pill + Settings
             item {
@@ -902,7 +928,7 @@ private fun ArenaHomeTab(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 6.dp)
@@ -911,23 +937,23 @@ private fun ArenaHomeTab(
                                 onOpenProfileTab()
                             }
                     ) {
-                        Box(modifier = Modifier.size(44.dp)) {
+                        Box(modifier = Modifier.size(40.dp)) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(38.dp)
                                     .align(Alignment.Center)
-                                    .shadow(8.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.30f), spotColor = MemoryViolet.copy(alpha = 0.30f))
+                                    .shadow(6.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.25f), spotColor = MemoryViolet.copy(alpha = 0.25f))
                                     .clip(CircleShape)
                                     .background(avatarBrushForIndex(profile.avatarColorIndex))
-                                    .border(2.dp, StudioSurfaceWhite, CircleShape),
+                                    .border(1.5.dp, StudioCanvasBg, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                AnimalGradeCrest(grade = grade, size = 30.dp)
+                                AnimalGradeCrest(grade = grade, size = 26.dp)
                             }
                             // Network & Account Mode Status Indicator Dot
                             Box(
                                 modifier = Modifier
-                                    .size(13.dp)
+                                    .size(12.dp)
                                     .align(Alignment.BottomEnd)
                                     .clip(CircleShape)
                                     .background(
@@ -937,18 +963,18 @@ private fun ArenaHomeTab(
                                             else -> TrophyGold
                                         }
                                     )
-                                    .border(2.dp, StudioSurfaceWhite, CircleShape)
+                                    .border(1.5.dp, StudioCanvasBg, CircleShape)
                             )
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Text(
                                     text = profile.name,
                                     fontFamily = DisplayFont,
-                                    fontSize = 14.5.sp,
+                                    fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary,
                                     maxLines = 1,
@@ -960,7 +986,7 @@ private fun ArenaHomeTab(
                                     color = when {
                                         !isOnline -> CoralSoftTint
                                         cloudUser.isSignedIn -> MintSoftTint
-                                        else -> Color(0xFFFFF4D6)
+                                        else -> TrophyGoldTint
                                     }
                                 ) {
                                     Row(
@@ -973,7 +999,7 @@ private fun ArenaHomeTab(
                                                 imageVector = Icons.Filled.WifiOff,
                                                 contentDescription = "Offline",
                                                 tint = CoralTextDark,
-                                                modifier = Modifier.size(9.5.dp)
+                                                modifier = Modifier.size(9.dp)
                                             )
                                         }
                                         Text(
@@ -983,12 +1009,12 @@ private fun ArenaHomeTab(
                                                 else -> "GUEST"
                                             },
                                             fontFamily = TelemetryMonoFont,
-                                            fontSize = 8.5.sp,
+                                            fontSize = 8.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = when {
                                                 !isOnline -> CoralTextDark
-                                                cloudUser.isSignedIn -> MintSuccessDark
-                                                else -> TrophyGoldDark
+                                                cloudUser.isSignedIn -> MintText
+                                                else -> GoldText
                                             },
                                             letterSpacing = 0.4.sp
                                         )
@@ -1002,7 +1028,7 @@ private fun ArenaHomeTab(
                                     else -> "Practice Mode · ${grade.animalName}"
                                 },
                                 fontFamily = BodyFont,
-                                fontSize = 11.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = if (!isOnline) CoralTextDark else InkSecondary,
                                 maxLines = 1,
@@ -1013,13 +1039,15 @@ private fun ArenaHomeTab(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = StudioSurfaceWhite,
-                            shadowElevation = 4.dp,
+                            shadowElevation = 3.dp,
                             modifier = Modifier
+                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(50))
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     onOpenAnimalGrades()
@@ -1027,20 +1055,20 @@ private fun ArenaHomeTab(
                                 .testTag("xp_grade_pill")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.EmojiEvents,
                                     contentDescription = "Animal Grade",
                                     tint = TrophyGold,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                                 Text(
                                     text = "${profile.experience} XP",
                                     fontFamily = TelemetryMonoFont,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary
                                 )
@@ -1049,10 +1077,11 @@ private fun ArenaHomeTab(
 
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .shadow(4.dp, RoundedCornerShape(12.dp))
-                                .clip(RoundedCornerShape(12.dp))
+                                .size(36.dp)
+                                .shadow(3.dp, RoundedCornerShape(11.dp))
+                                .clip(RoundedCornerShape(11.dp))
                                 .background(StudioSurfaceWhite)
+                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(11.dp))
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     onOpenSettings()
@@ -1063,7 +1092,7 @@ private fun ArenaHomeTab(
                                 imageVector = Icons.Filled.Settings,
                                 contentDescription = "Settings",
                                 tint = InkPrimary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(17.dp)
                             )
                         }
                     }
@@ -1077,28 +1106,28 @@ private fun ArenaHomeTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            .shadow(5.dp, RoundedCornerShape(18.dp), ambientColor = TrophyGold.copy(alpha = 0.16f))
-                            .clip(RoundedCornerShape(18.dp))
+                            .shadow(4.dp, RoundedCornerShape(15.dp), ambientColor = TrophyGold.copy(alpha = 0.14f))
+                            .clip(RoundedCornerShape(15.dp))
                             .background(StudioSurfaceWhite)
-                            .border(1.2.dp, Color(0xFFF3D999), RoundedCornerShape(18.dp))
+                            .border(1.dp, TrophyGold.copy(alpha = 0.35f), RoundedCornerShape(15.dp))
                             .clickable(enabled = !cloudUser.isSyncing) {
                                 GameSoundEngine.playButtonClick()
                                 onQuickSignIn()
                             }
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .padding(horizontal = 11.dp, vertical = 9.dp)
                             .testTag("dashboard_guest_signin_strip"),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(32.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFFFF8E6))
-                                .border(1.dp, Color(0xFFF3D999), CircleShape),
+                                .background(TrophyGoldTint)
+                                .border(1.dp, TrophyGold.copy(alpha = 0.35f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            GoogleGMarkIcon(modifier = Modifier.size(17.dp))
+                            GoogleGMarkIcon(modifier = Modifier.size(16.dp))
                         }
 
                         Column(
@@ -1108,7 +1137,7 @@ private fun ArenaHomeTab(
                             Text(
                                 text = "Guest Practice Mode",
                                 fontFamily = DisplayFont,
-                                fontSize = 13.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkPrimary,
                                 maxLines = 1,
@@ -1121,7 +1150,7 @@ private fun ArenaHomeTab(
                                     "Offline · Connect to sign in & play Live 1v1"
                                 },
                                 fontFamily = BodyFont,
-                                fontSize = 11.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = InkSecondary,
                                 maxLines = 1,
@@ -1140,46 +1169,53 @@ private fun ArenaHomeTab(
                                     else -> "Sign In"
                                 },
                                 fontFamily = DisplayFont,
-                                fontSize = 11.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isOnline) Color.White else InkMuted,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
                 }
             }
 
-            // Dark #1E1B2E Animal Grade Progress Banner Card (placed right below header, above challenge card)
+            // Dark Animal Grade Progress Banner Card (placed right below header, above challenge card)
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .defaultMinSize(minHeight = 68.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(InkPrimary)
+                        .defaultMinSize(minHeight = 58.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(DarkStageSurfaceBg)
+                        .then(
+                            if (IsDarkTheme) {
+                                Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
+                            } else {
+                                Modifier
+                            }
+                        )
                         .clickable {
                             GameSoundEngine.playButtonClick()
                             onOpenAnimalGrades()
                         }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(13.dp))
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(11.dp))
                             .background(LimeVolt),
                         contentAlignment = Alignment.Center
                     ) {
-                        AnimalGradeCrest(grade = grade, size = 32.dp)
+                        AnimalGradeCrest(grade = grade, size = 28.dp)
                     }
 
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1189,7 +1225,7 @@ private fun ArenaHomeTab(
                             Text(
                                 text = "Grade ${grade.gradeIndex} · ${grade.animalName}",
                                 fontFamily = DisplayFont,
-                                fontSize = 13.5.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 maxLines = 1,
@@ -1198,7 +1234,7 @@ private fun ArenaHomeTab(
                             Text(
                                 text = if (nextGrade != null) "Next: ${nextGrade.animalName}" else "Max Grade",
                                 fontFamily = BodyFont,
-                                fontSize = 11.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = LimeVolt
                             )
@@ -1206,7 +1242,7 @@ private fun ArenaHomeTab(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
+                                .height(5.dp)
                                 .clip(RoundedCornerShape(50))
                                 .background(Color.White.copy(alpha = 0.16f))
                         ) {
@@ -1223,7 +1259,7 @@ private fun ArenaHomeTab(
                     Text(
                         text = "$gradePct%",
                         fontFamily = TelemetryMonoFont,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = LimeVolt
                     )
@@ -1239,12 +1275,12 @@ private fun ArenaHomeTab(
                         .padding(horizontal = 16.dp)
                         .wrapContentHeight()
                         .shadow(
-                            elevation = 16.dp,
-                            shape = RoundedCornerShape(26.dp),
-                            ambientColor = CoralHero.copy(alpha = 0.30f),
-                            spotColor = CoralHero.copy(alpha = 0.30f)
+                            elevation = 12.dp,
+                            shape = RoundedCornerShape(22.dp),
+                            ambientColor = CoralHero.copy(alpha = 0.28f),
+                            spotColor = CoralHero.copy(alpha = 0.28f)
                         )
-                        .clip(RoundedCornerShape(26.dp))
+                        .clip(RoundedCornerShape(22.dp))
                         .background(CoralHeroCardBrush)
                         .clickable {
                             GameSoundEngine.playButtonClick()
@@ -1252,18 +1288,18 @@ private fun ArenaHomeTab(
                                 viewModel.startBattleSession(SessionMode.QUICK_MATCH)
                             }
                         }
-                        .padding(18.dp)
+                        .padding(14.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = 32.dp, y = (-32).dp)
-                            .size(132.dp)
+                            .offset(x = 24.dp, y = (-24).dp)
+                            .size(104.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.22f))
+                            .background(Color.White.copy(alpha = 0.16f))
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1272,23 +1308,23 @@ private fun ArenaHomeTab(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .padding(end = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    .padding(end = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = Color.White.copy(alpha = 0.38f)
+                                    color = HeroCardInk.copy(alpha = 0.16f)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(6.dp)
+                                                .size(5.dp)
                                                 .clip(CircleShape)
-                                                .background(CoralTextDark)
+                                                .background(HeroCardInk)
                                         )
                                         Text(
                                             text = when {
@@ -1297,10 +1333,10 @@ private fun ArenaHomeTab(
                                                 else -> "PRACTICE · 3 ROUNDS"
                                             },
                                             fontFamily = BodyFont,
-                                            fontSize = 9.5.sp,
+                                            fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = InkPrimary,
-                                            letterSpacing = 0.5.sp
+                                            color = HeroCardInk,
+                                            letterSpacing = 0.4.sp
                                         )
                                     }
                                 }
@@ -1308,23 +1344,23 @@ private fun ArenaHomeTab(
                                 Text(
                                     text = "Quick Match",
                                     fontFamily = DisplayFont,
-                                    fontSize = 23.sp,
+                                    fontSize = 20.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = InkPrimary,
-                                    letterSpacing = (-0.4).sp
+                                    color = HeroCardInk,
+                                    letterSpacing = (-0.3).sp
                                 )
                                 Text(
                                     text = "3 diverse games · ~60s",
                                     fontFamily = BodyFont,
-                                    fontSize = 12.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF4B2118)
+                                    color = HeroCardInk.copy(alpha = 0.78f)
                                 )
                             }
 
                             CoralBrainHeroIllustration(
                                 compact = true,
-                                modifier = Modifier.size(80.dp)
+                                modifier = Modifier.size(68.dp)
                             )
                         }
 
@@ -1335,11 +1371,11 @@ private fun ArenaHomeTab(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = InkPrimary,
-                                shadowElevation = 6.dp,
+                                color = InverseSurfaceBg,
+                                shadowElevation = 4.dp,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .defaultMinSize(minHeight = 44.dp)
+                                    .defaultMinSize(minHeight = 42.dp)
                                     .clip(RoundedCornerShape(50))
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
@@ -1350,23 +1386,23 @@ private fun ArenaHomeTab(
                                     .testTag("ranked_battle_cta")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.PlayArrow,
                                         contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
+                                        tint = InverseSurfaceContent,
+                                        modifier = Modifier.size(15.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "Play Now",
                                         fontFamily = DisplayFont,
-                                        fontSize = 13.sp,
+                                        fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = InverseSurfaceContent,
                                         maxLines = 1
                                     )
                                 }
@@ -1375,10 +1411,10 @@ private fun ArenaHomeTab(
                             Surface(
                                 shape = RoundedCornerShape(50),
                                 color = StudioSurfaceWhite.copy(alpha = if (isOnline) 0.94f else 0.72f),
-                                shadowElevation = 4.dp,
+                                shadowElevation = 3.dp,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .defaultMinSize(minHeight = 44.dp)
+                                    .defaultMinSize(minHeight = 42.dp)
                                     .clip(RoundedCornerShape(50))
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
@@ -1387,7 +1423,7 @@ private fun ArenaHomeTab(
                                     .testTag("live_match_arena_cta")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
@@ -1403,13 +1439,13 @@ private fun ArenaHomeTab(
                                             isLiveReady -> CoralHero
                                             else -> InkPrimary
                                         },
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(14.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = if (!isOnline) "Live · Offline" else "Live 1v1",
                                         fontFamily = DisplayFont,
-                                        fontSize = 13.sp,
+                                        fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (!isOnline) InkSecondary else InkPrimary,
                                         maxLines = 1,
@@ -1424,39 +1460,41 @@ private fun ArenaHomeTab(
 
             // Daily Workout Card (honest local-day completion ring & +150 Bonus XP)
             item {
+                val dailyRingTrack = StudioBorderSoft
+                val dailyRingFill = CoralHero
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .defaultMinSize(minHeight = 68.dp)
-                        .shadow(6.dp, RoundedCornerShape(22.dp), ambientColor = InkPrimary.copy(alpha = 0.06f))
-                        .clip(RoundedCornerShape(22.dp))
+                        .defaultMinSize(minHeight = 58.dp)
+                        .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = InkPrimary.copy(alpha = 0.05f))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(StudioSurfaceWhite)
-                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                         .clickable {
                             GameSoundEngine.playButtonClick()
                             onRunWithPreGameAd {
                                 viewModel.startBattleSession(SessionMode.DAILY_WORKOUT)
                             }
                         }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                         .testTag("daily_seed_cta"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(38.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            val stroke = 4.5.dp.toPx()
+                            val stroke = 4.dp.toPx()
                             drawCircle(
-                                color = Color(0xFFECE8F5),
+                                color = dailyRingTrack,
                                 style = Stroke(width = stroke)
                             )
                             if (dailyDoneToday) {
                                 drawArc(
-                                    color = CoralHero,
+                                    color = dailyRingFill,
                                     startAngle = -90f,
                                     sweepAngle = 360f,
                                     useCenter = false,
@@ -1467,7 +1505,7 @@ private fun ArenaHomeTab(
                         Text(
                             text = if (dailyDoneToday) "Done" else "0/1",
                             fontFamily = TelemetryMonoFont,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (dailyDoneToday) CoralHero else InkPrimary
                         )
@@ -1477,7 +1515,7 @@ private fun ArenaHomeTab(
                         Text(
                             text = "Daily workout",
                             fontFamily = DisplayFont,
-                            fontSize = 14.5.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkPrimary
                         )
@@ -1488,7 +1526,7 @@ private fun ArenaHomeTab(
                                 "Boost ${weakestAxis.label} · +150 Bonus XP"
                             },
                             fontFamily = BodyFont,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = InkSecondary,
                             maxLines = 1,
@@ -1497,16 +1535,16 @@ private fun ArenaHomeTab(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = PastelLavenderBg
                     ) {
                         Text(
                             text = if (dailyDoneToday) "Again" else "Go",
                             fontFamily = BodyFont,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MemoryVioletDark,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                            color = VioletText,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
                 }
@@ -1535,7 +1573,7 @@ private fun ArenaHomeTab(
                         title = "Grade Exam",
                         subtitle = "G${(profile.gradeIndex + 1).coerceAtMost(24)} Test",
                         bgColor = PastelLemonBg,
-                        accentColor = TrophyGoldDark,
+                        accentColor = GoldText,
                         icon = Icons.Filled.School,
                         onClick = { onOpenBriefing(-1) },
                         modifier = Modifier
@@ -1546,7 +1584,7 @@ private fun ArenaHomeTab(
                         title = "Insights",
                         subtitle = "Weekly Goal",
                         bgColor = PastelSkyBg,
-                        accentColor = SkyPrimaryDark,
+                        accentColor = SkyText,
                         icon = Icons.Filled.BarChart,
                         onClick = onOpenInsights,
                         modifier = Modifier.weight(1f)
@@ -1559,14 +1597,14 @@ private fun ArenaHomeTab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 2.dp),
+                        .padding(horizontal = 16.dp, vertical = 1.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "Pick a game",
                         fontFamily = DisplayFont,
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
                         letterSpacing = (-0.2).sp
@@ -1574,7 +1612,7 @@ private fun ArenaHomeTab(
                     Text(
                         text = "See all",
                         fontFamily = BodyFont,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = CoralHero,
                         modifier = Modifier
@@ -1591,14 +1629,14 @@ private fun ArenaHomeTab(
             // Edge-to-edge Horizontal Carousel aligned cleanly with 16dp start/end padding
             item {
                 val cardPalettes = listOf(
-                    PastelLavenderBg to Color(0xFF3E3560),
-                    PastelPeachBg to Color(0xFF6B2D1A),
-                    PastelLemonBg to Color(0xFF664915),
-                    PastelSkyBg to Color(0xFF0F5675),
-                    PastelLimeBg to Color(0xFF3C4310)
+                    PastelLavenderBg to VioletText,
+                    PastelPeachBg to CoralTextDark,
+                    PastelLemonBg to GoldText,
+                    PastelSkyBg to SkyText,
+                    PastelLimeBg to LimeTextDark
                 )
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     items(pickAGameList.size) { index ->
@@ -1609,15 +1647,22 @@ private fun ArenaHomeTab(
 
                         Column(
                             modifier = Modifier
-                                .width(138.dp)
-                                .defaultMinSize(minHeight = 148.dp)
-                                .clip(RoundedCornerShape(22.dp))
+                                .width(124.dp)
+                                .defaultMinSize(minHeight = 128.dp)
+                                .clip(RoundedCornerShape(17.dp))
                                 .background(cardBg)
+                                .then(
+                                    if (IsDarkTheme) {
+                                        Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(17.dp))
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     onOpenBriefing(game.originalId)
                                 }
-                                .padding(12.dp),
+                                .padding(10.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
@@ -1627,9 +1672,9 @@ private fun ArenaHomeTab(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(54.dp)
-                                        .shadow(6.dp, RoundedCornerShape(16.dp))
-                                        .clip(RoundedCornerShape(16.dp))
+                                        .size(44.dp)
+                                        .shadow(4.dp, RoundedCornerShape(13.dp))
+                                        .clip(RoundedCornerShape(13.dp))
                                         .background(StudioSurfaceWhite),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1642,61 +1687,61 @@ private fun ArenaHomeTab(
                                 if (!isUnlocked) {
                                     Surface(
                                         shape = RoundedCornerShape(50),
-                                        color = Color(0xFFFFF4D6)
+                                        color = TrophyGoldTint
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(2.5.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Filled.Lock,
                                                 contentDescription = "Locked",
-                                                tint = TrophyGoldDark,
-                                                modifier = Modifier.size(10.dp)
+                                                tint = GoldText,
+                                                modifier = Modifier.size(9.dp)
                                             )
                                             Text(
                                                 text = "AD",
                                                 fontFamily = TelemetryMonoFont,
-                                                fontSize = 9.5.sp,
+                                                fontSize = 9.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = TrophyGoldDark
+                                                color = GoldText
                                             )
                                         }
                                     }
                                 } else if (best > 0) {
                                     Surface(
                                         shape = RoundedCornerShape(50),
-                                        color = StudioSurfaceWhite.copy(alpha = 0.85f)
+                                        color = StudioSurfaceWhite.copy(alpha = 0.88f)
                                     ) {
                                         Text(
                                             text = "$best",
                                             fontFamily = TelemetryMonoFont,
-                                            fontSize = 10.sp,
+                                            fontSize = 9.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = InkPrimary,
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp)
                                         )
                                     }
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = game.title,
                                     fontFamily = DisplayFont,
-                                    fontSize = 13.5.sp,
+                                    fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary,
-                                    lineHeight = 17.sp,
+                                    lineHeight = 15.5.sp,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = game.primaryAxis.label,
                                     fontFamily = BodyFont,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = skillColor,
                                     maxLines = 1,
@@ -1723,34 +1768,41 @@ private fun HomeQuickChipTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(15.dp))
             .background(bgColor)
+            .then(
+                if (IsDarkTheme) {
+                    Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(15.dp))
+                } else {
+                    Modifier
+                }
+            )
             .clickable {
                 GameSoundEngine.playButtonClick()
                 onClick()
             }
-            .padding(horizontal = 10.dp, vertical = 11.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+            .padding(horizontal = 9.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(StudioSurfaceWhite.copy(alpha = 0.88f)),
+                .size(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(StudioSurfaceWhite.copy(alpha = 0.90f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = accentColor,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(15.dp)
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = title,
                 fontFamily = DisplayFont,
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = InkPrimary,
                 maxLines = 1,
@@ -1759,7 +1811,7 @@ private fun HomeQuickChipTile(
             Text(
                 text = subtitle,
                 fontFamily = BodyFont,
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = accentColor,
                 maxLines = 1,
@@ -1857,12 +1909,12 @@ private fun ExploreAllGamesTab(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(260.dp)
+                .height(210.dp)
                 .background(TopHeaderWashBrush)
         )
 
@@ -1870,8 +1922,8 @@ private fun ExploreAllGamesTab(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             // Header Row: "Training" + Unlocked count pill
             item {
@@ -1883,23 +1935,24 @@ private fun ExploreAllGamesTab(
                     Text(
                         text = "Training",
                         fontFamily = DisplayFont,
-                        fontSize = 23.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
-                        letterSpacing = (-0.4).sp
+                        letterSpacing = (-0.3).sp
                     )
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = StudioSurfaceWhite,
-                        shadowElevation = 3.dp
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
                     ) {
                         Text(
                             text = "${unlockedGameIds.size} / ${MiniGameType.entries.size} Unlocked",
                             fontFamily = BodyFont,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = CoralHero,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -1911,21 +1964,28 @@ private fun ExploreAllGamesTab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 76.dp)
-                        .clip(RoundedCornerShape(22.dp))
+                        .defaultMinSize(minHeight = 64.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(WeakestSkillBannerBrush)
+                        .then(
+                            if (IsDarkTheme) {
+                                Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
+                            } else {
+                                Modifier
+                            }
+                        )
                         .clickable {
                             GameSoundEngine.playButtonClick()
                             onOpenBriefing(suggestedGame.originalId)
                         }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .shadow(6.dp, CircleShape)
+                            .size(38.dp)
+                            .shadow(4.dp, CircleShape)
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite),
                         contentAlignment = Alignment.Center
@@ -1934,7 +1994,7 @@ private fun ExploreAllGamesTab(
                             imageVector = Icons.Filled.Psychology,
                             contentDescription = null,
                             tint = CoralHero,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
 
@@ -1945,15 +2005,15 @@ private fun ExploreAllGamesTab(
                         Text(
                             text = "FOCUS AREA",
                             fontFamily = BodyFont,
-                            fontSize = 9.5.sp,
+                            fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFB33E6A),
-                            letterSpacing = 0.8.sp
+                            color = CoralTextDark,
+                            letterSpacing = 0.7.sp
                         )
                         Text(
                             text = "${weakAxis.label} focus",
                             fontFamily = DisplayFont,
-                            fontSize = 15.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkPrimary,
                             maxLines = 1,
@@ -1962,7 +2022,7 @@ private fun ExploreAllGamesTab(
                         Text(
                             text = "Score $weakScore100 · Try ${suggestedGame.title}",
                             fontFamily = BodyFont,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = InkSecondary,
                             maxLines = 1,
@@ -1972,15 +2032,15 @@ private fun ExploreAllGamesTab(
 
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = InkPrimary
+                        color = InverseSurfaceBg
                     ) {
                         Text(
                             text = "Train",
                             fontFamily = BodyFont,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+                            color = InverseSurfaceContent,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
                 }
@@ -1988,7 +2048,7 @@ private fun ExploreAllGamesTab(
 
             // Search Bar + Colored Category Filter Pills
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
@@ -1996,7 +2056,7 @@ private fun ExploreAllGamesTab(
                             Text(
                                 text = "Search games by name or skill...",
                                 fontFamily = BodyFont,
-                                fontSize = 13.sp,
+                                fontSize = 12.5.sp,
                                 color = InkMuted
                             )
                         },
@@ -2008,13 +2068,13 @@ private fun ExploreAllGamesTab(
                                 focusManager.clearFocus()
                             }
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         trailingIcon = {
                             Box(
                                 modifier = Modifier
                                     .padding(end = 6.dp)
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(11.dp))
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(CoralHero)
                                     .clickable {
                                         keyboardController?.hide()
@@ -2026,13 +2086,16 @@ private fun ExploreAllGamesTab(
                                     imageVector = Icons.Filled.Search,
                                     contentDescription = "Search",
                                     tint = Color.White,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = StudioSurfaceWhite,
                             unfocusedContainerColor = StudioSurfaceWhite,
+                            focusedTextColor = InkPrimary,
+                            unfocusedTextColor = InkPrimary,
+                            cursorColor = CoralHero,
                             focusedBorderColor = CoralHero,
                             unfocusedBorderColor = StudioBorderSoft
                         ),
@@ -2049,9 +2112,10 @@ private fun ExploreAllGamesTab(
                     ) {
                         ExploreFilter.entries.forEach { filter ->
                             val active = filter == activeFilter
+                            val (pillBg, pillText) = filter.colors()
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (active) InkPrimary else filter.pillBg,
+                                color = if (active) InverseSurfaceBg else pillBg,
                                 modifier = Modifier.clickable {
                                     GameSoundEngine.playButtonClick()
                                     activeFilter = filter
@@ -2060,10 +2124,10 @@ private fun ExploreAllGamesTab(
                                 Text(
                                     text = filter.label,
                                     fontFamily = BodyFont,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (active) Color.White else filter.pillText,
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
+                                    color = if (active) InverseSurfaceContent else pillText,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                                 )
                             }
                         }
@@ -2166,28 +2230,28 @@ private fun TrainingLibraryGameRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 68.dp)
-            .shadow(4.dp, RoundedCornerShape(20.dp), ambientColor = InkPrimary.copy(alpha = 0.04f))
-            .clip(RoundedCornerShape(20.dp))
+            .defaultMinSize(minHeight = 60.dp)
+            .shadow(3.dp, RoundedCornerShape(16.dp), ambientColor = InkPrimary.copy(alpha = 0.04f))
+            .clip(RoundedCornerShape(16.dp))
             .background(StudioSurfaceWhite)
             .border(
                 width = 1.dp,
-                color = if (isUnlocked) StudioBorderSoft else Color(0xFFF3D999),
-                shape = RoundedCornerShape(20.dp)
+                color = if (isUnlocked) StudioBorderSoft else TrophyGold.copy(alpha = 0.42f),
+                shape = RoundedCornerShape(16.dp)
             )
             .clickable {
                 GameSoundEngine.playButtonClick()
                 onOpenDetail()
             }
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 11.dp, vertical = 8.dp)
             .testTag("explore_card_${entry.gameType?.originalId ?: "exam"}"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(thumbBg),
             contentAlignment = Alignment.Center
         ) {
@@ -2199,14 +2263,14 @@ private fun TrainingLibraryGameRow(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(InkPrimary.copy(alpha = 0.34f)),
+                        .background(ModalScrim.copy(alpha = 0.38f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Lock,
                         contentDescription = "Locked",
                         tint = Color.White,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -2218,12 +2282,12 @@ private fun TrainingLibraryGameRow(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Text(
                     text = entry.title,
                     fontFamily = DisplayFont,
-                    fontSize = 14.5.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = InkPrimary,
                     maxLines = 1,
@@ -2233,14 +2297,14 @@ private fun TrainingLibraryGameRow(
                 if (!isUnlocked) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFFFFF4D6)
+                        color = TrophyGoldTint
                     ) {
                         Text(
                             text = "WATCH AD",
                             fontFamily = TelemetryMonoFont,
-                            fontSize = 9.sp,
+                            fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TrophyGoldDark,
+                            color = GoldText,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -2252,9 +2316,9 @@ private fun TrainingLibraryGameRow(
                         Text(
                             text = "UNLOCKED",
                             fontFamily = TelemetryMonoFont,
-                            fontSize = 9.sp,
+                            fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MintSuccessDark,
+                            color = MintText,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -2273,9 +2337,9 @@ private fun TrainingLibraryGameRow(
                     entry.subtitle
                 },
                 fontFamily = BodyFont,
-                fontSize = 11.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
-                color = if (!isUnlocked) TrophyGoldDark else InkMuted,
+                color = if (!isUnlocked) GoldText else InkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -2284,7 +2348,7 @@ private fun TrainingLibraryGameRow(
         if (entry.gameType != null) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
                     .clickable {
                         GameSoundEngine.playButtonClick()
@@ -2296,19 +2360,19 @@ private fun TrainingLibraryGameRow(
                     imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = "Favorite",
                     tint = if (isFavorite) CoralHero else InkMuted,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }
 
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(38.dp)
                 .shadow(
-                    elevation = 6.dp,
+                    elevation = 4.dp,
                     shape = CircleShape,
-                    ambientColor = (if (isUnlocked) CoralHero else TrophyGoldDark).copy(alpha = 0.30f),
-                    spotColor = (if (isUnlocked) CoralHero else TrophyGoldDark).copy(alpha = 0.30f)
+                    ambientColor = (if (isUnlocked) CoralHero else TrophyGoldDark).copy(alpha = 0.28f),
+                    spotColor = (if (isUnlocked) CoralHero else TrophyGoldDark).copy(alpha = 0.28f)
                 )
                 .clip(CircleShape)
                 .background(if (isUnlocked) CoralHero else TrophyGoldDark)
@@ -2322,7 +2386,7 @@ private fun TrainingLibraryGameRow(
                 imageVector = if (isUnlocked) Icons.Filled.PlayArrow else Icons.Filled.Lock,
                 contentDescription = if (isUnlocked) "Play ${entry.title}" else "Unlock ${entry.title}",
                 tint = Color.White,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -2335,33 +2399,35 @@ private fun TrainingLibraryGameRow(
 private fun RewardedAdLoadingDialog() {
     Dialog(onDismissRequest = {}) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(20.dp),
             color = StudioSurfaceWhite,
-            shadowElevation = 18.dp,
-            modifier = Modifier.fillMaxWidth(0.86f)
+            shadowElevation = 16.dp,
+            modifier = Modifier
+                .fillMaxWidth(0.86f)
+                .border(1.dp, StudioBorderSoft, RoundedCornerShape(20.dp))
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(28.dp),
-                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.8.dp,
                     color = CoralHero
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "Loading Ad...",
                         fontFamily = DisplayFont,
-                        fontSize = 15.5.sp,
+                        fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkPrimary
                     )
                     Text(
                         text = "Preparing rewarded video",
                         fontFamily = BodyFont,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = InkSecondary
                     )
@@ -2383,56 +2449,58 @@ private fun LiveMatchSignInRequiredDialog(
 ) {
     Dialog(onDismissRequest = { if (!isSigningIn) onDismiss() }) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(22.dp),
             color = StudioSurfaceWhite,
-            shadowElevation = 22.dp,
-            modifier = Modifier.fillMaxWidth()
+            shadowElevation = 20.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 24.dp),
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(InkPrimary),
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(DarkStageSurfaceBg),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Public,
                         contentDescription = null,
                         tint = LimeVolt,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFFFFF4D6)
+                        color = TrophyGoldTint
                     ) {
                         Text(
                             text = "GUEST PRACTICE MODE",
                             fontFamily = TelemetryMonoFont,
-                            fontSize = 9.5.sp,
+                            fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TrophyGoldDark,
-                            letterSpacing = 0.6.sp,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            color = GoldText,
+                            letterSpacing = 0.5.sp,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                         )
                     }
 
                     Text(
                         text = "Sign in for Live Matches",
                         fontFamily = DisplayFont,
-                        fontSize = 20.sp,
+                        fontSize = 18.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
                         textAlign = TextAlign.Center
@@ -2441,23 +2509,23 @@ private fun LiveMatchSignInRequiredDialog(
                     Text(
                         text = "Live 1v1 Matches require a Google account. Sign in now to challenge real opponents and save your match history.",
                         fontFamily = BodyFont,
-                        fontSize = 13.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = InkSecondary,
                         textAlign = TextAlign.Center,
-                        lineHeight = 19.sp
+                        lineHeight = 18.sp
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = StudioSurfaceWhite,
-                    shadowElevation = 5.dp,
+                    shadowElevation = 4.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
-                        .border(1.5.dp, Color(0xFFE2DCEB), RoundedCornerShape(28.dp))
-                        .clip(RoundedCornerShape(28.dp))
+                        .height(48.dp)
+                        .border(1.2.dp, StudioBorderSoft, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
                         .clickable(enabled = !isSigningIn) {
                             GameSoundEngine.playButtonClick()
                             onSignInWithGoogle()
@@ -2467,31 +2535,31 @@ private fun LiveMatchSignInRequiredDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 18.dp),
+                            .padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (isSigningIn) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.4.dp,
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.2.dp,
                                 color = CoralHero
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Signing in...",
                                 fontFamily = DisplayFont,
-                                fontSize = 15.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkPrimary
                             )
                         } else {
-                            GoogleGMarkIcon(modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(10.dp))
+                            GoogleGMarkIcon(modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Continue with Google",
                                 fontFamily = DisplayFont,
-                                fontSize = 15.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkPrimary
                             )
@@ -2510,7 +2578,7 @@ private fun LiveMatchSignInRequiredDialog(
                     Text(
                         text = "Keep Practicing",
                         fontFamily = BodyFont,
-                        fontSize = 13.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkSecondary
                     )

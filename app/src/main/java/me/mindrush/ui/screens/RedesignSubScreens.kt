@@ -92,31 +92,42 @@ import me.mindrush.ui.theme.CoralHeroCardBrush
 import me.mindrush.ui.theme.CoralHeroDark
 import me.mindrush.ui.theme.CoralSoftTint
 import me.mindrush.ui.theme.CoralTextDark
+import me.mindrush.ui.theme.DarkStageSurfaceBg
 import me.mindrush.ui.theme.DisplayFont
+import me.mindrush.ui.theme.GoldText
+import me.mindrush.ui.theme.HeroCardInk
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.InverseSurfaceBg
+import me.mindrush.ui.theme.InverseSurfaceContent
+import me.mindrush.ui.theme.IsDarkTheme
 import me.mindrush.ui.theme.LimeSoftPill
 import me.mindrush.ui.theme.LimeTextDark
 import me.mindrush.ui.theme.LimeVolt
 import me.mindrush.ui.theme.MemoryViolet
-import me.mindrush.ui.theme.MemoryVioletDark
 import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSoftTint
-import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintSuccess
+import me.mindrush.ui.theme.MintText
 import me.mindrush.ui.theme.PastelLavenderBg
 import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.PastelLimeBg
 import me.mindrush.ui.theme.PastelPeachBg
+import me.mindrush.ui.theme.PastelPinkBg
 import me.mindrush.ui.theme.PastelSkyBg
 import me.mindrush.ui.theme.SkyPrimary
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
+import me.mindrush.ui.theme.StudioCanvasBg
 import me.mindrush.ui.theme.StudioSurfaceSoft
 import me.mindrush.ui.theme.StudioSurfaceWhite
 import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TopHeaderWashBrush
 import me.mindrush.ui.theme.TrophyGold
-import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.TrophyGoldTint
+import me.mindrush.ui.theme.VioletText
+import me.mindrush.ui.viewmodel.AppThemeMode
 import kotlin.math.roundToInt
 
 // Fake online Leagues & Ranks screen intentionally removed for honest offline v1.0 release.
@@ -161,24 +172,24 @@ fun BrainRadarDetailScreen(
     }
 
     val axesData = listOf(
-        Triple(CognitiveAxis.SPEED, toDisplay100(radar.speed), Triple(Color(0xFF2FA8D8), Color(0xFFDDF2FA), Color(0xFF145A78))),
-        Triple(CognitiveAxis.JUDGMENT, toDisplay100(radar.judgment), Triple(Color(0xFFE8532F), Color(0xFFFDD9CC), Color(0xFFB33819))),
-        Triple(CognitiveAxis.CALCULATION, toDisplay100(radar.calculation), Triple(Color(0xFFD99416), Color(0xFFFFF0B8), Color(0xFF8A5D0A))),
-        Triple(CognitiveAxis.ACCURACY, toDisplay100(radar.accuracy), Triple(Color(0xFF7CB82F), Color(0xFFEEF6C2), Color(0xFF3C6A0E))),
-        Triple(CognitiveAxis.OBSERVATION, toDisplay100(radar.observation), Triple(Color(0xFF8E73E8), Color(0xFFE5DCFA), Color(0xFF5339B0))),
-        Triple(CognitiveAxis.MEMORY, toDisplay100(radar.memory), Triple(Color(0xFFD84E8A), Color(0xFFFFD3E1), Color(0xFF932757)))
+        Triple(CognitiveAxis.SPEED, toDisplay100(radar.speed), Triple(SkyPrimary, PastelSkyBg, SkyText)),
+        Triple(CognitiveAxis.JUDGMENT, toDisplay100(radar.judgment), Triple(CoralHero, PastelPeachBg, CoralTextDark)),
+        Triple(CognitiveAxis.CALCULATION, toDisplay100(radar.calculation), Triple(TrophyGold, PastelLemonBg, GoldText)),
+        Triple(CognitiveAxis.ACCURACY, toDisplay100(radar.accuracy), Triple(MintSuccess, LimeSoftPill, LimeTextDark)),
+        Triple(CognitiveAxis.OBSERVATION, toDisplay100(radar.observation), Triple(MemoryViolet, PastelLavenderBg, VioletText)),
+        Triple(CognitiveAxis.MEMORY, toDisplay100(radar.memory), Triple(CoralHero, PastelPinkBg, CoralTextDark))
     )
     val weakestAxis = axesData.minByOrNull { it.second }?.first ?: CognitiveAxis.OBSERVATION
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(310.dp)
+                .height(250.dp)
                 .background(TopHeaderWashBrush)
         )
 
@@ -189,8 +200,8 @@ fun BrainRadarDetailScreen(
                 .navigationBarsPadding()
                 .widthIn(max = 600.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Top bar matching HTML #10
             item {
@@ -202,7 +213,7 @@ fun BrainRadarDetailScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .shadow(6.dp, CircleShape)
+                            .shadow(5.dp, CircleShape)
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite)
                             .clickable {
@@ -222,7 +233,7 @@ fun BrainRadarDetailScreen(
                     Text(
                         text = "Brain radar",
                         fontFamily = DisplayFont,
-                        fontSize = 19.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary
                     )
@@ -234,10 +245,10 @@ fun BrainRadarDetailScreen(
                         Text(
                             text = "Avg $avgScore100",
                             fontFamily = TelemetryMonoFont,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = LimeTextDark,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -248,9 +259,10 @@ fun BrainRadarDetailScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(StudioSurfaceWhite.copy(alpha = 0.72f))
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(StudioSurfaceSoft)
+                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(12.dp))
                         .padding(3.dp)
                 ) {
                     val modes = listOf("Baseline", "Current", "Next Target")
@@ -260,8 +272,8 @@ fun BrainRadarDetailScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(if (active) InkPrimary else Color.Transparent)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (active) InverseSurfaceBg else Color.Transparent)
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     selectedCompareMode = idx
@@ -271,9 +283,9 @@ fun BrainRadarDetailScreen(
                             Text(
                                 text = title,
                                 fontFamily = BodyFont,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (active) Color.White else InkSecondary,
+                                color = if (active) InverseSurfaceContent else InkSecondary,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -293,7 +305,7 @@ fun BrainRadarDetailScreen(
                     HexRadarChart(
                         playerScores = radar,
                         rivalScores = comparisonScores,
-                        chartSize = 232.dp,
+                        chartSize = 216.dp,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -306,41 +318,41 @@ fun BrainRadarDetailScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp)
+                        .defaultMinSize(minHeight = 46.dp)
                         .wrapContentHeight()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(StudioSurfaceWhite)
                         .border(
-                            if (isLowest) 2.dp else 1.5.dp,
+                            if (isLowest) 1.5.dp else 1.dp,
                             if (isLowest) CoralHero else StudioBorderSoft,
-                            RoundedCornerShape(16.dp)
+                            RoundedCornerShape(14.dp)
                         )
                         .clickable {
                             GameSoundEngine.playButtonClick()
                             onTrainAxis(axis)
                         }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(9.dp)
                             .clip(CircleShape)
                             .background(barColor)
                     )
                     Text(
                         text = axis.label,
                         fontFamily = DisplayFont,
-                        fontSize = 13.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkPrimary,
-                        modifier = Modifier.width(86.dp)
+                        modifier = Modifier.width(82.dp)
                     )
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(8.dp)
+                            .height(7.dp)
                             .clip(RoundedCornerShape(50))
                             .background(StudioSurfaceSoft)
                     ) {
@@ -359,19 +371,19 @@ fun BrainRadarDetailScreen(
                         Text(
                             text = if (isLowest) "Focus" else "Lv.${(score100 / 10).coerceAtLeast(1)}",
                             fontFamily = BodyFont,
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = pillText,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
                     Text(
                         text = "$score100",
                         fontFamily = TelemetryMonoFont,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkPrimary,
-                        modifier = Modifier.width(28.dp)
+                        modifier = Modifier.width(26.dp)
                     )
                 }
             }
@@ -382,15 +394,15 @@ fun BrainRadarDetailScreen(
                     onClick = { onTrainAxis(weakestAxis) },
                     faceColor = CoralHero,
                     lipColor = CoralHeroDark,
-                    cornerRadius = 26.dp,
+                    cornerRadius = 22.dp,
                     depth = 4.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .height(50.dp)
                 ) {
                     Text(
                         text = "Next Focus: ${weakestAxis.label}",
-                        fontSize = 15.sp,
+                        fontSize = 14.5.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White
                     )
@@ -422,12 +434,12 @@ fun AnimalGradesDetailScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(300.dp)
+                .height(250.dp)
                 .background(TopHeaderWashBrush)
         )
 
@@ -438,8 +450,8 @@ fun AnimalGradesDetailScreen(
                 .navigationBarsPadding()
                 .widthIn(max = 600.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Top bar matching HTML #11
             item {
@@ -451,7 +463,7 @@ fun AnimalGradesDetailScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .shadow(6.dp, CircleShape)
+                            .shadow(5.dp, CircleShape)
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite)
                             .clickable {
@@ -471,7 +483,7 @@ fun AnimalGradesDetailScreen(
                     Text(
                         text = "Animal grades",
                         fontFamily = DisplayFont,
-                        fontSize = 19.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary
                     )
@@ -485,21 +497,21 @@ fun AnimalGradesDetailScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(14.dp, RoundedCornerShape(26.dp), ambientColor = CoralHero.copy(alpha = 0.30f), spotColor = CoralHero.copy(alpha = 0.30f))
-                        .clip(RoundedCornerShape(26.dp))
+                        .shadow(12.dp, RoundedCornerShape(22.dp), ambientColor = CoralHero.copy(alpha = 0.25f), spotColor = CoralHero.copy(alpha = 0.25f))
+                        .clip(RoundedCornerShape(22.dp))
                         .background(CoralHeroCardBrush)
-                        .padding(16.dp)
+                        .padding(14.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // 70dp white circular grade badge
+                        // Compact circular grade badge
                         Surface(
                             shape = CircleShape,
                             color = StudioSurfaceWhite,
-                            shadowElevation = 8.dp,
-                            modifier = Modifier.size(70.dp)
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.size(62.dp)
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -508,7 +520,7 @@ fun AnimalGradesDetailScreen(
                                 Text(
                                     text = "GRADE",
                                     fontFamily = BodyFont,
-                                    fontSize = 9.5.sp,
+                                    fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = CoralTextDark,
                                     letterSpacing = 0.8.sp
@@ -516,7 +528,7 @@ fun AnimalGradesDetailScreen(
                                 Text(
                                     text = "${currentGrade.gradeIndex}",
                                     fontFamily = TelemetryMonoFont,
-                                    fontSize = 26.sp,
+                                    fontSize = 23.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary
                                 )
@@ -530,41 +542,41 @@ fun AnimalGradesDetailScreen(
                             Text(
                                 text = "CURRENT GRADE",
                                 fontFamily = BodyFont,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF7A2410),
+                                color = HeroCardInk.copy(alpha = 0.78f),
                                 letterSpacing = 0.8.sp
                             )
                             Text(
                                 text = currentGrade.animalName,
                                 fontFamily = DisplayFont,
-                                fontSize = 21.sp,
+                                fontSize = 19.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = InkPrimary,
+                                color = HeroCardInk,
                                 letterSpacing = (-0.4).sp
                             )
                             Text(
                                 text = currentGrade.tierTitle,
                                 fontFamily = BodyFont,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = Color(0xFF5A1F10)
+                                color = HeroCardInk.copy(alpha = 0.82f)
                             )
 
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(3.dp))
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(7.dp)
+                                    .height(6.dp)
                                     .clip(RoundedCornerShape(50))
-                                    .background(StudioSurfaceWhite.copy(alpha = 0.45f))
+                                    .background(HeroCardInk.copy(alpha = 0.22f))
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxHeight()
                                         .fillMaxWidth(xpProgressFraction)
                                         .clip(RoundedCornerShape(50))
-                                        .background(InkPrimary)
+                                        .background(HeroCardInk)
                                 )
                             }
                             Text(
@@ -574,9 +586,9 @@ fun AnimalGradesDetailScreen(
                                     "${profile.experience} XP · Max Grade Reached"
                                 },
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = Color(0xFF5A1F10)
+                                color = HeroCardInk.copy(alpha = 0.84f)
                             )
                         }
                     }
@@ -588,28 +600,31 @@ fun AnimalGradesDetailScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(InkPrimary)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(DarkStageSurfaceBg)
+                        .then(
+                            if (IsDarkTheme) Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp)) else Modifier
+                        )
                         .clickable {
                             GameSoundEngine.playButtonClick()
                             onStartRankUpExam()
                         }
-                        .padding(14.dp),
+                        .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(13.dp))
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(11.dp))
                             .background(LimeVolt),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.EmojiEvents,
                             contentDescription = null,
-                            tint = InkPrimary,
-                            modifier = Modifier.size(22.dp)
+                            tint = Color(0xFF1E1B2E),
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Column(
@@ -619,7 +634,7 @@ fun AnimalGradesDetailScreen(
                         Text(
                             text = "Grade Promotion Exam",
                             fontFamily = DisplayFont,
-                            fontSize = 14.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             maxLines = 1,
@@ -632,8 +647,8 @@ fun AnimalGradesDetailScreen(
                                 "Apex Grade 24 Phoenix Mastered"
                             },
                             fontFamily = BodyFont,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color.White.copy(alpha = 0.78f),
                             maxLines = 2
@@ -646,12 +661,12 @@ fun AnimalGradesDetailScreen(
                         Text(
                             text = "Challenge",
                             fontFamily = DisplayFont,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                         )
                     }
                 }
@@ -671,13 +686,13 @@ fun AnimalGradesDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     tierLabels.forEach { (tierIdx, label) ->
                         val active = selectedTierFilter == tierIdx
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = if (active) InkPrimary else StudioSurfaceSoft,
+                            color = if (active) InverseSurfaceBg else StudioSurfaceSoft,
                             modifier = Modifier.clickable {
                                 GameSoundEngine.playButtonClick()
                                 selectedTierFilter = tierIdx
@@ -685,10 +700,10 @@ fun AnimalGradesDetailScreen(
                         ) {
                             Text(
                                 text = label,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (active) Color.White else InkSecondary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (active) InverseSurfaceContent else InkSecondary,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                             )
                         }
                     }
@@ -708,12 +723,12 @@ fun AnimalGradesDetailScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     // Left milestone circle badge
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(36.dp)
                             .clip(CircleShape)
                             .background(
                                 when {
@@ -723,8 +738,8 @@ fun AnimalGradesDetailScreen(
                                 }
                             )
                             .border(
-                                width = if (isCurrent) 0.dp else 1.5.dp,
-                                color = if (isUnlocked) Color(0xFFC5DC78) else StudioBorderSoft,
+                                width = if (isCurrent) 0.dp else 1.dp,
+                                color = if (isUnlocked) LimeVolt.copy(alpha = 0.55f) else StudioBorderSoft,
                                 shape = CircleShape
                             ),
                         contentAlignment = Alignment.Center
@@ -734,19 +749,19 @@ fun AnimalGradesDetailScreen(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             isUnlocked -> Icon(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
                                 tint = LimeTextDark,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             else -> Icon(
                                 imageVector = Icons.Filled.Lock,
                                 contentDescription = null,
                                 tint = InkMuted,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }
@@ -755,26 +770,26 @@ fun AnimalGradesDetailScreen(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .defaultMinSize(minHeight = 58.dp)
+                            .defaultMinSize(minHeight = 54.dp)
                             .wrapContentHeight()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(if (isCurrent) CoralSoftTint else StudioSurfaceWhite)
                             .border(
-                                width = if (isCurrent) 2.dp else 1.5.dp,
+                                width = if (isCurrent) 1.5.dp else 1.dp,
                                 color = if (isCurrent) CoralHero else StudioBorderSoft,
-                                shape = RoundedCornerShape(18.dp)
+                                shape = RoundedCornerShape(16.dp)
                             )
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 11.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        AnimalGradeCrest(grade = grade, size = 38.dp)
+                        AnimalGradeCrest(grade = grade, size = 34.dp)
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Grade ${grade.gradeIndex} · ${grade.animalName}",
                                 fontFamily = DisplayFont,
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isUnlocked || isNext) InkPrimary else InkMuted,
                                 maxLines = 1,
@@ -783,7 +798,7 @@ fun AnimalGradesDetailScreen(
                             Text(
                                 text = "${grade.tierTitle} · ${grade.requiredExp} XP",
                                 fontFamily = BodyFont,
-                                fontSize = 11.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = if (isCurrent) CoralTextDark else InkMuted,
                                 maxLines = 1,
@@ -799,10 +814,10 @@ fun AnimalGradesDetailScreen(
                                 Text(
                                     text = "CURRENT",
                                     fontFamily = BodyFont,
-                                    fontSize = 10.sp,
+                                    fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
                             isNext -> Surface(
@@ -812,16 +827,16 @@ fun AnimalGradesDetailScreen(
                                 Text(
                                     text = "NEXT",
                                     fontFamily = BodyFont,
-                                    fontSize = 10.sp,
+                                    fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MemoryVioletDark,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                    color = VioletText,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
                             isUnlocked -> Text(
                                 text = "Cleared",
                                 fontFamily = BodyFont,
-                                fontSize = 11.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = LimeTextDark
                             )
@@ -867,12 +882,12 @@ fun InsightsDetailScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(320.dp)
+                .height(260.dp)
                 .background(TopHeaderWashBrush)
         )
 
@@ -883,8 +898,8 @@ fun InsightsDetailScreen(
                 .navigationBarsPadding()
                 .widthIn(max = 600.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Top bar matching HTML #6
             item {
@@ -896,7 +911,7 @@ fun InsightsDetailScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .shadow(6.dp, CircleShape)
+                            .shadow(5.dp, CircleShape)
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite)
                             .clickable {
@@ -924,14 +939,14 @@ fun InsightsDetailScreen(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkPrimary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                         )
                     }
 
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .shadow(6.dp, CircleShape)
+                            .shadow(5.dp, CircleShape)
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite)
                             .clickable {
@@ -952,22 +967,22 @@ fun InsightsDetailScreen(
 
             // Headline ("BRAIN POWER" / "You reached X% of your weekly goal")
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = "WEEKLY RHYTHM",
                         fontFamily = BodyFont,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkSecondary,
-                        letterSpacing = 1.2.sp
+                        letterSpacing = 1.1.sp
                     )
                     Text(
                         text = "You reached $goalPct% of your weekly goal",
                         fontFamily = DisplayFont,
-                        fontSize = 22.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
-                        lineHeight = 27.sp,
+                        lineHeight = 25.sp,
                         letterSpacing = (-0.4).sp
                     )
                 }
@@ -975,32 +990,34 @@ fun InsightsDetailScreen(
 
             // Semi-circular Gauge + 3 Top Skill Progress Rings (matches HTML #6)
             item {
+                val trackColor = StudioBorderSoft
+                val violetColor = MemoryViolet
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = StudioSurfaceWhite,
-                    shadowElevation = 10.dp,
+                    shadowElevation = 8.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(26.dp))
+                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
+                        modifier = Modifier.padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         // Semi-circular Arc Gauge
                         Box(
                             modifier = Modifier
-                                .width(210.dp)
-                                .height(118.dp),
+                                .width(190.dp)
+                                .height(106.dp),
                             contentAlignment = Alignment.BottomCenter
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val strokePx = 15.dp.toPx()
+                                val strokePx = 13.dp.toPx()
                                 val arcSize = Size(size.width - strokePx, (size.height - strokePx / 2f) * 1.85f)
                                 val topLeft = Offset(strokePx / 2f, strokePx / 2f)
                                 drawArc(
-                                    color = Color(0xFFECE8F5),
+                                    color = trackColor,
                                     startAngle = 180f,
                                     sweepAngle = 180f,
                                     useCenter = false,
@@ -1009,7 +1026,7 @@ fun InsightsDetailScreen(
                                     style = Stroke(width = strokePx, cap = StrokeCap.Round)
                                 )
                                 drawArc(
-                                    color = MemoryViolet,
+                                    color = violetColor,
                                     startAngle = 180f,
                                     sweepAngle = 180f * (goalPct / 100f),
                                     useCenter = false,
@@ -1024,14 +1041,14 @@ fun InsightsDetailScreen(
                                 Text(
                                     text = "$goalPct%",
                                     fontFamily = TelemetryMonoFont,
-                                    fontSize = 32.sp,
+                                    fontSize = 28.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary
                                 )
                                 Text(
                                     text = "$weeklySessionsPlayed / $weeklyTargetSessions sessions",
                                     fontFamily = BodyFont,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = InkMuted
                                 )
@@ -1053,7 +1070,7 @@ fun InsightsDetailScreen(
 
             // "This week" Vertical Pill Bar Chart (matches HTML #6)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1061,7 +1078,7 @@ fun InsightsDetailScreen(
                     ) {
                         Text(
                             text = "This week",
-                            fontSize = 18.sp,
+                            fontSize = 16.5.sp,
                             fontWeight = FontWeight.Black,
                             color = InkPrimary
                         )
@@ -1071,7 +1088,7 @@ fun InsightsDetailScreen(
                         ) {
                             Text(
                                 text = "+${expByDay.sum()} XP This Week",
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Black,
                                 color = LimeTextDark,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1080,15 +1097,17 @@ fun InsightsDetailScreen(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(22.dp),
                         color = StudioSurfaceSoft,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
                     ) {
                         val maxExp = (expByDay.maxOrNull() ?: 1).coerceAtLeast(100)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 20.dp),
+                                .padding(horizontal = 14.dp, vertical = 16.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.Bottom
                         ) {
@@ -1098,31 +1117,31 @@ fun InsightsDetailScreen(
                                 val frac = (dayExp.toFloat() / maxExp).coerceIn(0.16f, 1f)
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     if (isToday) {
                                         Surface(
                                             shape = RoundedCornerShape(50),
-                                            color = InkPrimary
+                                            color = InverseSurfaceBg
                                         ) {
                                             Text(
                                                 text = "+$dayExp",
-                                                fontSize = 10.sp,
+                                                fontSize = 9.5.sp,
                                                 fontWeight = FontWeight.Black,
-                                                color = Color.White,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                color = InverseSurfaceContent,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                             )
                                         }
                                     } else {
-                                        Spacer(modifier = Modifier.height(18.dp))
+                                        Spacer(modifier = Modifier.height(16.dp))
                                     }
 
                                     Box(
                                         modifier = Modifier
-                                            .width(24.dp)
-                                            .height(110.dp)
+                                            .width(22.dp)
+                                            .height(96.dp)
                                             .clip(RoundedCornerShape(50))
-                                            .background(Color(0xFFE7E2F3)),
+                                            .background(StudioBorderSoft),
                                         contentAlignment = Alignment.BottomCenter
                                     ) {
                                         Box(
@@ -1134,7 +1153,7 @@ fun InsightsDetailScreen(
                                                     when {
                                                         isToday -> CoralHero
                                                         dayExp > 0 -> MemoryViolet
-                                                        else -> Color(0xFFD5CEEA)
+                                                        else -> InkMuted.copy(alpha = 0.30f)
                                                     }
                                                 )
                                         )
@@ -1142,7 +1161,7 @@ fun InsightsDetailScreen(
 
                                     Text(
                                         text = label,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.5.sp,
                                         fontWeight = if (isToday) FontWeight.Black else FontWeight.Bold,
                                         color = if (isToday) CoralHero else InkMuted
                                     )
@@ -1159,15 +1178,15 @@ fun InsightsDetailScreen(
                     onClick = onOpenBrainRadar,
                     faceColor = CoralHero,
                     lipColor = CoralHeroDark,
-                    cornerRadius = 26.dp,
+                    cornerRadius = 22.dp,
                     depth = 4.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .height(50.dp)
                 ) {
                     Text(
                         text = "Open Full 6-Axis Brain Radar",
-                        fontSize = 15.sp,
+                        fontSize = 14.5.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White
                     )
@@ -1183,18 +1202,19 @@ private fun MiniSkillRingItem(
     label: String,
     color: Color
 ) {
+    val ringTrack = StudioBorderSoft
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Box(
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.size(56.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val stroke = 6.dp.toPx()
+                val stroke = 5.5.dp.toPx()
                 drawCircle(
-                    color = Color(0xFFECE8F5),
+                    color = ringTrack,
                     style = Stroke(width = stroke)
                 )
                 drawArc(
@@ -1207,14 +1227,14 @@ private fun MiniSkillRingItem(
             }
             Text(
                 text = "$score",
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Black,
                 color = InkPrimary
             )
         }
         Text(
             text = label,
-            fontSize = 12.sp,
+            fontSize = 11.5.sp,
             fontWeight = FontWeight.ExtraBold,
             color = InkSecondary
         )
@@ -1237,12 +1257,12 @@ fun MatchHistoryDetailScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(260.dp)
+                .height(230.dp)
                 .background(TopHeaderWashBrush)
         )
 
@@ -1253,8 +1273,8 @@ fun MatchHistoryDetailScreen(
                 .navigationBarsPadding()
                 .widthIn(max = 600.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
                 Row(
@@ -1265,7 +1285,7 @@ fun MatchHistoryDetailScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .shadow(6.dp, CircleShape)
+                            .shadow(5.dp, CircleShape)
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite)
                             .clickable {
@@ -1285,7 +1305,7 @@ fun MatchHistoryDetailScreen(
                     Text(
                         text = "Match history",
                         fontFamily = DisplayFont,
-                        fontSize = 19.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary
                     )
@@ -1298,10 +1318,10 @@ fun MatchHistoryDetailScreen(
                         Text(
                             text = "${recentMatches.size} duels",
                             fontFamily = TelemetryMonoFont,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkSecondary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -1311,10 +1331,10 @@ fun MatchHistoryDetailScreen(
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     HistorySummaryPill("WINS", "${profile.wins}", PastelLimeBg, LimeTextDark, Modifier.weight(1f))
-                    HistorySummaryPill("DRAWS", "${profile.draws}", PastelLemonBg, TrophyGoldDark, Modifier.weight(1f))
+                    HistorySummaryPill("DRAWS", "${profile.draws}", PastelLemonBg, GoldText, Modifier.weight(1f))
                     HistorySummaryPill("LOSSES", "${profile.losses}", CoralSoftTint, CoralTextDark, Modifier.weight(1f))
                 }
             }
@@ -1324,46 +1344,47 @@ fun MatchHistoryDetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(20.dp))
                             .background(StudioSurfaceSoft)
-                            .padding(24.dp),
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(20.dp))
+                            .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.History,
                             contentDescription = null,
                             tint = InkMuted,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(30.dp)
                         )
                         Text(
                             text = "No matches completed yet",
                             fontFamily = DisplayFont,
-                            fontSize = 16.sp,
+                            fontSize = 15.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkPrimary
                         )
                         Text(
                             text = "Play a 3-round Quick Match or Daily Workout to track your duel scores here.",
                             fontFamily = BodyFont,
-                            fontSize = 13.sp,
+                            fontSize = 12.5.sp,
                             color = InkSecondary
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Tactile3DButton(
                             onClick = onStartQuickMatch,
                             faceColor = CoralHero,
                             lipColor = CoralHeroDark,
-                            cornerRadius = 24.dp,
+                            cornerRadius = 22.dp,
                             depth = 4.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
+                                .height(48.dp)
                         ) {
                             Text(
                                 text = "Play Quick Match",
                                 fontFamily = DisplayFont,
-                                fontSize = 15.sp,
+                                fontSize = 14.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -1378,11 +1399,11 @@ fun MatchHistoryDetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(StudioSurfaceWhite)
-                            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(20.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(16.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1391,11 +1412,11 @@ fun MatchHistoryDetailScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(9.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(9.dp),
                                     color = when {
                                         won -> PastelLimeBg
                                         draw -> PastelLemonBg
@@ -1405,14 +1426,14 @@ fun MatchHistoryDetailScreen(
                                     Text(
                                         text = match.outcome,
                                         fontFamily = BodyFont,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = when {
                                             won -> LimeTextDark
-                                            draw -> TrophyGoldDark
-                                            else -> CoralHero
+                                            draw -> GoldText
+                                            else -> CoralTextDark
                                         },
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                                     )
                                 }
                                 Column {
@@ -1423,7 +1444,7 @@ fun MatchHistoryDetailScreen(
                                         Text(
                                             text = "vs ${match.rivalName}",
                                             fontFamily = DisplayFont,
-                                            fontSize = 14.5.sp,
+                                            fontSize = 13.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = InkPrimary,
                                             maxLines = 1,
@@ -1437,10 +1458,10 @@ fun MatchHistoryDetailScreen(
                                                 Text(
                                                     text = "LIVE",
                                                     fontFamily = TelemetryMonoFont,
-                                                    fontSize = 9.5.sp,
+                                                    fontSize = 9.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = MemoryVioletDark,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    color = VioletText,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                                                 )
                                             }
                                         }
@@ -1453,7 +1474,7 @@ fun MatchHistoryDetailScreen(
                                     Text(
                                         text = "${match.playerTotalScore} – ${match.rivalTotalScore} pts · +${match.expEarned} XP$rpLabel",
                                         fontFamily = TelemetryMonoFont,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = InkSecondary
                                     )
@@ -1463,9 +1484,9 @@ fun MatchHistoryDetailScreen(
                                 Text(
                                     text = "${match.avgReactionTimeMs}ms",
                                     fontFamily = TelemetryMonoFont,
-                                    fontSize = 12.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MemoryVioletDark
+                                    color = VioletText
                                 )
                             }
                         }
@@ -1477,7 +1498,7 @@ fun MatchHistoryDetailScreen(
                             Text(
                                 text = roundsLine,
                                 fontFamily = BodyFont,
-                                fontSize = 11.5.sp,
+                                fontSize = 11.sp,
                                 color = InkMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1500,23 +1521,23 @@ private fun HistorySummaryPill(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(15.dp))
             .background(bgColor)
-            .padding(vertical = 10.dp, horizontal = 8.dp),
+            .padding(vertical = 8.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = value,
             fontFamily = TelemetryMonoFont,
-            fontSize = 18.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = accentColor
         )
         Text(
             text = label,
             fontFamily = BodyFont,
-            fontSize = 10.sp,
+            fontSize = 9.5.sp,
             fontWeight = FontWeight.Bold,
             color = accentColor
         )
@@ -1531,11 +1552,13 @@ fun SettingsDetailScreen(
     profile: PlayerProfileEntity,
     cloudUser: CloudUserState,
     isOnline: Boolean,
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     soundEnabled: Boolean,
     musicEnabled: Boolean,
     hapticsEnabled: Boolean,
     autoSkipHowTo: Boolean,
     onBack: () -> Unit,
+    onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onToggleSound: () -> Unit,
     onToggleMusic: () -> Unit,
     onToggleHaptics: () -> Unit,
@@ -1555,12 +1578,12 @@ fun SettingsDetailScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(260.dp)
+                .height(220.dp)
                 .background(TopHeaderWashBrush)
         )
 
@@ -1571,8 +1594,8 @@ fun SettingsDetailScreen(
                 .navigationBarsPadding()
                 .widthIn(max = 600.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Top bar
             item {
@@ -1584,7 +1607,7 @@ fun SettingsDetailScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .shadow(6.dp, CircleShape)
+                            .shadow(5.dp, CircleShape)
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite)
                             .clickable {
@@ -1604,7 +1627,7 @@ fun SettingsDetailScreen(
                     Text(
                         text = "Settings",
                         fontFamily = DisplayFont,
-                        fontSize = 19.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary
                     )
@@ -1613,23 +1636,106 @@ fun SettingsDetailScreen(
                 }
             }
 
-            // Section 1: SOUND AND TOUCH
+            // Section 0: APPEARANCE (System / Light / Dark)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "SOUND AND TOUCH",
-                        fontSize = 11.sp,
+                        text = "APPEARANCE",
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Black,
                         color = InkMuted,
                         letterSpacing = 1.sp,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = StudioSurfaceWhite,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Theme",
+                                    fontFamily = DisplayFont,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary
+                                )
+                                Text(
+                                    text = themeMode.label,
+                                    fontFamily = BodyFont,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = VioletText
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(StudioSurfaceSoft)
+                                    .border(1.dp, StudioBorderSoft, RoundedCornerShape(12.dp))
+                                    .padding(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                AppThemeMode.entries.forEach { mode ->
+                                    val selected = mode == themeMode
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (selected) InverseSurfaceBg else Color.Transparent)
+                                            .clickable {
+                                                GameSoundEngine.playButtonClick()
+                                                onSelectThemeMode(mode)
+                                            }
+                                            .testTag("settings_theme_${mode.storageKey}"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = mode.label,
+                                            fontFamily = BodyFont,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (selected) InverseSurfaceContent else InkSecondary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Section 1: SOUND AND TOUCH
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "SOUND AND TOUCH",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkMuted,
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = StudioSurfaceWhite,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                     ) {
                         Column {
                             SettingsToggleRow(
@@ -1660,21 +1766,21 @@ fun SettingsDetailScreen(
 
             // Section 2: PLAY
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "PLAY",
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Black,
                         color = InkMuted,
                         letterSpacing = 1.sp,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = StudioSurfaceWhite,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                     ) {
                         Column {
                             SettingsToggleRow(
@@ -1705,43 +1811,43 @@ fun SettingsDetailScreen(
 
             // Section 3: ACCOUNT & CLOUD SAVE
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "ACCOUNT",
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Black,
                         color = InkMuted,
                         letterSpacing = 1.sp,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = StudioSurfaceWhite,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                     ) {
                         Column {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
+                                        .size(38.dp)
                                         .clip(CircleShape)
-                                        .background(if (cloudUser.isSignedIn) MintSoftTint else Color(0xFFFFF8E6))
+                                        .background(if (cloudUser.isSignedIn) MintSoftTint else TrophyGoldTint)
                                         .border(
                                             1.dp,
-                                            if (cloudUser.isSignedIn) Color(0xFFB3E8D4) else Color(0xFFF3D999),
+                                            if (cloudUser.isSignedIn) MintSuccess.copy(alpha = 0.35f) else TrophyGold.copy(alpha = 0.40f),
                                             CircleShape
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    GoogleGMarkIcon(modifier = Modifier.size(20.dp))
+                                    GoogleGMarkIcon(modifier = Modifier.size(18.dp))
                                 }
 
                                 Column(
@@ -1755,7 +1861,7 @@ fun SettingsDetailScreen(
                                             "Guest Mode"
                                         },
                                         fontFamily = DisplayFont,
-                                        fontSize = 14.5.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = InkPrimary,
                                         maxLines = 1,
@@ -1774,7 +1880,7 @@ fun SettingsDetailScreen(
                                             contentDescription = null,
                                             tint = when {
                                                 !isOnline -> CoralTextDark
-                                                cloudUser.isSignedIn -> MintSuccessDark
+                                                cloudUser.isSignedIn -> MintText
                                                 else -> InkMuted
                                             },
                                             modifier = Modifier.size(13.dp)
@@ -1787,9 +1893,9 @@ fun SettingsDetailScreen(
                                                 else -> "Local only · Sign in for Live 1v1 & cloud backup"
                                             },
                                             fontFamily = BodyFont,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium,
-                                            color = if (cloudUser.isSignedIn && isOnline) MintSuccessDark else InkMuted,
+                                            color = if (cloudUser.isSignedIn && isOnline) MintText else InkMuted,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -1801,19 +1907,19 @@ fun SettingsDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(1.dp)
-                                    .background(Color(0xFFF2EFFA))
+                                    .background(StudioBorderSoft)
                             )
 
                             if (cloudUser.isSignedIn) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 52.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .clickable {
                                             GameSoundEngine.playButtonClick()
                                             showSignOutConfirm = true
                                         }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
                                         .testTag("settings_signout_button"),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
@@ -1831,7 +1937,7 @@ fun SettingsDetailScreen(
                                         Text(
                                             text = "Sign out",
                                             fontFamily = DisplayFont,
-                                            fontSize = 14.sp,
+                                            fontSize = 13.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = CoralHero
                                         )
@@ -1847,12 +1953,12 @@ fun SettingsDetailScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 52.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .clickable(enabled = !cloudUser.isSyncing) {
                                             GameSoundEngine.playButtonClick()
                                             onGoogleSignIn()
                                         }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
                                         .testTag("settings_google_signin_button"),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
@@ -1860,7 +1966,7 @@ fun SettingsDetailScreen(
                                     Text(
                                         text = if (cloudUser.isSyncing) "Signing in..." else "Sign in with Google",
                                         fontFamily = DisplayFont,
-                                        fontSize = 14.sp,
+                                        fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isOnline) CoralHero else InkMuted
                                     )
@@ -1887,27 +1993,27 @@ fun SettingsDetailScreen(
 
             // Section 4: PROFILE & PROGRESS
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "PROFILE & PROGRESS",
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Black,
                         color = InkMuted,
                         letterSpacing = 1.sp,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = StudioSurfaceWhite,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                     ) {
                         Column {
                             SettingsActionRow(
                                 title = "Player profile",
                                 valueText = profile.name,
-                                valueColor = MemoryVioletDark,
+                                valueColor = VioletText,
                                 showDivider = true,
                                 onClick = onEditProfile
                             )
@@ -2005,20 +2111,20 @@ private fun SettingsToggleRow(
                     GameSoundEngine.playButtonClick()
                     onToggle()
                 }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                 Text(
                     text = title,
-                    fontSize = 14.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = InkPrimary
                 )
                 Text(
                     text = subtitle,
-                    fontSize = 11.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = InkMuted
                 )
@@ -2041,7 +2147,7 @@ private fun SettingsToggleRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0xFFF2EFFA))
+                    .background(StudioBorderSoft)
             )
         }
     }
@@ -2059,20 +2165,20 @@ private fun SettingsActionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
+                .defaultMinSize(minHeight = 48.dp)
                 .wrapContentHeight()
                 .clickable {
                     GameSoundEngine.playButtonClick()
                     onClick()
                 }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = title,
                 fontFamily = DisplayFont,
-                fontSize = 14.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (valueColor == CoralHero) CoralHero else InkPrimary
             )
@@ -2082,7 +2188,7 @@ private fun SettingsActionRow(
             ) {
                 Text(
                     text = valueText,
-                    fontSize = 13.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = valueColor
                 )
@@ -2099,7 +2205,7 @@ private fun SettingsActionRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0xFFF2EFFA))
+                    .background(StudioBorderSoft)
             )
         }
     }
@@ -2130,12 +2236,12 @@ fun CustomMixScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(StudioSurfaceWhite)
+            .background(StudioCanvasBg)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(280.dp)
+                .height(230.dp)
                 .background(TopHeaderWashBrush)
         )
 
@@ -2146,8 +2252,8 @@ fun CustomMixScreen(
                 .navigationBarsPadding()
                 .widthIn(max = 600.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Row(
@@ -2158,7 +2264,7 @@ fun CustomMixScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .shadow(6.dp, CircleShape)
+                            .shadow(5.dp, CircleShape)
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite)
                             .clickable {
@@ -2178,7 +2284,7 @@ fun CustomMixScreen(
                     Text(
                         text = "Custom mix",
                         fontFamily = DisplayFont,
-                        fontSize = 19.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary
                     )
@@ -2189,28 +2295,28 @@ fun CustomMixScreen(
 
             // Skill Focus Picker
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(
                         text = "SKILL FOCUS",
                         fontFamily = BodyFont,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkMuted,
                         letterSpacing = 0.9.sp
                     )
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         axisOptions.forEach { (axis, label) ->
                             val isSelected = selectedAxis == axis
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (isSelected) InkPrimary else StudioSurfaceWhite,
+                                color = if (isSelected) InverseSurfaceBg else StudioSurfaceWhite,
                                 modifier = Modifier
                                     .border(
-                                        width = 1.5.dp,
-                                        color = if (isSelected) InkPrimary else StudioBorderSoft,
+                                        width = 1.dp,
+                                        color = if (isSelected) InverseSurfaceBg else StudioBorderSoft,
                                         shape = RoundedCornerShape(50)
                                     )
                                     .clickable {
@@ -2221,10 +2327,10 @@ fun CustomMixScreen(
                                 Text(
                                     text = label,
                                     fontFamily = BodyFont,
-                                    fontSize = 13.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) Color.White else InkPrimary,
-                                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp)
+                                    color = if (isSelected) InverseSurfaceContent else InkPrimary,
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
                                 )
                             }
                         }
@@ -2234,16 +2340,16 @@ fun CustomMixScreen(
 
             // Challenger Pace Picker
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(
                         text = "CHALLENGER PACE",
                         fontFamily = BodyFont,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkMuted,
                         letterSpacing = 0.9.sp
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         ChallengerPace.entries.forEach { pace ->
                             val isSelected = pace == selectedPace
                             val badgeBg = when (pace) {
@@ -2253,25 +2359,25 @@ fun CustomMixScreen(
                             }
                             val badgeText = when (pace) {
                                 ChallengerPace.CHILL -> LimeTextDark
-                                ChallengerPace.BALANCED -> MemoryVioletDark
+                                ChallengerPace.BALANCED -> VioletText
                                 ChallengerPace.SHARP -> CoralTextDark
                             }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 62.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .defaultMinSize(minHeight = 56.dp)
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(if (isSelected) CoralSoftTint else StudioSurfaceWhite)
                                     .border(
-                                        width = if (isSelected) 2.dp else 1.5.dp,
+                                        width = if (isSelected) 1.5.dp else 1.dp,
                                         color = if (isSelected) CoralHero else StudioBorderSoft,
-                                        shape = RoundedCornerShape(18.dp)
+                                        shape = RoundedCornerShape(16.dp)
                                     )
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
                                         selectedPaceIndex = pace.ordinal
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = 13.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -2282,14 +2388,14 @@ fun CustomMixScreen(
                                     Text(
                                         text = pace.label,
                                         fontFamily = DisplayFont,
-                                        fontSize = 15.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = InkPrimary
                                     )
                                     Text(
                                         text = pace.subtitle,
                                         fontFamily = BodyFont,
-                                        fontSize = 12.sp,
+                                        fontSize = 11.5.sp,
                                         color = InkSecondary
                                     )
                                 }
@@ -2300,10 +2406,10 @@ fun CustomMixScreen(
                                     Text(
                                         text = if (isSelected) "Selected" else "G${(playerGrade.gradeIndex + pace.gradeOffset).coerceIn(0, 24)}",
                                         fontFamily = TelemetryMonoFont,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isSelected) Color.White else badgeText,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                                     )
                                 }
                             }
@@ -2333,17 +2439,17 @@ fun CustomMixScreen(
                     onClick = { onStartCustomMix(selectedAxis, selectedPace) },
                     faceColor = CoralHero,
                     lipColor = CoralHeroDark,
-                    cornerRadius = 30.dp,
+                    cornerRadius = 24.dp,
                     depth = 4.dp,
                     pulseIdle = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(58.dp)
+                        .height(52.dp)
                 ) {
                     Text(
                         text = "Start Custom Mix",
                         fontFamily = DisplayFont,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.White
                     )
@@ -2361,21 +2467,22 @@ private fun RoomRuleTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(StudioSurfaceSoft)
-            .padding(vertical = 10.dp, horizontal = 8.dp),
+            .border(1.dp, StudioBorderSoft, RoundedCornerShape(14.dp))
+            .padding(vertical = 8.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = label,
-            fontSize = 10.sp,
+            fontSize = 9.5.sp,
             fontWeight = FontWeight.Black,
             color = InkMuted
         )
         Text(
             text = value,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Black,
             color = InkPrimary,
             maxLines = 1,

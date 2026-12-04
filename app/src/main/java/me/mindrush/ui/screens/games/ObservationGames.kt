@@ -69,6 +69,8 @@ import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroBright
 import me.mindrush.ui.theme.CoralHeroDark
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.DarkStageSurfaceBg
+import me.mindrush.ui.theme.GoldText
 import me.mindrush.ui.theme.InkMuted
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
@@ -78,11 +80,13 @@ import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
 import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryBright
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioShadowLip
 import me.mindrush.ui.theme.StudioSurfaceSoft
@@ -91,6 +95,7 @@ import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldBright
 import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.VioletText
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -104,6 +109,7 @@ import kotlin.math.sin
 // ID 26: Break The Block | ID 27: Hexa-Chain | ID 30: Missing Pieces
 // =====================================================================
 
+@Composable
 private fun obsColor(index: Int, colorblindMode: Boolean): Color = when (index % 4) {
     0 -> if (colorblindMode) ColorblindAmber else CoralHero
     1 -> SkyPrimary
@@ -158,7 +164,7 @@ fun TouchTheNumberGameCanvas(
                         "TAP NEXT: $expectedValue  (${nextStep}/${board.sortedValues.size})"
                     },
                     style = MaterialTheme.typography.labelLarge,
-                    color = SkyPrimaryDark
+                    color = SkyText
                 )
             }
 
@@ -368,6 +374,10 @@ fun BirdWatchingGameCanvas(
         }
 
         // Flock Sky Canvas
+        val borderSoft = StudioBorderSoft
+        val birdColors = List(4) { i -> obsColor(i, colorblindMode) }
+        val trophyGold = TrophyGold
+        val birdEyePupil = Color(0xFF1E1B2E)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -381,7 +391,7 @@ fun BirdWatchingGameCanvas(
                 // Perch wire lines positioned beneath each of the 4 bird rows without clipping bottom birds
                 listOf(0.18f, 0.43f, 0.68f, 0.93f).forEach { yFrac ->
                     drawLine(
-                        color = StudioBorderSoft,
+                        color = borderSoft,
                         start = Offset(0f, size.height * yFrac),
                         end = Offset(size.width, size.height * yFrac),
                         strokeWidth = 2.dp.toPx()
@@ -392,7 +402,7 @@ fun BirdWatchingGameCanvas(
                 puzzle.birds.forEach { bird ->
                     val bx = (bird.xFraction * size.width).coerceIn(padX, (size.width - padX).coerceAtLeast(padX))
                     val by = (bird.yFraction * size.height).coerceIn(padY, (size.height - padY).coerceAtLeast(padY))
-                    val c = obsColor(bird.colorIndex, colorblindMode)
+                    val c = birdColors[bird.colorIndex % 4]
                     val dir = if (bird.facingRight) 1f else -1f
                     // Body
                     drawCircle(color = c, radius = 15.dp.toPx(), center = Offset(bx, by))
@@ -405,10 +415,10 @@ fun BirdWatchingGameCanvas(
                         lineTo(bx + dir * 13.dp.toPx(), by + 4.dp.toPx())
                         close()
                     }
-                    drawPath(beak, TrophyGold)
+                    drawPath(beak, trophyGold)
                     // Eye
                     drawCircle(Color.White, radius = 3.2.dp.toPx(), center = Offset(bx + dir * 6.dp.toPx(), by - 4.dp.toPx()))
-                    drawCircle(InkPrimary, radius = 1.6.dp.toPx(), center = Offset(bx + dir * 6.8.dp.toPx(), by - 4.dp.toPx()))
+                    drawCircle(birdEyePupil, radius = 1.6.dp.toPx(), center = Offset(bx + dir * 6.8.dp.toPx(), by - 4.dp.toPx()))
                     // Colorblind-safe shape emblem drawn on ALL birds when enabled
                     if (colorblindMode) {
                         val sx = bx - dir * 4.dp.toPx()
@@ -531,7 +541,7 @@ fun ReflectionGameCanvas(
                     text = if (isEntry) entryArrow else "•",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isEntry) Color.White else SkyPrimaryDark
+                    color = if (isEntry) Color.White else SkyText
                 )
             }
         }
@@ -581,6 +591,9 @@ fun ReflectionGameCanvas(
                     }
 
                     // 4x4 Mirror Box
+                    val mirrorGridColor = StudioBorderSoft
+                    val slashViolet = MemoryViolet
+                    val backslashSky = SkyPrimary
                     Canvas(
                         modifier = Modifier
                             .size(boardSize)
@@ -590,8 +603,8 @@ fun ReflectionGameCanvas(
                     ) {
                         val cell = size.width / dim
                         for (i in 1 until dim) {
-                            drawLine(StudioBorderSoft, Offset(cell * i, 0f), Offset(cell * i, size.height), strokeWidth = 1.dp.toPx())
-                            drawLine(StudioBorderSoft, Offset(0f, cell * i), Offset(size.width, cell * i), strokeWidth = 1.dp.toPx())
+                            drawLine(mirrorGridColor, Offset(cell * i, 0f), Offset(cell * i, size.height), strokeWidth = 1.dp.toPx())
+                            drawLine(mirrorGridColor, Offset(0f, cell * i), Offset(size.width, cell * i), strokeWidth = 1.dp.toPx())
                         }
                         for (r in 0 until dim) {
                             for (c in 0 until dim) {
@@ -603,9 +616,9 @@ fun ReflectionGameCanvas(
                                     val y0 = r * cell + pad
                                     val y1 = (r + 1) * cell - pad
                                     if (m == 1) { // '/'
-                                        drawLine(MemoryViolet, Offset(x0, y1), Offset(x1, y0), strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
+                                        drawLine(slashViolet, Offset(x0, y1), Offset(x1, y0), strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
                                     } else { // '\'
-                                        drawLine(SkyPrimary, Offset(x0, y0), Offset(x1, y1), strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
+                                        drawLine(backslashSky, Offset(x0, y0), Offset(x1, y1), strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
                                     }
                                 }
                             }
@@ -658,7 +671,7 @@ fun RainfallGameCanvas(
         Text(
             text = "TAP THE LANE WITH THE LOWEST DROP!",
             style = MaterialTheme.typography.labelLarge,
-            color = SkyPrimaryDark
+            color = SkyText
         )
 
         // 4-Row Falling Queue across 4 Lanes
@@ -706,6 +719,7 @@ fun RainfallGameCanvas(
                         ) {
                             if (hasDrop) {
                                 if (isTargetRow) {
+                                    val dropHighlight = SkyPrimaryBright.copy(alpha = 0.55f)
                                     Canvas(modifier = Modifier.size(24.dp)) {
                                         val w = size.width
                                         val h = size.height
@@ -717,7 +731,7 @@ fun RainfallGameCanvas(
                                         }
                                         drawPath(drop, Color.White)
                                         drawCircle(
-                                            color = SkyPrimaryBright.copy(alpha = 0.55f),
+                                            color = dropHighlight,
                                             radius = w * 0.11f,
                                             center = Offset(w * 0.42f, h * 0.62f)
                                         )
@@ -808,7 +822,7 @@ fun PathToSafetyGameCanvas(
             Text(
                 text = "TAP SAFE SQUARES TO REACH ★!",
                 style = MaterialTheme.typography.labelLarge,
-                color = MintSuccessDark
+                color = MintText
             )
 
             Column(
@@ -974,7 +988,7 @@ fun QuickEyeGameCanvas(
                 .fillMaxWidth()
                 .height(132.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(InkPrimary)
+                .background(DarkStageSurfaceBg)
                 .border(3.dp, CoralHero, RoundedCornerShape(24.dp)),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -1067,6 +1081,12 @@ fun DriveTheGearGameCanvas(
                     .fillMaxWidth()
                     .height(gearCardHeight)
             ) {
+            val gearBeltColor = TrophyGold
+            val gearSky = SkyPrimary
+            val gearCoral = CoralHero
+            val gearViolet = MemoryViolet
+            val gearHubBg = StudioSurfaceWhite
+            val gearQuestionColor = CoralHeroDark
             Canvas(modifier = Modifier.fillMaxSize().padding(14.dp)) {
                 val n = puzzle.gearCount
                 val stepX = size.width / (n + 0.4f)
@@ -1078,8 +1098,8 @@ fun DriveTheGearGameCanvas(
                 puzzle.beltLinkAfterIndex?.let { bIdx ->
                     val x1 = startX + bIdx * stepX
                     val x2 = startX + (bIdx + 1) * stepX
-                    drawLine(TrophyGold, Offset(x1, cy - radius * 0.85f), Offset(x2, cy - radius * 0.85f), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
-                    drawLine(TrophyGold, Offset(x1, cy + radius * 0.85f), Offset(x2, cy + radius * 0.85f), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(gearBeltColor, Offset(x1, cy - radius * 0.85f), Offset(x2, cy - radius * 0.85f), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(gearBeltColor, Offset(x1, cy + radius * 0.85f), Offset(x2, cy + radius * 0.85f), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
                 }
 
                 for (i in 0 until n) {
@@ -1087,9 +1107,9 @@ fun DriveTheGearGameCanvas(
                     val isDrive = i == 0
                     val isTarget = i == n - 1
                     val gearColor = when {
-                        isDrive -> SkyPrimary
-                        isTarget -> CoralHero
-                        else -> MemoryViolet
+                        isDrive -> gearSky
+                        isTarget -> gearCoral
+                        else -> gearViolet
                     }
                     val spinAngle = if (isDrive) {
                         if (puzzle.driveClockwise) baseAngle else -baseAngle
@@ -1105,7 +1125,7 @@ fun DriveTheGearGameCanvas(
                             drawLine(gearColor, Offset(sx, sy), Offset(ex, ey), strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round)
                         }
                         drawCircle(color = gearColor, radius = radius * 0.82f, center = Offset(cx, cy))
-                        drawCircle(color = StudioSurfaceWhite, radius = radius * 0.34f, center = Offset(cx, cy))
+                        drawCircle(color = gearHubBg, radius = radius * 0.34f, center = Offset(cx, cy))
                     }
 
                     if (isTarget) {
@@ -1117,8 +1137,8 @@ fun DriveTheGearGameCanvas(
                             cubicTo(cx - qW, qTop - qW * 0.6f, cx + qW, qTop - qW * 0.6f, cx + qW, qTop + qW * 0.2f)
                             cubicTo(cx + qW, qTop + qW * 0.9f, cx, qTop + qW * 0.85f, cx, cy + radius * 0.04f)
                         }
-                        drawPath(qPath, CoralHeroDark, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
-                        drawCircle(CoralHeroDark, radius = 1.6.dp.toPx(), center = Offset(cx, cy + radius * 0.16f))
+                        drawPath(qPath, gearQuestionColor, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
+                        drawCircle(gearQuestionColor, radius = 1.6.dp.toPx(), center = Offset(cx, cy + radius * 0.16f))
                     }
                 }
             }
@@ -1134,10 +1154,10 @@ fun DriveTheGearGameCanvas(
                 Text(
                     text = if (puzzle.driveClockwise) "START: ↻ RIGHT" else "START: ↺ LEFT",
                     style = MaterialTheme.typography.labelLarge,
-                    color = SkyPrimaryDark
+                    color = SkyText
                 )
                 if (puzzle.beltLinkAfterIndex != null) {
-                    Text("GOLD BELT = SAME WAY", style = MaterialTheme.typography.labelMedium, color = TrophyGoldDark)
+                    Text("GOLD BELT = SAME WAY", style = MaterialTheme.typography.labelMedium, color = GoldText)
                 }
                 Text("RED GEAR: ?", style = MaterialTheme.typography.labelLarge, color = CoralHero)
             }
@@ -1364,7 +1384,7 @@ fun HexaChainGameCanvas(
                         .offset(x = centerX + dx, y = centerY + dy)
                         .size(hexSize)
                         .clip(CircleShape)
-                        .background(if (isSelected) InkPrimary else accent)
+                        .background(if (isSelected) DarkStageSurfaceBg else accent)
                         .border(3.dp, if (isSelected) TrophyGoldBright else Color.White, CircleShape)
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1437,10 +1457,12 @@ fun MissingPiecesGameCanvas(
             Text(
                 text = "WHICH PIECE FITS THE HOLE?",
                 style = MaterialTheme.typography.labelLarge,
-                color = MemoryVioletDark
+                color = VioletText
             )
 
             // Blueprint Cutout Board
+            val cutoutBg = StudioSurfaceWhite
+            val filledCellBg = MemoryViolet
             TactileSurfaceCard(
                 surfaceColor = MemoryVioletTint,
                 borderColor = MemoryViolet,
@@ -1456,7 +1478,7 @@ fun MissingPiecesGameCanvas(
                         val r = i / 3; val c = i % 3
                         val isCutout = puzzle.cutoutMask[i]
                         drawRoundRect(
-                            color = if (isCutout) StudioSurfaceWhite else MemoryViolet,
+                            color = if (isCutout) cutoutBg else filledCellBg,
                             topLeft = Offset(c * cell + gap / 2f, r * cell + gap / 2f),
                             size = Size(cell - gap, cell - gap),
                             cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
@@ -1466,6 +1488,7 @@ fun MissingPiecesGameCanvas(
             }
 
             // 4 Candidate Shards (2x2)
+            val candidateColor = CoralHero
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1504,7 +1527,7 @@ fun MissingPiecesGameCanvas(
                                         if (mask[i]) {
                                             val r = i / 3; val c = i % 3
                                             drawRoundRect(
-                                                color = CoralHero,
+                                                color = candidateColor,
                                                 topLeft = Offset(c * cell + gap / 2f, r * cell + gap / 2f),
                                                 size = Size(cell - gap, cell - gap),
                                                 cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())

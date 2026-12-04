@@ -42,6 +42,7 @@ import me.mindrush.model.CognitiveRadarScores
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
+import me.mindrush.ui.theme.IsDarkTheme
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkySoftTint
 import me.mindrush.ui.theme.StudioBorderSoft
@@ -75,7 +76,12 @@ fun HexRadarChart(
     val playerNormalized = listOf(anim0, anim1, anim2, anim3, anim4, anim5)
 
     val gridLineColor = StudioBorderSoft
-    val outerGridColor = Color(0xFFCCD7E8)
+    val outerGridColor = if (IsDarkTheme) Color(0xFF474168) else Color(0xFFCCD7E8)
+    val surfaceWhite = StudioSurfaceWhite
+    val surfaceSoft = StudioSurfaceSoft
+    val skyPrimary = SkyPrimary
+    val skySoftTint = SkySoftTint
+    val coralHero = CoralHero
 
     Column(
         modifier = modifier,
@@ -108,7 +114,7 @@ fun HexRadarChart(
                 drawPath(
                     path = bgHex,
                     brush = Brush.radialGradient(
-                        colors = listOf(StudioSurfaceWhite, StudioSurfaceSoft.copy(alpha = 0.75f)),
+                        colors = listOf(surfaceWhite, surfaceSoft.copy(alpha = 0.75f)),
                         center = center,
                         radius = maxRadius
                     )
@@ -144,10 +150,10 @@ fun HexRadarChart(
                         if (i == 0) rivalPath.moveTo(pt.x, pt.y) else rivalPath.lineTo(pt.x, pt.y)
                     }
                     rivalPath.close()
-                    drawPath(path = rivalPath, color = CoralHero.copy(alpha = 0.18f))
+                    drawPath(path = rivalPath, color = coralHero.copy(alpha = 0.18f))
                     drawPath(
                         path = rivalPath,
-                        color = CoralHero,
+                        color = coralHero,
                         style = Stroke(
                             width = 2.2.dp.toPx(),
                             cap = StrokeCap.Round,
@@ -156,7 +162,7 @@ fun HexRadarChart(
                     )
                     for (i in 0 until 6) {
                         drawCircle(
-                            color = CoralHero,
+                            color = coralHero,
                             radius = 3.2.dp.toPx(),
                             center = vertexAt(i, rawRival[i])
                         )
@@ -172,14 +178,14 @@ fun HexRadarChart(
                 drawPath(
                     path = playerPath,
                     brush = Brush.radialGradient(
-                        colors = listOf(SkyPrimary.copy(alpha = 0.34f), SkySoftTint.copy(alpha = 0.45f)),
+                        colors = listOf(skyPrimary.copy(alpha = 0.34f), skySoftTint.copy(alpha = 0.45f)),
                         center = center,
                         radius = maxRadius
                     )
                 )
                 drawPath(
                     path = playerPath,
-                    color = SkyPrimary,
+                    color = skyPrimary,
                     style = Stroke(
                         width = 2.6.dp.toPx(),
                         cap = StrokeCap.Round,
@@ -188,7 +194,7 @@ fun HexRadarChart(
                 )
                 for (i in 0 until 6) {
                     val pt = vertexAt(i, playerNormalized[i])
-                    drawCircle(color = SkyPrimary, radius = 4.2.dp.toPx(), center = pt)
+                    drawCircle(color = skyPrimary, radius = 4.2.dp.toPx(), center = pt)
                     drawCircle(color = Color.White, radius = 2.dp.toPx(), center = pt)
                 }
             }

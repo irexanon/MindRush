@@ -66,9 +66,11 @@ import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioShadowLip
 import me.mindrush.ui.theme.StudioSurfaceSoft
@@ -259,7 +261,7 @@ fun SimplicityGameCanvas(
                         fontFamily = TelemetryMonoFont,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (typed.isEmpty()) InkMuted else SkyPrimaryDark
+                        color = if (typed.isEmpty()) InkMuted else SkyText
                     )
                 }
             }
@@ -331,7 +333,7 @@ fun SimplicityGameCanvas(
                                 fontWeight = FontWeight.Bold,
                                 color = when {
                                     isClear -> CoralHero
-                                    isBack -> SkyPrimaryDark
+                                    isBack -> SkyText
                                     else -> InkPrimary
                                 }
                             )
@@ -408,13 +410,13 @@ fun AdditionAddictionGameCanvas(
                         .padding(vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("SELECTED", style = MaterialTheme.typography.labelMedium, color = SkyPrimaryDark)
+                    Text("SELECTED", style = MaterialTheme.typography.labelMedium, color = SkyText)
                     Text(
                         text = "$currentSum",
                         fontFamily = TelemetryMonoFont,
                         fontSize = 30.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SkyPrimaryDark
+                        color = SkyText
                     )
                 }
             }
@@ -547,6 +549,7 @@ fun AdditionLinkGameCanvas(
             }
         }
 
+        val linkLineColor = SkyPrimary
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -568,7 +571,7 @@ fun AdditionLinkGameCanvas(
                         val start = Offset((a % dim + 0.5f) * cellW, (a / dim + 0.5f) * cellH)
                         val end = Offset((b % dim + 0.5f) * cellW, (b / dim + 0.5f) * cellH)
                         drawLine(
-                            color = SkyPrimary,
+                            color = linkLineColor,
                             start = start,
                             end = end,
                             strokeWidth = 10.dp.toPx(),
@@ -707,7 +710,7 @@ fun CardCalculationsGameCanvas(
             Text(
                 text = if (isReadyForAnswer) "TAP THE TOTAL!" else "ADD EACH CARD AS IT FLIPS...",
                 style = MaterialTheme.typography.labelLarge,
-                color = if (isReadyForAnswer) MintSuccessDark else CoralHero
+                color = if (isReadyForAnswer) MintText else CoralHero
             )
             if (isReadyForAnswer) {
                 Box(
@@ -874,7 +877,7 @@ fun Make10GameCanvas(
                     fontFamily = TelemetryMonoFont,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MintSuccessDark
+                    color = MintText
                 )
             }
         }

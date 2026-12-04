@@ -51,6 +51,8 @@ import kotlinx.coroutines.delay
 import me.mindrush.model.MiniGameType
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralSoftTint
+import me.mindrush.ui.theme.DarkStageSurfaceBg
+import me.mindrush.ui.theme.GoldText
 import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
 import me.mindrush.ui.theme.MemoryViolet
@@ -58,9 +60,11 @@ import me.mindrush.ui.theme.MemoryVioletTint
 import me.mindrush.ui.theme.MintSoftTint
 import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.MintSuccessDark
+import me.mindrush.ui.theme.MintText
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.SkySoftTint
+import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioSurfaceSoft
 import me.mindrush.ui.theme.StudioSurfaceWhite
@@ -279,13 +283,13 @@ fun MiniGameHowToDemo(
         // 4. Addition Link
         MiniGameType.ADDITION_LINK -> {
             GuideStageColumn(cue = "Drag across adjacent numbers to hit Target 9") {
-                GuideTargetBadge(text = "TARGET: 9", color = SkyPrimaryDark)
+                GuideTargetBadge(text = "TARGET: 9", color = SkyText)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     GuideOptionBox(label = "4", highlighted = true, highlightColor = MintSuccess)
-                    Text("→", fontWeight = FontWeight.Bold, color = MintSuccessDark)
+                    Text("→", fontWeight = FontWeight.Bold, color = MintText)
                     GuideOptionBox(label = "5", highlighted = isAlt, highlightColor = MintSuccess)
                     Text("·", fontWeight = FontWeight.Bold, color = InkSecondary)
                     GuideOptionBox(label = "2", highlighted = false)
@@ -390,7 +394,7 @@ fun MiniGameHowToDemo(
                     }
                     Text("→", fontWeight = FontWeight.Bold, color = InkSecondary)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("NOW", fontFamily = TelemetryMonoFont, fontSize = 9.sp, color = SkyPrimaryDark)
+                        Text("NOW", fontFamily = TelemetryMonoFont, fontSize = 9.sp, color = SkyText)
                         GuideOptionBox(label = if (isAlt) "15" else "42", highlighted = true, highlightColor = SkyPrimary)
                     }
                     GuidePillChoice(
@@ -407,8 +411,8 @@ fun MiniGameHowToDemo(
             GuideStageColumn(cue = if (isAlt) "Recall which region had Sunny weather" else "Memorize the weather in each region") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val items = listOf(
-                        Triple(Icons.Filled.WbSunny, TrophyGoldDark, true),
-                        Triple(Icons.Filled.WaterDrop, SkyPrimaryDark, false),
+                        Triple(Icons.Filled.WbSunny, GoldText, true),
+                        Triple(Icons.Filled.WaterDrop, SkyText, false),
                         Triple(Icons.Filled.Bolt, CoralHero, false),
                         Triple(Icons.Filled.AcUnit, MemoryViolet, false)
                     )
@@ -693,7 +697,7 @@ fun MiniGameHowToDemo(
                             .border(1.5.dp, SkyPrimary, RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("╱", fontFamily = TelemetryMonoFont, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = SkyPrimaryDark)
+                        Text("╱", fontFamily = TelemetryMonoFont, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = SkyText)
                     }
                     GuidePillChoice(label = "EXIT R1 →", active = isAlt, color = MintSuccess)
                 }
@@ -741,14 +745,14 @@ fun MiniGameHowToDemo(
                 ) {
                     GuideIconOptionBox(
                         icon = Icons.Filled.DirectionsRun,
-                        iconTint = if (!isAlt) Color.White else SkyPrimaryDark,
+                        iconTint = if (!isAlt) Color.White else SkyText,
                         highlighted = !isAlt,
                         highlightColor = SkyPrimary,
                         size = 38.dp
                     )
-                    Text("→", fontWeight = FontWeight.Bold, color = MintSuccessDark)
+                    Text("→", fontWeight = FontWeight.Bold, color = MintText)
                     GuideOptionBox(label = "✓", highlighted = isAlt, highlightColor = MintSuccess, size = 38.dp)
-                    Text("→", fontWeight = FontWeight.Bold, color = MintSuccessDark)
+                    Text("→", fontWeight = FontWeight.Bold, color = MintText)
                     GuideOptionBox(label = "★", highlighted = true, highlightColor = TrophyGold, size = 38.dp)
                 }
             }
@@ -787,8 +791,8 @@ fun MiniGameHowToDemo(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(Icons.Filled.Settings, contentDescription = null, tint = SkyPrimaryDark, modifier = Modifier.size(14.dp))
-                        Text("CW ↻", fontFamily = TelemetryMonoFont, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SkyPrimaryDark)
+                        Icon(Icons.Filled.Settings, contentDescription = null, tint = SkyText, modifier = Modifier.size(14.dp))
+                        Text("CW ↻", fontFamily = TelemetryMonoFont, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SkyText)
                     }
                     Text("→", fontWeight = FontWeight.Bold, color = InkSecondary)
                     Row(
@@ -867,7 +871,7 @@ fun MiniGameHowToDemo(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GuideTargetBadge(text = "▣ + [ ? ]", color = SkyPrimaryDark)
+                    GuideTargetBadge(text = "▣ + [ ? ]", color = SkyText)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("◢", "◣", "◥").forEachIndexed { idx, piece ->
                             GuideOptionBox(
@@ -909,7 +913,7 @@ fun MiniGameHowToDemo(
         MiniGameType.EXACT_CHANGE -> {
             GuideStageColumn(cue = "Tap coins to match the exact target total") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GuideTargetBadge(text = "35¢", color = TrophyGoldDark)
+                    GuideTargetBadge(text = "35¢", color = GoldText)
                     GuideOptionBox(label = "25¢", highlighted = true, highlightColor = TrophyGold, size = 40.dp)
                     GuideOptionBox(label = "10¢", highlighted = isAlt, highlightColor = SkyPrimary, size = 40.dp)
                 }
@@ -931,7 +935,7 @@ fun MiniGameHowToDemo(
         MiniGameType.STOP_THE_BAR -> {
             GuideStageColumn(cue = "Tap STOP right inside the green zone") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GuideTargetBadge(text = "▬ █ ▬", color = MintSuccessDark)
+                    GuideTargetBadge(text = "▬ █ ▬", color = MintText)
                     GuidePillChoice(label = "STOP!", active = isAlt, color = CoralHero)
                 }
             }
@@ -952,7 +956,7 @@ fun MiniGameHowToDemo(
         MiniGameType.QUICK_REFLEX -> {
             GuideStageColumn(cue = "Wait on red/amber — smash GO on green!") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GuideTargetBadge(text = if (isAlt) "● GREEN" else "● RED", color = if (isAlt) MintSuccessDark else CoralHero)
+                    GuideTargetBadge(text = if (isAlt) "● GREEN" else "● RED", color = if (isAlt) MintText else CoralHero)
                     GuidePillChoice(label = if (isAlt) "GO!" else "WAIT", active = isAlt, color = MintSuccess)
                 }
             }
@@ -973,7 +977,7 @@ fun MiniGameHowToDemo(
         MiniGameType.ALPHABET_ORDER -> {
             GuideStageColumn(cue = "Check A→Z or Z→A and tap the winning letter") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GuideTargetBadge(text = "A → Z", color = SkyPrimaryDark)
+                    GuideTargetBadge(text = "A → Z", color = SkyText)
                     GuideOptionBox(label = "D", highlighted = isAlt, highlightColor = MintSuccess, size = 38.dp)
                     GuideOptionBox(label = "M", highlighted = false, size = 38.dp)
                 }
@@ -1007,7 +1011,7 @@ fun MiniGameHowToDemo(
             GuideStageColumn(cue = "Rotate the shape clockwise by the shown angle") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     GuideTargetBadge(text = "90° ↻", color = CoralHero)
-                    GuideOptionBox(label = "┏", highlighted = isAlt, highlightColor = InkPrimary, size = 40.dp)
+                    GuideOptionBox(label = "┏", highlighted = isAlt, highlightColor = DarkStageSurfaceBg, size = 40.dp)
                 }
             }
         }
@@ -1042,7 +1046,7 @@ fun MiniGameHowToDemo(
         MiniGameType.MOST_COMMON -> {
             GuideStageColumn(cue = "Tap whichever symbol appears the most times") {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    GuideTargetBadge(text = "★ ★ ★ ● ★", color = TrophyGoldDark)
+                    GuideTargetBadge(text = "★ ★ ★ ● ★", color = GoldText)
                     GuideOptionBox(label = "★", highlighted = isAlt, highlightColor = TrophyGold, size = 36.dp)
                 }
             }
@@ -1069,7 +1073,7 @@ fun MiniGameHowToDemo(
             GuideStageColumn(cue = "Match the colored emblem to its dark shadow") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     GuideOptionBox(label = "★", highlighted = true, highlightColor = TrophyGold, size = 40.dp)
-                    GuideOptionBox(label = "★", highlighted = isAlt, highlightColor = InkPrimary, size = 40.dp)
+                    GuideOptionBox(label = "★", highlighted = isAlt, highlightColor = DarkStageSurfaceBg, size = 40.dp)
                 }
             }
         }

@@ -9,18 +9,20 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import me.mindrush.ui.theme.CoralHero
-import me.mindrush.ui.theme.CoralHeroBright
-import me.mindrush.ui.theme.InkPrimary
-import me.mindrush.ui.theme.MemoryViolet
-import me.mindrush.ui.theme.MintSuccess
-import me.mindrush.ui.theme.SkyPrimary
-import me.mindrush.ui.theme.StudioSurfaceWhite
-import me.mindrush.ui.theme.TrophyGold
-import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.LightMindRushPalette
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+private val CoralHero get() = LightMindRushPalette.coralHero
+private val CoralHeroBright get() = LightMindRushPalette.coralHeroBright
+private val InkPrimary get() = LightMindRushPalette.inkPrimary
+private val MemoryViolet get() = LightMindRushPalette.memoryViolet
+private val MintSuccess get() = LightMindRushPalette.mintSuccess
+private val SkyPrimary get() = LightMindRushPalette.skyPrimary
+private val StudioSurfaceWhite get() = LightMindRushPalette.surfaceWhite
+private val TrophyGold get() = LightMindRushPalette.trophyGold
+private val TrophyGoldDark get() = LightMindRushPalette.trophyGoldDark
 
 // 31. Bigger Side: Two comparison cards with > chevron
 internal fun DrawScope.drawBiggerSumArt(cx: Float, cy: Float, r: Float) {
