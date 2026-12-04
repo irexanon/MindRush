@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mindrush_splash_bg">#FFF7F9FC</color>
+    <color name="mindrush_coral">#FFF26D44</color>
+    <color name="mindrush_sky">#FF3CA3FA</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
