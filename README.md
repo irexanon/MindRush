@@ -1,137 +1,102 @@
-# Mind Rush (Offline Android Game)
+# Mind Rush (Android Brain Arena · v2.0)
 
-**Mind Rush** is a 100% offline Android puzzle, math, memory, and reaction game built with **Kotlin** and **Jetpack Compose**.  
-Players compete in fast 3-round matches against smart AI bots, practice individual mini-games, complete a daily challenge, and climb **25 Animal Ranks** (from **Sparrow** to **Phoenix**)—all stored locally on the phone with zero internet or login required.
-
----
-
-## Quick Start for Vibecoders
-
-If you are opening this project for the first time, here is the big picture in 30 seconds:
-- **No backend, no API keys, no server.** Everything runs locally on Android.
-- **No external image or music files for gameplay.** All mini-game graphics are drawn in code (`Canvas`), and all sound effects + background music are generated mathematically in code (`WAV` synthesis in `ui/audio/`).
-- **One ViewModel rules the app:** `MindRushViewModel` holds the player's profile, match timer, scores, and current round state, and saves everything into a local SQLite database via **Room**.
+**Mind Rush** is an Android cognitive training and 1v1 brain-battle game built with **Kotlin** and **Jetpack Compose**.  
+Players test their **Speed, Judgment, Calculation, Accuracy, Observation, and Memory** across **50 fast-paced 20-second mini-games**, compete in **1v1 Live Matches** or **Guest Practice Mode**, and climb **25 Animal Ranks** (from **Sparrow** to **Phoenix**).
 
 ---
 
-## Tech Stack & Android SDK
+## What's New in v2.0
 
-| Layer | Technology / Version | What It Does (Plain English) |
+- **50 Playable Mini-Games:** Expanded from 30 to 50 distinct mini-games (`originalId` 0–50), each with custom vector Canvas artwork and an interactive How-To-Play demo.
+- **Google Sign-In & Guest Practice Mode:**
+  - **Signed-In Players** get cloud-synced profile stats, personal high scores, match history, and access to **1v1 Live Matches**.
+  - **Guest Players** enter **Practice Mode** immediately with 1-tap Google Sign-In upgrade prompts in the Dashboard, Profile, and Live Match card.
+- **Live 1v1 Matchmaking:** Real-time Firestore matchmaking searches for an online opponent for 8 seconds with adaptive rival pairing if no live player joins in time.
+- **Rewarded Ad Unlocks & Pre-Game Interstitials (Google AdMob):**
+  - **12 starter mini-games** are unlocked free out of the box (2 per skill axis).
+  - **38 mini-games** unlock locally on the device via Google AdMob Rewarded Video (`onUserEarnedReward`), persisting until the app is reinstalled.
+- **Google Play In-App Updates:** Built-in Flexible & Immediate Play Store update detection with custom Mind Rush update/restart dialogs (`PlayUpdateManager` + `PlayUpdatePopups`).
+
+---
+
+## Tech Stack & Architecture
+
+| Layer | Technology / Version | Purpose |
 |---|---|---|
-| **Language** | Kotlin `2.4.21` (Java `11` bytecode) | Modern Android programming language |
-| **Android SDK** | `minSdk 24` (Android 7.0) · `targetSdk 36` · `compileSdk 36.1` | Runs on almost all Android phones (7.0+) up to Android 16 |
-| **Build Tool** | Android Gradle Plugin `9.1.1` · Gradle `9.3.1` | Compiles code, shrinks release APK (`R8`), and packages the app |
-| **UI Framework** | Jetpack Compose (BOM `2024.09.00`) + Material 3 | Builds all screens, buttons, animations, and custom `Canvas` art |
-| **Navigation & Lifecycle** | Lifecycle / ViewModel `2.8.7` · Navigation Compose `2.8.9` | Manages screen state, auto-pause when leaving app, and back button |
-| **Local Database** | Room `2.7.0` + KSP `2.3.5` + `SharedPreferences` | Saves XP, high scores, 6-axis skill chart, match history, and audio toggles |
-| **Async / Concurrency** | Kotlin Coroutines `1.10.2` + `StateFlow` | Runs 20-second round timers and database saves smoothly without lag |
-| **Audio Engine** | Android `SoundPool` + `MediaPlayer` + Custom PCM Synth | Generates marimba SFX + looping lounge/arcade music right on device |
-| **Testing** | JUnit `4.13.2` · Robolectric `4.16.1` · Coroutines Test | Verifies game catalog, puzzle math, bot scaling, and scoring rules |
+| **Language** | Kotlin `2.4.21` (Java `11` bytecode) | App logic, ViewModels, Compose UI, and game engines |
+| **Android SDK** | `minSdk 24` · `targetSdk 36` · `compileSdk 36.1` | Supports Android 7.0 through Android 16 |
+| **Build Tool** | Android Gradle Plugin `9.1.1` · Gradle `9.3.1` | Builds, R8-minifies, and bundles APK/AAB outputs |
+| **UI Framework** | Jetpack Compose (BOM `2024.09.00`) + Material 3 | Screens, tactile 3D controls, charts, and Canvas mini-games |
+| **Auth & Cloud** | Firebase Auth + Firestore + Jetpack Credential Manager | Google Sign-In, cloud profile/history sync, and Live 1v1 rooms |
+| **Local Storage** | Room `2.7.0` + KSP `2.3.5` + `SharedPreferences` | Local game unlocks, offline cache, daily streaks, and audio settings |
+| **Monetization** | Google Mobile Ads SDK (`play-services-ads 23.6.0`) | Pre-game Interstitials & Rewarded Video game unlocks |
+| **Updates** | Google Play App Update (`play:app-update-ktx 2.1.0`) | In-app Play Store update prompts & background download install |
+| **Audio Engine** | Android `SoundPool` + `MediaPlayer` + Custom PCM Synth | Procedural marimba SFX & looping Hub/Gameplay C-Major music |
+| **Testing** | JUnit `4.13.2` · Robolectric `4.16.1` · Coroutines Test | Verifies 50-game catalog, puzzles, scoring, and rival scaling |
+
+### MVVM Data Flow
+
+1. **UI Screens (`ui/screens/`)** observe reactive `StateFlow` streams from `MindRushViewModel`.
+2. **`MindRushViewModel`** coordinates match timers, live matchmaking state, AdMob gates, and sound effects.
+3. **`MindRushRepository` + `MindRushCloudManager`** persist stats, history, and local device unlocks in **Room**, syncing signed-in progress & 1v1 rooms with **Firebase Firestore**.
+4. **`MiniGameStageDispatcher`** renders the active mini-game board and streams `(isCorrect, reactionTimeMs)` into `ScoringEngine`.
 
 ---
 
-## Architecture (How Data Flows)
-
-Mind Rush uses a simple **MVVM (Model – View – ViewModel)** pattern. Think of it as 4 clean layers:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│ 1. UI Screens (Jetpack Compose)                             │
-│    Reads state & draws buttons, charts, and mini-games      │
-└──────────────────────────▲──────────────────┬───────────────┘
-                           │ StateFlow        │ User Taps
-┌──────────────────────────┴──────────────────▼───────────────┐
-│ 2. MindRushViewModel                                        │
-│    Runs round clocks, bot score timeline, & game state      │
-└──────────────────────────▲──────────────────┬───────────────┘
-                           │ Flow / Suspend   │ Save / Load
-┌──────────────────────────┴──────────────────▼───────────────┐
-│ 3. MindRushRepository                                       │
-│    Calculates XP, rank-ups, 6-axis skills, & daily streaks  │
-└──────────────────────────▲──────────────────┬───────────────┘
-                           │                  │
-┌──────────────────────────┴──────────────────▼───────────────┐
-│ 4. Room Database (SQLite) + SharedPreferences               │
-│    mindrush_offline.db (Profile, History, Records, Daily)   │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### How a Match Works Step-by-Step
-1. Player taps **Quick Match**, **Daily Workout**, **Custom Mix**, **Grade Exam**, or **Solo Practice**.
-2. `MindRushViewModel` picks the mini-games, creates a deterministic seed, and generates an AI bot rival scaled to the player's current rank.
-3. `BattleSessionScreen` walks through: **Match Briefing** -> **How-To Guide** -> **Ready / Go!** -> **20s Active Round** -> **Results**.
-4. During the round, `MiniGameStageDispatcher` loads the active mini-game Composable and reports `(isCorrect, reactionTimeMs)` back to the ViewModel.
-5. `ScoringEngine` calculates base points + speed bonus + streak bonus, plays a rising pentatonic chime, and updates the database when the match ends.
-
----
-
-## Project Folder Map (Where Everything Lives)
-
-If you want to change something, here is the exact file to open:
+## Project Folder Map
 
 ```text
 app/src/main/java/me/mindrush/
-├── MainActivity.kt                  # App entry point, edge-to-edge setup, auto-pauses round & music on ON_PAUSE
+├── MainActivity.kt                  # Edge-to-edge host, lifecycle pause, AdMob & Play Update init
 │
-├── model/                           # Pure Kotlin rules & puzzle math (no Android UI here)
-│   ├── MindRushModels.kt            # Mini-game catalog, 6 skill axes, 25 Animal Ranks, ScoringEngine, Bot AI
-│   └── MiniGamePuzzles.kt           # Deterministic puzzle generators for every mini-game
+├── model/
+│   ├── MindRushModels.kt            # 50-game catalog, 12 starter IDs, 6 axes, 25 Animal Grades, ScoringEngine
+│   └── MiniGamePuzzles.kt           # Deterministic puzzle generators for mini-games
 │
-├── data/                            # Local storage & progression math
-│   ├── MindRushRepository.kt        # Saves XP, rank promotions, daily activity, favorites, & match history
-│   └── local/MindRushDatabase.kt    # Room tables (profile, game_records, daily_activity, solo/battle history)
+├── data/
+│   ├── MindRushRepository.kt        # Local XP, rank progression, battle history, and device-local unlocks
+│   ├── local/MindRushDatabase.kt    # Room database schema (profile, game_records, daily_activity, history)
+│   └── cloud/MindRushCloudManager.kt# Google Sign-In (CredentialManager), Firestore sync, & 1v1 Live rooms
 │
 └── ui/
-    ├── viewmodel/
-    │   └── MindRushViewModel.kt     # Central brain: timers, round transitions, bot pacing, & persisted settings
-    │
-    ├── audio/                       # 100% procedural audio (no external audio assets needed)
-    │   ├── GameSoundEngine.kt       # SoundPool SFX (combo chimes, clicks, countdown) + MediaPlayer BGM controller
-    │   └── GameMusicSynth.kt        # Synthesizes 8-bar Hub Lounge (102 BPM) & Gameplay Dash (118 BPM) WAV loops
-    │
-    ├── theme/
-    │   └── Theme.kt                 # Colors, gradients, font families, and Material 3 theme
-    │
-    ├── components/                  # Reusable custom UI & Canvas drawings
-    │   ├── BrainIllustrations.kt    # Hero brain mascot, gauges, weekly bars, & trend charts
-    │   ├── GameUiKit.kt             # 3D tactile buttons, Tug-of-War HUD, roulette wheel, rank crests, confetti
-    │   ├── HexRadarChart.kt         # 6-axis hexagon skill chart (Speed, Judgment, Math, Accuracy, Focus, Memory)
-    │   └── MiniGameArtworks.kt      # Custom vector artwork icons for every mini-game
-    │
-    └── screens/                     # App screens & playable mini-games
-        ├── SplashAndOnboardingScreens.kt  # Splash screen, 3 welcome slides, & blank profile setup
-        ├── MindRushHubScreens.kt          # Main 4-tab shell (Home, Explore, Ranks, Profile) + tablet NavigationRail
-        ├── GameDetailBriefingScreen.kt    # Game details, personal best, favorite toggle, & Rank-Up Test intro
-        ├── BattleSessionScreen.kt         # Match flow host, pause overlay, audio toggles, & post-match summaries
-        ├── ProfileTabScreen.kt            # Player stats, skill links, & recent best games
-        ├── RedesignSubScreens.kt          # Skill Chart, Animal Ranks, Insights, Match History, Custom Mix, Settings
-        └── games/                         # Actual playable mini-game screens
-            ├── MiniGameDispatcher.kt      # Routes each mini-game ID to its live Canvas & How-To demo
-            ├── CalculationGames.kt        # Math & number mini-games
-            ├── MemoryGames.kt             # Sequence, card-flip, & recall mini-games
-            ├── JudgmentGames.kt           # Stroop, flick, RPS, & quick-decision mini-games
-            └── ObservationGames.kt        # Pattern, gear, reflection, & visual-focus mini-games
+    ├── ads/AdMobManager.kt          # Google AdMob Interstitial & on-demand Rewarded Ad controller
+    ├── updates/                     # Google Play In-App Updates controller + studio update dialogs
+    ├── viewmodel/MindRushViewModel.kt
+    ├── audio/                       # Procedural SoundPool SFX + MediaPlayer WAV synth loops
+    ├── theme/Theme.kt               # Colors, gradients, typography, and Material 3 theme
+    ├── components/                  # Custom Canvas artwork (MiniGameArtworks + Extra), HUDs, radar chart
+    └── screens/
+        ├── SplashAndOnboardingScreens.kt # Splash, onboarding slides, & Google/Guest sign-in sheet
+        ├── MindRushHubScreens.kt         # Home, Training (50 games), Profile tabs + adaptive NavigationRail
+        ├── GameDetailBriefingScreen.kt   # Game stats, Watch Ad to Unlock CTA, & Live Match gating
+        ├── BattleSessionScreen.kt        # Matchmaking ("Finding Opponent"), active rounds, & results
+        ├── ProfileTabScreen.kt           # Account status badge, grade progress, & quick navigation
+        ├── RedesignSubScreens.kt         # Radar, Animal Grades, Insights, Match History, Custom Mix, Settings
+        └── games/                        # All 50 playable mini-game boards + MiniGameDispatcher
 ```
 
 ---
 
-## Audio & Psychology Design Notes
+## Play Store Production Checklist
 
-- **Growth-Mindset UX:** No harsh failure labels or punishing energy/hearts timers; losses show constructive strategy tips based on your lowest-scoring round, and AI bots are clearly labeled.
-- **Calm Urgency:** No jarring full-screen camera shakes or flashing red borders on timers; How-To guides wait for `"Tap to Start"` so players aren't rushed.
-- **Harmonic Adaptive Music:** Both background tracks are synthesized in **C Major** so every pentatonic combo chime (`C5–G6`) harmonizes naturally with the music:
-  - **Hub / Menus:** `102 BPM` warm lounge groove (electric piano chords, bass, melody, soft drums).
-  - **Active Rounds:** `118 BPM` upbeat arcade-puzzle groove to support steady focus.
-- **Accessibility:** Colorblind mode adds distinct geometric shapes (`● ▲ ■ ◆`) onto color tiles, and Sound Effects / Background Music / Haptics each have independent toggles in **Settings** and the **Pause Menu**.
+### 1. Replace AdMob Test IDs with Live IDs
+Before publishing to Google Play, swap the official Google test IDs in two places:
+- **AdMob App ID** in `app/src/main/AndroidManifest.xml` (`com.google.android.gms.ads.APPLICATION_ID`)
+- **Ad Unit IDs** in `app/src/main/java/me/mindrush/ui/ads/AdMobManager.kt`:
+  - `INTERSTITIAL_AD_UNIT_ID`
+  - `REWARDED_AD_UNIT_ID`
+
+### 2. Firebase Firestore Rules
+Deploy `firestore.rules` to your Firebase project so authenticated user profiles, match history, and `live_matches` rooms remain protected by zero-trust ownership rules.
 
 ---
 
-## Build, Test & Release Commands
+## Build, Test & Automated Release
 
-> **Note:** Always run `gradle` directly (`./gradlew` is not used in this container).
+> **Note:** Use `gradle` directly in this environment.
 
 ```bash
-# Run core logic unit tests (puzzles, bot scaling, scoring)
+# Run unit tests (50-game catalog, puzzles, bot scaling, scoring)
 gradle :app:testDebugUnitTest --tests "com.example.ExampleUnitTest"
 
 # Build Debug APK
@@ -142,8 +107,10 @@ gradle :app:assembleRelease :app:bundleRelease
 ```
 
 ### Automated GitHub Release (`.github/workflows/android-release.yml`)
-Pushing to `main` runs the unit tests automatically. Pushing a version tag like `v1.0.0` also builds and attaches `MindRush-release.apk` and `MindRush-release.aab` to a GitHub Release using these repository secrets:
-- `KEYSTORE_BASE64` — Base64-encoded `.jks` upload keystore
-- `STORE_PASSWORD` — Keystore password
-- `KEY_PASSWORD` — Key password
-- `KEY_ALIAS` — Signing key alias (`upload`)
+1. Increment `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Push changes to `main` to run CI unit tests automatically.
+3. Push a version tag such as `v2.0.0` to build and publish `MindRush-release.apk` and `MindRush-release.aab` to GitHub Releases using these repository secrets:
+   - `KEYSTORE_BASE64` — Base64-encoded `.jks` upload keystore
+   - `STORE_PASSWORD` — Keystore password
+   - `KEY_PASSWORD` — Key password
+   - *(Key alias in `app/build.gradle.kts` is configured as `upload`)*
