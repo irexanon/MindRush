@@ -7,6 +7,43 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:980451375905:android:d32665ae32eab36ae19c60",
+        "android_client_info": {
+          "package_name": "com.mindrush"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "980451375905-7na2gohmjdceaec1t89os23jud4t76ib.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mindrush",
+            "certificate_hash": "e10e2a7da5b129370fba36034ee10bde48a61dc4"
+          }
+        },
+        {
+          "client_id": "980451375905-lhh45qithp54a4dj1pb1ipfs7dl71hq5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBt70Pb801_c28CEOdejWqyr1XzPnSWvEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "980451375905-lhh45qithp54a4dj1pb1ipfs7dl71hq5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:980451375905:android:35758dad497ed9d8e19c60",
         "android_client_info": {
           "package_name": "me.mindrush.cvfsig"
