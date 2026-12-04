@@ -3,11 +3,18 @@ import UIKit
 import ComposeApp
 
 struct ComposeMultiplatformContainerView: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> UIViewController {
+    typealias UIViewControllerType = UIViewController
+
+    func makeUIViewController(
+        context: UIViewControllerRepresentableContext<ComposeMultiplatformContainerView>
+    ) -> UIViewController {
         MainViewControllerKt.MainViewController()
     }
 
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+    func updateUIViewController(
+        _ uiViewController: UIViewController,
+        context: UIViewControllerRepresentableContext<ComposeMultiplatformContainerView>
+    ) {}
 }
 
 @main
