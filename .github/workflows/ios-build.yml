@@ -33,7 +33,21 @@ jobs:
           fi
           xcodegen generate
 
-      - name: Build iOS App for Simulator (Unsigned)
+      - name: Build iOS App for Physical iPhone Device (iphoneos arm64, Unsigned)
+        working-directory: iosApp
+        run: |
+          xcodebuild build \
+            -project MindRush.xcodeproj \
+            -scheme MindRush \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Build iOS App for iOS Simulator (iphonesimulator)
         working-directory: iosApp
         run: |
           xcodebuild build \
@@ -41,25 +55,27 @@ jobs:
             -scheme MindRush \
             -sdk iphonesimulator \
             -configuration Release \
-            -derivedDataPath build \
+            -derivedDataPath build-sim \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Package Simulator App & unsigned .ipa bundle
+      - name: Package Physical iPhone .ipa & Simulator .app.zip
         working-directory: iosApp
         run: |
           mkdir -p artifacts/Payload
-          APP_PATH=$(find build/Build/Products -name "MindRush.app" | head -n 1)
-          echo "Found built app at: $APP_PATH"
-          cp -R "$APP_PATH" artifacts/MindRush-Simulator.app
-          cp -R "$APP_PATH" artifacts/Payload/MindRush.app
+          DEVICE_APP_PATH=$(find build-device/Build/Products -name "MindRush.app" | head -n 1)
+          SIM_APP_PATH=$(find build-sim/Build/Products -name "MindRush.app" | head -n 1)
+          echo "Device app: $DEVICE_APP_PATH"
+          echo "Simulator app: $SIM_APP_PATH"
+          cp -R "$DEVICE_APP_PATH" artifacts/Payload/MindRush.app
+          cp -R "$SIM_APP_PATH" artifacts/MindRush-Simulator.app
           cd artifacts
+          zip -r MindRush-iPhone-unsigned.ipa Payload
           zip -r MindRush-Simulator.app.zip MindRush-Simulator.app
-          zip -r MindRush-unsigned.ipa Payload
           rm -rf Payload MindRush-Simulator.app
 
-      - name: Upload iOS Build Artifacts (.app.zip & .ipa)
+      - name: Upload iOS Build Artifacts (.ipa for iPhone & .app.zip for Simulator)
         uses: actions/upload-artifact@v4
         with:
           name: mindrush-ios-xcode-build
