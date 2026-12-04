@@ -1,0 +1,49 @@
+name: MindRush
+options:
+  bundleIdPrefix: com.mindrush
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: 5.9
+    MARKETING_VERSION: 2.1.0
+    CURRENT_PROJECT_VERSION: 3
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+targets:
+  MindRush:
+    type: application
+    platform: iOS
+    sources:
+      - path: MindRush
+        excludes:
+          - "*.example"
+    info:
+      path: MindRush/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mindrush
+        INFOPLIST_FILE: MindRush/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+  MindRushTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MindRushTests
+    dependencies:
+      - target: MindRush
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mindrush.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  MindRush:
+    build:
+      targets:
+        MindRush: all
+        MindRushTests: [test]
+    test:
+      targets:
+        - MindRushTests

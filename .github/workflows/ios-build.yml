@@ -1,0 +1,66 @@
+name: iOS Xcode Build & Test CI
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Build & Test iOS App on macOS Xcode
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Xcode & Swift toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen & generate MindRush.xcodeproj
+        working-directory: iosApp
+        run: |
+          if ! command -v xcodegen &> /dev/null; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Build iOS App for Simulator (Unsigned)
+        working-directory: iosApp
+        run: |
+          xcodebuild build \
+            -project MindRush.xcodeproj \
+            -scheme MindRush \
+            -sdk iphonesimulator \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package Simulator App & unsigned .ipa bundle
+        working-directory: iosApp
+        run: |
+          mkdir -p artifacts/Payload
+          APP_PATH=$(find build/Build/Products -name "MindRush.app" | head -n 1)
+          echo "Found built app at: $APP_PATH"
+          cp -R "$APP_PATH" artifacts/MindRush-Simulator.app
+          cp -R "$APP_PATH" artifacts/Payload/MindRush.app
+          cd artifacts
+          zip -r MindRush-Simulator.app.zip MindRush-Simulator.app
+          zip -r MindRush-unsigned.ipa Payload
+          rm -rf Payload MindRush-Simulator.app
+
+      - name: Upload iOS Build Artifacts (.app.zip & .ipa)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindrush-ios-xcode-build
+          path: iosApp/artifacts/
