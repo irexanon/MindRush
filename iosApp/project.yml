@@ -14,9 +14,7 @@ targets:
       - path: MindRush
         excludes:
           - "*.example"
-          - "MindRushGameplayView.swift"
-          - "MindRushStore.swift"
-          - "MindRushTheme.swift"
+          - "Entitlements.plist"
       - path: ../app/src/main/res/font
         buildPhase: resources
     dependencies:
@@ -36,6 +34,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.mindrush
         PRODUCT_NAME: MindRush
         INFOPLIST_FILE: MindRush/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MindRush/Entitlements.plist
         MARKETING_VERSION: "2.1"
         CURRENT_PROJECT_VERSION: "3"
         SWIFT_VERSION: "5.9"
