@@ -13,17 +13,34 @@ permissions:
 
 jobs:
   build-ios:
-    name: Build & Test iOS App on macOS Xcode
+    name: Build & Test iOS App (Kotlin Multiplatform + Compose Multiplatform)
     runs-on: macos-15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify Xcode & Swift toolchain
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Verify Xcode, Swift & Gradle toolchain
         run: |
           xcodebuild -version
           swift --version
+          gradle --version
+
+      - name: Compile Kotlin Multiplatform + Compose Multiplatform iOS Frameworks (iosArm64 & iosSimulatorArm64)
+        working-directory: kmpIos
+        run: |
+          gradle :composeApp:linkReleaseFrameworkIosArm64 :composeApp:linkReleaseFrameworkIosSimulatorArm64 --no-daemon
 
       - name: Install XcodeGen & generate MindRush.xcodeproj
         working-directory: iosApp
@@ -31,31 +48,41 @@ jobs:
           if ! command -v xcodegen &> /dev/null; then
             brew install xcodegen
           fi
+          mkdir -p Frameworks
+          cp -R ../kmpIos/composeApp/build/bin/iosArm64/releaseFramework/ComposeApp.framework Frameworks/ComposeApp.framework
           xcodegen generate
 
-      - name: Build iOS App for Physical iPhone Device (iphoneos arm64, Unsigned)
+      - name: Build KMP Compose Multiplatform iOS App for Physical iPhone (iphoneos arm64)
         working-directory: iosApp
         run: |
+          rm -rf Frameworks/ComposeApp.framework
+          cp -R ../kmpIos/composeApp/build/bin/iosArm64/releaseFramework/ComposeApp.framework Frameworks/ComposeApp.framework
           xcodebuild build \
             -project MindRush.xcodeproj \
             -scheme MindRush \
             -sdk iphoneos \
             -configuration Release \
             -derivedDataPath build-device \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             AD_HOC_CODE_SIGNING_ALLOWED=YES
 
-      - name: Build iOS App for iOS Simulator (iphonesimulator)
+      - name: Build KMP Compose Multiplatform iOS App for iOS Simulator (iphonesimulator arm64)
         working-directory: iosApp
         run: |
+          rm -rf Frameworks/ComposeApp.framework
+          cp -R ../kmpIos/composeApp/build/bin/iosSimulatorArm64/releaseFramework/ComposeApp.framework Frameworks/ComposeApp.framework
           xcodebuild build \
             -project MindRush.xcodeproj \
             -scheme MindRush \
             -sdk iphonesimulator \
             -configuration Release \
             -derivedDataPath build-sim \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
@@ -74,9 +101,10 @@ jobs:
           zip -r MindRush-iPhone-unsigned.ipa Payload
           zip -r MindRush-Simulator.app.zip MindRush-Simulator.app
           rm -rf Payload MindRush-Simulator.app
+          ls -lh
 
       - name: Upload iOS Build Artifacts (.ipa for iPhone & .app.zip for Simulator)
         uses: actions/upload-artifact@v4
         with:
-          name: mindrush-ios-xcode-build
+          name: mindrush-ios-kmp-xcode-build
           path: iosApp/artifacts/

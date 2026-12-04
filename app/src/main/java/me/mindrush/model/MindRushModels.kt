@@ -1116,7 +1116,7 @@ object BotOpponentGenerator {
         playerGradeIndex: Int,
         playerRating: Int,
         playerRadar: CognitiveRadarScores,
-        seed: Long = System.currentTimeMillis(),
+        seed: Long = PlatformTime.currentTimeMillis(),
         pace: ChallengerPace = ChallengerPace.BALANCED
     ): BotRivalProfile {
         val rng = Random(seed)

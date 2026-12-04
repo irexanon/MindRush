@@ -1109,7 +1109,7 @@ private data class ClockProblem(
     val minute: Int,
     val options: List<String>
 ) {
-    val answerText: String get() = "%d:%02d".format(hour, minute)
+    val answerText: String get() = "$hour:${minute.toString().padStart(2, '0')}"
 }
 
 @Composable
@@ -1125,12 +1125,12 @@ fun ClockFlipGameCanvas(
         val rng = Random(roundSeed + qIndex * 7411L)
         val hour = rng.nextInt(1, 13)
         val minute = listOf(0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)[rng.nextInt(12)]
-        val answer = "%d:%02d".format(hour, minute)
+        val answer = "$hour:${minute.toString().padStart(2, '0')}"
         val opts = mutableSetOf(answer)
         while (opts.size < 4) {
             val h = if (rng.nextBoolean()) hour else ((hour + rng.nextInt(1, 5) - 1) % 12) + 1
             val m = listOf(0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)[rng.nextInt(12)]
-            opts.add("%d:%02d".format(h, m))
+            opts.add("$h:${m.toString().padStart(2, '0')}")
         }
         ClockProblem(hour, minute, opts.shuffled(rng))
     }

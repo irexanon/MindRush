@@ -1,6 +1,5 @@
 package me.mindrush.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -13,14 +12,9 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import me.mindrush.R
 
 // =====================================================================
 // MINDRUSH — REFINED COMPETITIVE GAME TYPOGRAPHY & COLOR SYSTEM
@@ -28,50 +22,10 @@ import me.mindrush.R
 // Dual Daylight & Midnight Studio Theme Palettes
 // =====================================================================
 
-@OptIn(ExperimentalTextApi::class)
-private fun variableWeightFont(
-    variableResId: Int,
-    fallbackStaticResId: Int,
-    weight: FontWeight
-): Font = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-    Font(
-        resId = variableResId,
-        weight = weight,
-        variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight))
-    )
-} else {
-    Font(resId = fallbackStaticResId, weight = weight)
-}
-
-val DisplayFont = FontFamily(
-    variableWeightFont(R.font.plus_jakarta_sans, R.font.roboto_regular, FontWeight.Normal),
-    variableWeightFont(R.font.plus_jakarta_sans, R.font.roboto_medium, FontWeight.Medium),
-    variableWeightFont(R.font.plus_jakarta_sans, R.font.roboto_medium, FontWeight.SemiBold),
-    variableWeightFont(R.font.plus_jakarta_sans, R.font.roboto_bold, FontWeight.Bold),
-    variableWeightFont(R.font.plus_jakarta_sans, R.font.roboto_bold, FontWeight.ExtraBold),
-    variableWeightFont(R.font.plus_jakarta_sans, R.font.roboto_bold, FontWeight.Black)
-)
-
-val BodyFont = FontFamily(
-    variableWeightFont(R.font.inter, R.font.roboto_regular, FontWeight.Normal),
-    variableWeightFont(R.font.inter, R.font.roboto_medium, FontWeight.Medium),
-    variableWeightFont(R.font.inter, R.font.roboto_medium, FontWeight.SemiBold),
-    variableWeightFont(R.font.inter, R.font.roboto_bold, FontWeight.Bold),
-    variableWeightFont(R.font.inter, R.font.roboto_bold, FontWeight.ExtraBold),
-    variableWeightFont(R.font.inter, R.font.roboto_bold, FontWeight.Black)
-)
-
 val GoogleSansFont = DisplayFont
 val RobotoBodyFont = BodyFont
 val ArcadeDisplayFont = DisplayFont
 val GameBodyFont = BodyFont
-
-val TelemetryMonoFont = FontFamily(
-    variableWeightFont(R.font.jetbrains_mono, R.font.roboto_mono_medium, FontWeight.Normal),
-    variableWeightFont(R.font.jetbrains_mono, R.font.roboto_mono_medium, FontWeight.Medium),
-    variableWeightFont(R.font.jetbrains_mono, R.font.roboto_mono_bold, FontWeight.SemiBold),
-    variableWeightFont(R.font.jetbrains_mono, R.font.roboto_mono_bold, FontWeight.Bold)
-)
 
 val AvatarSwatchColors = listOf(
     Color(0xFF8E73E8), // Violet

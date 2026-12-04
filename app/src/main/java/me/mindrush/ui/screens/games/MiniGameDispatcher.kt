@@ -82,10 +82,10 @@ val LocalRoundElapsedMs = compositionLocalOf { 0L }
 
 suspend fun pauseAwareDelay(durationMs: Long, isPausedProvider: () -> Boolean) {
     var remaining = durationMs
-    var lastMs = System.nanoTime() / 1_000_000L
+    var lastMs = me.mindrush.model.PlatformTime.nanoTime() / 1_000_000L
     while (remaining > 0L) {
         delay(remaining.coerceAtMost(35L))
-        val nowMs = System.nanoTime() / 1_000_000L
+        val nowMs = me.mindrush.model.PlatformTime.nanoTime() / 1_000_000L
         if (!isPausedProvider()) {
             remaining -= (nowMs - lastMs).coerceAtLeast(0L)
         }
@@ -100,11 +100,11 @@ suspend fun runPauseAwareAnimation(
 ) {
     val totalMs = durationMs.coerceAtLeast(1).toFloat()
     var elapsedMs = 0f
-    var lastNs = System.nanoTime()
+    var lastNs = -1L
     onProgress(0f)
     while (elapsedMs < totalMs) {
         withFrameNanos { frameNs ->
-            val dtMs = ((frameNs - lastNs) / 1_000_000f).coerceIn(0f, 64f)
+            val dtMs = if (lastNs < 0L) 0f else ((frameNs - lastNs) / 1_000_000f).coerceIn(0f, 64f)
             lastNs = frameNs
             if (!isPausedProvider()) {
                 elapsedMs = (elapsedMs + dtMs).coerceAtMost(totalMs)
@@ -125,10 +125,10 @@ fun rememberPauseAwareLoopProgress(
     LaunchedEffect(durationMs, pingPong) {
         val period = durationMs.coerceAtLeast(1).toFloat()
         var elapsed = 0f
-        var lastNs = System.nanoTime()
+        var lastNs = -1L
         while (true) {
             withFrameNanos { frameNs ->
-                val dtMs = ((frameNs - lastNs) / 1_000_000f).coerceIn(0f, 64f)
+                val dtMs = if (lastNs < 0L) 0f else ((frameNs - lastNs) / 1_000_000f).coerceIn(0f, 64f)
                 lastNs = frameNs
                 if (!pausedState) {
                     elapsed += dtMs

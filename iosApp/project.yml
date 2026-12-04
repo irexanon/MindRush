@@ -4,46 +4,50 @@ options:
   deploymentTarget:
     iOS: "16.0"
   xcodeVersion: "16.0"
-settings:
-  base:
-    SWIFT_VERSION: 5.9
-    MARKETING_VERSION: 2.1.0
-    CURRENT_PROJECT_VERSION: 3
-    DEVELOPMENT_TEAM: ""
-    CODE_SIGN_STYLE: Automatic
+
 targets:
   MindRush:
     type: application
     platform: iOS
+    deploymentTarget: "16.0"
     sources:
       - path: MindRush
         excludes:
           - "*.example"
-    info:
-      path: MindRush/Info.plist
+          - "MindRushGameplayView.swift"
+          - "MindRushStore.swift"
+          - "MindRushTheme.swift"
+      - path: ../app/src/main/res/font
+        buildPhase: resources
+    dependencies:
+      - framework: Frameworks/ComposeApp.framework
+        embed: false
+      - sdk: UIKit.framework
+      - sdk: Foundation.framework
+      - sdk: QuartzCore.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreText.framework
+      - sdk: Metal.framework
+      - sdk: AVFoundation.framework
+      - sdk: AudioToolbox.framework
+      - sdk: Security.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mindrush
+        PRODUCT_NAME: MindRush
         INFOPLIST_FILE: MindRush/Info.plist
-        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "2.1"
+        CURRENT_PROJECT_VERSION: "3"
+        SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
-  MindRushTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - path: MindRushTests
-    dependencies:
-      - target: MindRush
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.mindrush.tests
-        GENERATE_INFOPLIST_FILE: YES
-schemes:
-  MindRush:
-    build:
-      targets:
-        MindRush: all
-        MindRushTests: [test]
-    test:
-      targets:
-        - MindRushTests
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        FRAMEWORK_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/Frameworks"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-ObjC"
+          - "-lc++"
+          - "-framework"
+          - "ComposeApp"

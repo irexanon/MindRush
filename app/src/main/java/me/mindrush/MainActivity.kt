@@ -13,9 +13,15 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import me.mindrush.data.MindRushRepository
+import me.mindrush.data.cloud.MindRushCloudManager
+import me.mindrush.data.local.MindRushDatabase
+import me.mindrush.data.network.NetworkMonitor
 import me.mindrush.ui.ads.AdMobManager
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.screens.MindRushApp
@@ -34,7 +40,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val vm: MindRushViewModel = viewModel(
-                factory = MindRushViewModel.Factory(applicationContext)
+                factory = object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                        val appCtx = applicationContext
+                        val db = MindRushDatabase.getInstance(appCtx)
+                        val repo = MindRushRepository(db.mindRushDao())
+                        val cloudMgr = MindRushCloudManager(appCtx)
+                        val prefs = appCtx.getSharedPreferences(MindRushViewModel.PREFS_NAME, MODE_PRIVATE)
+                        val networkMon = NetworkMonitor(appCtx)
+                        return MindRushViewModel(repo, cloudMgr, prefs, networkMon) as T
+                    }
+                }
             )
             val themeMode by vm.themeModeState.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()

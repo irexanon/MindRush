@@ -3,7 +3,6 @@ package me.mindrush.ui.viewmodel
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -26,7 +25,6 @@ import me.mindrush.data.network.NetworkMonitor
 import me.mindrush.data.local.BattleHistoryEntity
 import me.mindrush.data.local.DailyActivityEntity
 import me.mindrush.data.local.GameRecordEntity
-import me.mindrush.data.local.MindRushDatabase
 import me.mindrush.data.local.PlayerProfileEntity
 import me.mindrush.data.local.SoloHistoryEntity
 import me.mindrush.model.BotOpponentGenerator
@@ -35,6 +33,7 @@ import me.mindrush.model.ChallengerPace
 import me.mindrush.model.CognitiveAxis
 import me.mindrush.model.CognitiveRadarScores
 import me.mindrush.model.MiniGameType
+import me.mindrush.model.PlatformTime
 import me.mindrush.model.RoundTelemetry
 import me.mindrush.model.ScoringEngine
 import me.mindrush.ui.audio.GameSoundEngine
@@ -76,7 +75,7 @@ enum class BattleStage {
 data class ActiveSessionState(
     val stage: BattleStage = BattleStage.IDLE,
     val mode: SessionMode = SessionMode.QUICK_MATCH,
-    val seed: Long = System.currentTimeMillis(),
+    val seed: Long = PlatformTime.currentTimeMillis(),
     val rival: BotRivalProfile? = null,
     val pace: ChallengerPace = ChallengerPace.BALANCED,
     val focusAxis: CognitiveAxis? = null,
@@ -454,7 +453,7 @@ class MindRushViewModel(
             try {
                 val profile = repository.ensureInitialized()
                 val unlockedIds = repository.getUnlockedGameIds()
-                val seed = System.currentTimeMillis()
+                val seed = PlatformTime.currentTimeMillis()
                 val initialGames = MiniGameType.drawBattleSet(
                     seed = seed,
                     featuredFirstGame = featuredFirstGame,
@@ -681,7 +680,7 @@ class MindRushViewModel(
                 val seed = if (mode == SessionMode.DAILY_WORKOUT) {
                     MindRushRepository.currentLocalDayEpochAndWeekday().first * 987654321L
                 } else {
-                    System.currentTimeMillis()
+                    PlatformTime.currentTimeMillis()
                 }
 
                 val playerRadar = CognitiveRadarScores(
@@ -756,7 +755,7 @@ class MindRushViewModel(
     fun startSoloTraining(gameType: MiniGameType, skipHowTo: Boolean = false) {
         stageTimerJob?.cancel()
         liveRoomListenerJob?.cancel()
-        val seed = System.currentTimeMillis()
+        val seed = PlatformTime.currentTimeMillis()
         val alreadyPlayed = (gameRecordsMap.value[gameType.originalId]?.timesPlayed ?: 0) > 0
         val shouldSkip = skipHowTo || (_autoSkipHowTo.value && alreadyPlayed)
 
@@ -782,7 +781,7 @@ class MindRushViewModel(
         liveRoomListenerJob?.cancel()
         viewModelScope.launch {
             val unlockedIds = repository.getUnlockedGameIds()
-            val seed = System.currentTimeMillis()
+            val seed = PlatformTime.currentTimeMillis()
             val examGames = MiniGameType.drawDiverseBattleSet(seed, unlockedIds)
             _sessionState.value = ActiveSessionState(
                 stage = BattleStage.HOW_TO,
@@ -829,11 +828,11 @@ class MindRushViewModel(
         stageTimerJob = viewModelScope.launch {
             val totalMs = ScoringEngine.HOWTO_TIME_LIMIT_SEC * 1000L
             var elapsedMs = 0L
-            var lastSampleMs = System.nanoTime() / 1_000_000L
+            var lastSampleMs = PlatformTime.nanoTime() / 1_000_000L
 
             while (elapsedMs < totalMs) {
                 delay(50L)
-                val nowMs = System.nanoTime() / 1_000_000L
+                val nowMs = PlatformTime.nanoTime() / 1_000_000L
                 if (!_sessionState.value.isPaused) {
                     val delta = (nowMs - lastSampleMs).coerceIn(0L, 250L)
                     elapsedMs = (elapsedMs + delta).coerceAtMost(totalMs)
@@ -907,12 +906,12 @@ class MindRushViewModel(
 
             val totalDurationMs = ScoringEngine.TRAINING_TIME_LIMIT_SEC * 1000L
             var activeElapsedMs = 0L
-            var lastSampleMs = System.nanoTime() / 1_000_000L
+            var lastSampleMs = PlatformTime.nanoTime() / 1_000_000L
             var lastWholeSecBeeped = ScoringEngine.TRAINING_TIME_LIMIT_SEC + 1
 
             while (activeElapsedMs < totalDurationMs) {
                 delay(50L)
-                val nowMs = System.nanoTime() / 1_000_000L
+                val nowMs = PlatformTime.nanoTime() / 1_000_000L
                 val paused = _sessionState.value.isPaused
                 if (!paused) {
                     val delta = (nowMs - lastSampleMs).coerceIn(0L, 250L)
@@ -1161,24 +1160,11 @@ class MindRushViewModel(
     }
 
     companion object {
-        private const val PREFS_NAME = "mindrush_prefs"
+        const val PREFS_NAME = "mindrush_prefs"
         private const val KEY_SOUND_MUTED = "sound_muted"
         private const val KEY_MUSIC_ENABLED = "music_enabled"
         private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
         private const val KEY_AUTO_SKIP_HOWTO = "auto_skip_howto_played"
         private const val KEY_THEME_MODE = "app_theme_mode"
-    }
-
-    class Factory(private val context: Context) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            val appCtx = context.applicationContext
-            val db = MindRushDatabase.getInstance(appCtx)
-            val repo = MindRushRepository(db.mindRushDao())
-            val cloudMgr = MindRushCloudManager(appCtx)
-            val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val networkMon = NetworkMonitor(appCtx)
-            return MindRushViewModel(repo, cloudMgr, prefs, networkMon) as T
-        }
     }
 }

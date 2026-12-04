@@ -98,7 +98,6 @@ import me.mindrush.ui.theme.TrophyGoldBright
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.WashButterCream
 import me.mindrush.ui.theme.WashSoftLavender
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -701,7 +700,7 @@ fun TugOfWarBattleHud(
     }
 
     val wholeSeconds = ceil(timeRemainingSec.toDouble()).toInt().coerceAtLeast(0)
-    val timerPillText = String.format(Locale.US, "0:%02d", wholeSeconds)
+    val timerPillText = "0:${wholeSeconds.toString().padStart(2, '0')}"
 
     Column(
         modifier = modifier
@@ -1098,7 +1097,7 @@ private data class ConfettiParticle(
 @Composable
 fun CelebrationConfettiOverlay(modifier: Modifier = Modifier) {
     val particles = remember {
-        val rng = java.util.Random(202612L)
+        val rng = kotlin.random.Random(202612L)
         List(36) {
             ConfettiParticle(
                 xFraction = rng.nextFloat(),

@@ -10,8 +10,8 @@ import me.mindrush.data.local.SoloHistoryEntity
 import me.mindrush.model.AnimalGrade
 import me.mindrush.model.CognitiveAxis
 import me.mindrush.model.MiniGameType
+import me.mindrush.model.PlatformTime
 import me.mindrush.model.RoundTelemetry
-import java.util.Calendar
 import kotlin.math.max
 
 class MindRushRepository(private val dao: MindRushDao) {
@@ -19,21 +19,8 @@ class MindRushRepository(private val dao: MindRushDao) {
     companion object {
         const val DAILY_COMPLETION_BONUS_XP = 150
 
-        fun currentLocalDayEpochAndWeekday(): Pair<Long, Int> {
-            val cal = Calendar.getInstance()
-            val dayEpoch = (cal.timeInMillis + cal.timeZone.getOffset(cal.timeInMillis)) / (24L * 60L * 60L * 1000L)
-            // Calendar.MONDAY = 2 .. Calendar.SATURDAY = 7, Calendar.SUNDAY = 1 -> map to 0=Mon .. 6=Sun
-            val dow = when (cal.get(Calendar.DAY_OF_WEEK)) {
-                Calendar.MONDAY -> 0
-                Calendar.TUESDAY -> 1
-                Calendar.WEDNESDAY -> 2
-                Calendar.THURSDAY -> 3
-                Calendar.FRIDAY -> 4
-                Calendar.SATURDAY -> 5
-                else -> 6
-            }
-            return dayEpoch to dow
-        }
+        fun currentLocalDayEpochAndWeekday(): Pair<Long, Int> =
+            PlatformTime.currentLocalDayEpochAndWeekday()
     }
 
     val playerProfileFlow: Flow<PlayerProfileEntity?> = dao.observeProfile()
