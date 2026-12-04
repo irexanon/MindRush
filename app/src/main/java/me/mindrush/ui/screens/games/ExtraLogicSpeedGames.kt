@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -54,6 +55,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.components.AdaptiveSingleLineText
+import me.mindrush.ui.components.LocalAdaptiveStageMetrics
 import me.mindrush.ui.components.Tactile3DButton
 import me.mindrush.ui.components.TactileSurfaceCard
 import me.mindrush.ui.theme.CoralHero
@@ -151,13 +154,15 @@ fun BiggerSumGameCanvas(
         BiggerSideProblem(l.first, r.first, l.second > r.second)
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = "TAP THE BIGGER RESULT",
@@ -169,7 +174,7 @@ fun BiggerSumGameCanvas(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 440.dp),
+                .widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             listOf(true to problem.leftExpr, false to problem.rightExpr).forEachIndexed { idx, (isLeft, expr) ->
@@ -186,7 +191,7 @@ fun BiggerSumGameCanvas(
                     depth = 5.dp,
                     modifier = Modifier
                         .weight(1f)
-                        .height(148.dp)
+                        .height(stage.buttonHeight1x2Tall)
                         .testTag("bigger_side_btn_$idx")
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -198,13 +203,14 @@ fun BiggerSumGameCanvas(
                             letterSpacing = 1.sp
                         )
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(
+                        AdaptiveSingleLineText(
                             text = expr,
                             fontFamily = TelemetryMonoFont,
-                            fontSize = 26.sp,
+                            maxFontSize = 28.sp,
+                            minFontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = InkPrimary,
-                            textAlign = TextAlign.Center
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -271,13 +277,15 @@ fun NumberSequenceGameCanvas(
         SequenceProblem(seq, ans, (distractors + ans).shuffled(rng))
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         TactileSurfaceCard(
             surfaceColor = StudioSurfaceWhite,
@@ -285,7 +293,10 @@ fun NumberSequenceGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 24.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 440.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth)
+                .heightIn(min = stage.promptCardMinHeight)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 22.dp),
@@ -339,7 +350,7 @@ fun NumberSequenceGameCanvas(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             problem.options.chunked(2).forEachIndexed { rIdx, row ->
@@ -361,13 +372,13 @@ fun NumberSequenceGameCanvas(
                             depth = 4.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(64.dp)
+                                .height(stage.buttonHeight2x2)
                                 .testTag("seq_opt_${rIdx * 2 + cIdx}")
                         ) {
                             Text(
                                 text = "$opt",
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = 22.sp,
+                                fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkPrimary
                             )
@@ -397,13 +408,15 @@ fun ExactChangeGameCanvas(
 
     val coins = listOf(25 to TrophyGold, 10 to SkyPrimary, 5 to MintSuccess, 1 to CoralHero)
 
+    val stage = LocalAdaptiveStageMetrics.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         TactileSurfaceCard(
             surfaceColor = StudioSurfaceWhite,
@@ -411,7 +424,10 @@ fun ExactChangeGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 24.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth)
+                .heightIn(min = stage.promptCardMinHeight)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -448,7 +464,7 @@ fun ExactChangeGameCanvas(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             coins.forEach { (value, color) ->
@@ -535,13 +551,15 @@ fun TrueOrFalseMathGameCanvas(
         TrueFalseMathProblem("$expr = $shown", isTrue)
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         TactileSurfaceCard(
             surfaceColor = StudioSurfaceWhite,
@@ -549,12 +567,15 @@ fun TrueOrFalseMathGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 26.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth)
+                .heightIn(min = stage.promptCardMinHeight)
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = "IS THIS CORRECT?",
@@ -562,19 +583,20 @@ fun TrueOrFalseMathGameCanvas(
                     color = CoralHero,
                     letterSpacing = 1.2.sp
                 )
-                Text(
+                AdaptiveSingleLineText(
                     text = problem.equation,
                     fontFamily = TelemetryMonoFont,
-                    fontSize = 34.sp,
+                    maxFontSize = 36.sp,
+                    minFontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = InkPrimary,
-                    textAlign = TextAlign.Center
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Tactile3DButton(
@@ -588,7 +610,7 @@ fun TrueOrFalseMathGameCanvas(
                 lipColor = MintSuccessDark,
                 cornerRadius = 24.dp,
                 depth = 5.dp,
-                modifier = Modifier.weight(1f).height(76.dp).testTag("tf_math_true")
+                modifier = Modifier.weight(1f).height(stage.buttonHeight1x2).testTag("tf_math_true")
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -609,7 +631,7 @@ fun TrueOrFalseMathGameCanvas(
                 lipColor = CoralHeroDark,
                 cornerRadius = 24.dp,
                 depth = 5.dp,
-                modifier = Modifier.weight(1f).height(76.dp).testTag("tf_math_false")
+                modifier = Modifier.weight(1f).height(stage.buttonHeight1x2).testTag("tf_math_false")
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -643,13 +665,15 @@ fun StopTheBarGameCanvas(
         start to width
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = "STOP INSIDE THE GREEN ZONE",
@@ -668,7 +692,10 @@ fun StopTheBarGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 24.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth)
+                .heightIn(min = (stage.stageHeight * 0.24f).coerceIn(112.dp, 168.dp))
         ) {
             Canvas(
                 modifier = Modifier
@@ -714,14 +741,14 @@ fun StopTheBarGameCanvas(
             depth = 5.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 320.dp)
-                .height(68.dp)
+                .widthIn(max = 360.dp)
+                .height(stage.singleActionCtaHeight)
                 .testTag("stop_bar_cta")
         ) {
             Text(
                 text = "STOP!",
                 fontFamily = DisplayFont,
-                fontSize = 22.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.White
             )
@@ -747,66 +774,64 @@ fun WhackTheSignalGameCanvas(
         target to traps
     }
 
-    BoxWithConstraints(
+    val stage = LocalAdaptiveStageMetrics.current
+    val gridWidth = stage.boardSizeWithHeader
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
-        val gridWidth = minOf(320.dp, (maxHeight - 70.dp).coerceAtLeast(180.dp))
+        Text(
+            text = "TAP GREEN · AVOID RED",
+            style = MaterialTheme.typography.labelLarge,
+            color = MintText,
+            letterSpacing = 1.1.sp
+        )
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.size(gridWidth),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "TAP GREEN · AVOID RED",
-                style = MaterialTheme.typography.labelLarge,
-                color = MintText,
-                letterSpacing = 1.1.sp
-            )
-            Column(
-                modifier = Modifier.size(gridWidth),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                for (r in 0 until 3) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        for (c in 0 until 3) {
-                            val idx = r * 3 + c
-                            val isTarget = idx == targetCell
-                            val isTrap = idx in trapCells
-                            val bg = when {
-                                isTarget -> MintSuccess
-                                isTrap -> CoralHero
-                                else -> StudioSurfaceSoft
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(bg)
-                                    .border(
-                                        2.dp,
-                                        if (isTarget) MintSuccessDark else if (isTrap) CoralHeroDark else StudioBorderSoft,
-                                        RoundedCornerShape(18.dp)
-                                    )
-                                    .clickable {
-                                        val rt = (roundElapsedMs - shownAtMs).coerceAtLeast(80L)
-                                        onAnswer(isTarget, rt)
-                                        qIndex += 1
-                                        shownAtMs = roundElapsedMs
-                                    }
-                                    .testTag("flash_pad_$idx"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isTarget) {
-                                    Icon(Icons.Filled.Bolt, contentDescription = "Target", tint = Color.White, modifier = Modifier.size(30.dp))
-                                } else if (isTrap) {
-                                    Icon(Icons.Filled.Close, contentDescription = "Trap", tint = Color.White, modifier = Modifier.size(26.dp))
+            for (r in 0 until 3) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    for (c in 0 until 3) {
+                        val idx = r * 3 + c
+                        val isTarget = idx == targetCell
+                        val isTrap = idx in trapCells
+                        val bg = when {
+                            isTarget -> MintSuccess
+                            isTrap -> CoralHero
+                            else -> StudioSurfaceSoft
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(bg)
+                                .border(
+                                    2.dp,
+                                    if (isTarget) MintSuccessDark else if (isTrap) CoralHeroDark else StudioBorderSoft,
+                                    RoundedCornerShape(18.dp)
+                                )
+                                .clickable {
+                                    val rt = (roundElapsedMs - shownAtMs).coerceAtLeast(80L)
+                                    onAnswer(isTarget, rt)
+                                    qIndex += 1
+                                    shownAtMs = roundElapsedMs
                                 }
+                                .testTag("flash_pad_$idx"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isTarget) {
+                                Icon(Icons.Filled.Bolt, contentDescription = "Target", tint = Color.White, modifier = Modifier.size(32.dp))
+                            } else if (isTrap) {
+                                Icon(Icons.Filled.Close, contentDescription = "Trap", tint = Color.White, modifier = Modifier.size(28.dp))
                             }
                         }
                     }
@@ -839,13 +864,15 @@ fun QuickReflexGameCanvas(
         GameSoundEngine.playButtonClick()
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = when (lightStage) {
@@ -862,19 +889,19 @@ fun QuickReflexGameCanvas(
             modifier = Modifier
                 .clip(RoundedCornerShape(30.dp))
                 .background(DarkStageSurfaceBg)
-                .padding(horizontal = 22.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                .padding(horizontal = 24.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             listOf(
                 Triple(0, CoralHero, "RED"),
                 Triple(1, TrophyGold, "AMBER"),
                 Triple(2, MintSuccess, "GREEN")
-            ).forEach { (stage, color, _) ->
-                val active = lightStage == stage
+            ).forEach { (s, color, _) ->
+                val active = lightStage == s
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(if (stage.isShort) 52.dp else 64.dp)
                         .clip(CircleShape)
                         .background(if (active) color else color.copy(alpha = 0.22f))
                         .border(2.dp, if (active) Color.White else Color.Transparent, CircleShape)
@@ -898,14 +925,14 @@ fun QuickReflexGameCanvas(
             depth = 5.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 320.dp)
-                .height(82.dp)
+                .widthIn(max = 360.dp)
+                .height(stage.singleActionCtaHeight)
                 .testTag("green_light_btn")
         ) {
             Text(
                 text = if (lightStage == 2) "GO!" else "WAIT...",
                 fontFamily = DisplayFont,
-                fontSize = 24.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (lightStage == 2) Color.White else InkMuted
             )
@@ -939,13 +966,16 @@ fun EvenOrOddGameCanvas(
     val rightLabel = if (problem.isEvenOddRule) "ODD" else "HIGH (>50)"
     val isLeftCorrect = if (problem.isEvenOddRule) (problem.number % 2 == 0) else (problem.number <= 50)
 
+    val stage = LocalAdaptiveStageMetrics.current
+    val numberCardSize = (stage.stageHeight * 0.30f).coerceIn(132.dp, 188.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Surface(
             shape = RoundedCornerShape(50),
@@ -967,13 +997,13 @@ fun EvenOrOddGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 26.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.size(144.dp)
+            modifier = Modifier.size(numberCardSize)
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text = "${problem.number}",
                     fontFamily = TelemetryMonoFont,
-                    fontSize = 52.sp,
+                    fontSize = 54.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = InkPrimary
                 )
@@ -981,7 +1011,7 @@ fun EvenOrOddGameCanvas(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Tactile3DButton(
@@ -995,9 +1025,9 @@ fun EvenOrOddGameCanvas(
                 lipColor = SkyPrimaryDark,
                 cornerRadius = 22.dp,
                 depth = 5.dp,
-                modifier = Modifier.weight(1f).height(72.dp).testTag("split_sort_left")
+                modifier = Modifier.weight(1f).height(stage.buttonHeight1x2).testTag("split_sort_left")
             ) {
-                Text(leftLabel, fontFamily = DisplayFont, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text(leftLabel, fontFamily = DisplayFont, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
             }
             Tactile3DButton(
                 onClick = {
@@ -1010,9 +1040,9 @@ fun EvenOrOddGameCanvas(
                 lipColor = CoralHeroDark,
                 cornerRadius = 22.dp,
                 depth = 5.dp,
-                modifier = Modifier.weight(1f).height(72.dp).testTag("split_sort_right")
+                modifier = Modifier.weight(1f).height(stage.buttonHeight1x2).testTag("split_sort_right")
             ) {
-                Text(rightLabel, fontFamily = DisplayFont, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text(rightLabel, fontFamily = DisplayFont, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
             }
         }
     }
@@ -1047,13 +1077,15 @@ fun AlphabetOrderGameCanvas(
 
     val leftWins = if (problem.ascending) problem.leftChar < problem.rightChar else problem.leftChar > problem.rightChar
 
+    val stage = LocalAdaptiveStageMetrics.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Surface(
             shape = RoundedCornerShape(50),
@@ -1070,7 +1102,7 @@ fun AlphabetOrderGameCanvas(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 380.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             listOf(true to problem.leftChar, false to problem.rightChar).forEachIndexed { idx, (isLeft, ch) ->
@@ -1087,7 +1119,7 @@ fun AlphabetOrderGameCanvas(
                     depth = 5.dp,
                     modifier = Modifier
                         .weight(1f)
-                        .height(148.dp)
+                        .height(stage.buttonHeight1x2Tall)
                         .testTag("alpha_btn_$idx")
                 ) {
                     Text(
@@ -1135,13 +1167,16 @@ fun ClockFlipGameCanvas(
         ClockProblem(hour, minute, opts.shuffled(rng))
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+    val clockSize = (stage.stageHeight * 0.30f).coerceIn(136.dp, 204.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = "WHAT TIME IS IT?",
@@ -1161,9 +1196,9 @@ fun ClockFlipGameCanvas(
             surfaceColor = StudioSurfaceWhite,
             borderColor = StudioBorderSoft,
             lipColor = StudioShadowLip,
-            cornerRadius = 90.dp,
+            cornerRadius = 110.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.size(168.dp)
+            modifier = Modifier.size(clockSize)
         ) {
             Canvas(modifier = Modifier.fillMaxSize().padding(12.dp)) {
                 val cx = size.width / 2f
@@ -1224,7 +1259,7 @@ fun ClockFlipGameCanvas(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             problem.options.chunked(2).forEachIndexed { rIdx, row ->
@@ -1246,13 +1281,13 @@ fun ClockFlipGameCanvas(
                             depth = 4.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(58.dp)
+                                .height(stage.buttonHeight2x2)
                                 .testTag("clock_opt_${rIdx * 2 + cIdx}")
                         ) {
                             Text(
                                 text = opt,
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = 20.sp,
+                                fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkPrimary
                             )

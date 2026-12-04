@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -52,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.mindrush.model.PuzzleGenerator
 import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.components.AdaptiveSingleLineText
+import me.mindrush.ui.components.LocalAdaptiveStageMetrics
 import me.mindrush.ui.components.Tactile3DButton
 import me.mindrush.ui.components.TactileSurfaceCard
 import me.mindrush.ui.theme.CoralHero
@@ -91,6 +94,7 @@ fun OperationsGameCanvas(
     roundSeed: Long,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val questions = remember(roundSeed) { PuzzleGenerator.generateOperationsList(roundSeed) }
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
     var qIndex by remember(roundSeed) { mutableIntStateOf(0) }
@@ -102,24 +106,27 @@ fun OperationsGameCanvas(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         TactileSurfaceCard(
             surfaceColor = StudioSurfaceWhite,
             borderColor = StudioBorderSoft,
             lipColor = StudioShadowLip,
-            cornerRadius = 24.dp,
+            cornerRadius = 26.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.maxContentWidth)
+                .heightIn(min = stage.promptCardMinHeight)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 28.dp),
+                    .padding(horizontal = 20.dp, vertical = stage.promptCardVerticalPad),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
             ) {
                 Text(
                     text = "SOLVE THE MATH",
@@ -132,13 +139,14 @@ fun OperationsGameCanvas(
                     transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.94f)) togetherWith fadeOut() },
                     label = "ops_prompt"
                 ) { prompt ->
-                    Text(
+                    AdaptiveSingleLineText(
                         text = prompt,
                         fontFamily = TelemetryMonoFont,
-                        fontSize = 30.sp,
+                        maxFontSize = if (stage.isTallStage) 36.sp else 30.sp,
+                        minFontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkPrimary,
-                        textAlign = TextAlign.Center
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -147,13 +155,13 @@ fun OperationsGameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 420.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .widthIn(max = stage.maxContentWidth),
+            verticalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             for (row in 0..1) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
                 ) {
                     for (col in 0..1) {
                         val idx = row * 2 + col
@@ -168,18 +176,19 @@ fun OperationsGameCanvas(
                             faceColor = StudioSurfaceWhite,
                             lipColor = StudioShadowLip,
                             borderColor = StudioBorderSoft,
-                            cornerRadius = 20.dp,
+                            cornerRadius = 22.dp,
                             depth = 4.dp,
                             playClickSound = false,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(80.dp)
+                                .height(stage.buttonHeight2x2)
                                 .testTag("ops_choice_$idx")
                         ) {
-                            Text(
+                            AdaptiveSingleLineText(
                                 text = choiceText,
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = 30.sp,
+                                maxFontSize = if (stage.isTallStage) 34.sp else 28.sp,
+                                minFontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkPrimary
                             )
@@ -196,6 +205,7 @@ fun SimplicityGameCanvas(
     roundSeed: Long,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val questions = remember(roundSeed) { PuzzleGenerator.generateSimplicityList(roundSeed) }
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
     var qIndex by remember(roundSeed) { mutableIntStateOf(0) }
@@ -224,42 +234,48 @@ fun SimplicityGameCanvas(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 8.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         TactileSurfaceCard(
             surfaceColor = StudioSurfaceWhite,
-            cornerRadius = 22.dp,
-            lipHeight = 3.dp,
-            modifier = Modifier.fillMaxWidth()
+            cornerRadius = 24.dp,
+            lipHeight = 4.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.maxContentWidth)
+                .heightIn(min = stage.promptCardCompactHeight)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .padding(horizontal = 22.dp, vertical = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                AdaptiveSingleLineText(
                     text = "${question.expression} =",
                     fontFamily = TelemetryMonoFont,
-                    fontSize = 32.sp,
+                    maxFontSize = if (stage.isTallStage) 36.sp else 30.sp,
+                    minFontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = InkPrimary
+                    color = InkPrimary,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.weight(1f)
                 )
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(SkySoftTint)
-                        .border(2.dp, SkyPrimary, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                        .border(2.dp, SkyPrimary, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = typed.ifEmpty { "?" },
                         fontFamily = TelemetryMonoFont,
-                        fontSize = 28.sp,
+                        fontSize = if (stage.isTallStage) 32.sp else 28.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (typed.isEmpty()) InkMuted else SkyText
                     )
@@ -271,8 +287,8 @@ fun SimplicityGameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 360.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .widthIn(max = stage.maxContentWidth),
+            verticalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             val rows = listOf(
                 listOf("1", "2", "3"),
@@ -283,7 +299,7 @@ fun SimplicityGameCanvas(
             rows.forEach { rowKeys ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
                 ) {
                     rowKeys.forEach { key ->
                         val isClear = key == "CLR"
@@ -318,18 +334,18 @@ fun SimplicityGameCanvas(
                                 isBack -> SkyPrimary.copy(alpha = 0.5f)
                                 else -> StudioBorderSoft
                             },
-                            cornerRadius = 16.dp,
+                            cornerRadius = 18.dp,
                             depth = 3.dp,
                             playClickSound = false,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(60.dp)
+                                .height(stage.keypadKeyHeight4Rows)
                                 .testTag("simplicity_key_$key")
                         ) {
                             Text(
                                 text = key,
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = if (key.length > 1) 15.sp else 24.sp,
+                                fontSize = if (key.length > 1) 16.sp else 26.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = when {
                                     isClear -> CoralHero
@@ -350,6 +366,7 @@ fun AdditionAddictionGameCanvas(
     roundSeed: Long,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val puzzles = remember(roundSeed) { PuzzleGenerator.generateAdditionAddictionList(roundSeed) }
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
     var pIndex by remember(roundSeed) { mutableIntStateOf(0) }
@@ -359,38 +376,38 @@ fun AdditionAddictionGameCanvas(
     val puzzle = puzzles[pIndex % puzzles.size]
     val currentSum = selected.sumOf { puzzle.tiles[it] }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxGridWidth = minOf(330.dp, (maxHeight - 108.dp).coerceAtLeast(180.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-        ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.maxContentWidth),
+            horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             TactileSurfaceCard(
                 surfaceColor = CoralSoftTint,
                 borderColor = CoralHero.copy(alpha = 0.35f),
-                cornerRadius = 18.dp,
-                lipHeight = 2.dp,
+                cornerRadius = 20.dp,
+                lipHeight = 3.dp,
                 modifier = Modifier.weight(1f)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = if (stage.isTallStage) 16.dp else 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("TARGET SUM", style = MaterialTheme.typography.labelMedium, color = CoralHero)
                     Text(
                         text = "${puzzle.targetSum}",
                         fontFamily = TelemetryMonoFont,
-                        fontSize = 30.sp,
+                        fontSize = if (stage.isTallStage) 34.sp else 28.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkPrimary
                     )
@@ -400,21 +417,21 @@ fun AdditionAddictionGameCanvas(
             TactileSurfaceCard(
                 surfaceColor = SkySoftTint,
                 borderColor = SkyPrimary.copy(alpha = 0.35f),
-                cornerRadius = 18.dp,
-                lipHeight = 2.dp,
+                cornerRadius = 20.dp,
+                lipHeight = 3.dp,
                 modifier = Modifier.weight(1f)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = if (stage.isTallStage) 16.dp else 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("SELECTED", style = MaterialTheme.typography.labelMedium, color = SkyText)
                     Text(
                         text = "$currentSum",
                         fontFamily = TelemetryMonoFont,
-                        fontSize = 30.sp,
+                        fontSize = if (stage.isTallStage) 34.sp else 28.sp,
                         fontWeight = FontWeight.Bold,
                         color = SkyText
                     )
@@ -425,13 +442,13 @@ fun AdditionAddictionGameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = maxGridWidth),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .widthIn(max = stage.boardSizeWithHeader),
+            verticalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             for (r in 0..2) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
                 ) {
                     for (c in 0..2) {
                         val idx = r * 3 + c
@@ -463,17 +480,17 @@ fun AdditionAddictionGameCanvas(
                             faceColor = if (isSelected) SkyPrimary else StudioSurfaceWhite,
                             lipColor = if (isSelected) SkyPrimaryDark else StudioShadowLip,
                             borderColor = if (isSelected) SkyPrimaryDark else StudioBorderSoft,
-                            cornerRadius = 18.dp,
+                            cornerRadius = 20.dp,
                             depth = 4.dp,
                             playClickSound = false,
                             modifier = Modifier
                                 .weight(1f)
-                                .aspectRatio(1.1f)
+                                .aspectRatio(1.06f)
                         ) {
                             Text(
                                 text = "$value",
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = 28.sp,
+                                fontSize = if (stage.isTallStage) 30.sp else 26.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isSelected) Color.White else InkPrimary
                             )
@@ -481,7 +498,6 @@ fun AdditionAddictionGameCanvas(
                     }
                 }
             }
-        }
         }
     }
 }
@@ -491,6 +507,7 @@ fun AdditionLinkGameCanvas(
     roundSeed: Long,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val boards = remember(roundSeed) { PuzzleGenerator.generateAdditionLinkBoards(roundSeed) }
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
     var bIndex by remember(roundSeed) { mutableIntStateOf(0) }
@@ -508,18 +525,18 @@ fun AdditionLinkGameCanvas(
         return abs(ra - rb) + abs(ca - cb) == 1
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxBoardSize = minOf(320.dp, (maxHeight - 96.dp).coerceAtLeast(180.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-        ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.maxContentWidth),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -528,7 +545,7 @@ fun AdditionLinkGameCanvas(
                 Text(
                     text = "Total: $currentSum / ${board.targetSum}",
                     fontFamily = TelemetryMonoFont,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = InkSecondary
                 )
@@ -537,7 +554,7 @@ fun AdditionLinkGameCanvas(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .background(CoralHero)
-                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = "${board.targetSum}",
@@ -553,14 +570,13 @@ fun AdditionLinkGameCanvas(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = maxBoardSize)
+                .widthIn(max = stage.boardSizeWithHeader)
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(24.dp))
                 .background(StudioSurfaceWhite)
                 .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(24.dp))
                 .padding(14.dp)
         ) {
-            // Link connector lines drawn behind tiles
             Canvas(modifier = Modifier.fillMaxSize()) {
                 if (path.size >= 2) {
                     val cellW = size.width / dim
@@ -647,7 +663,7 @@ fun AdditionLinkGameCanvas(
                                 Text(
                                     text = "${board.numbers[idx]}",
                                     fontFamily = TelemetryMonoFont,
-                                    fontSize = 26.sp,
+                                    fontSize = 28.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isSelected) Color.White else InkPrimary
                                 )
@@ -657,7 +673,6 @@ fun AdditionLinkGameCanvas(
                 }
             }
         }
-        }
     }
 }
 
@@ -666,6 +681,7 @@ fun CardCalculationsGameCanvas(
     roundSeed: Long,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val puzzles = remember(roundSeed) { PuzzleGenerator.generateCardCalcList(roundSeed) }
     val isPaused by rememberUpdatedState(LocalRoundPaused.current)
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
@@ -694,16 +710,20 @@ fun CardCalculationsGameCanvas(
     val revealedSlotValue: Pair<Int, Int>? =
         if (activeRevealIdx in puzzle.flippedCards.indices) puzzle.flippedCards[activeRevealIdx] else null
 
+    val cardCellHeight = (stage.stageHeight * 0.16f).coerceIn(84.dp, 128.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.maxContentWidth),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -733,13 +753,13 @@ fun CardCalculationsGameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 360.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .widthIn(max = stage.maxContentWidth),
+            verticalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             for (r in 0..1) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
                 ) {
                     for (c in 0..2) {
                         val slot = r * 3 + c
@@ -747,20 +767,20 @@ fun CardCalculationsGameCanvas(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(86.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .height(cardCellHeight)
+                                .clip(RoundedCornerShape(20.dp))
                                 .background(if (isFlipped) CoralHero else MemoryVioletTint)
                                 .border(
                                     width = 2.dp,
                                     color = if (isFlipped) CoralHeroDark else MemoryViolet.copy(alpha = 0.35f),
-                                    shape = RoundedCornerShape(18.dp)
+                                    shape = RoundedCornerShape(20.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = if (isFlipped) "+${revealedSlotValue?.second}" else "?",
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = if (isFlipped) 30.sp else 24.sp,
+                                fontSize = if (isFlipped) 32.sp else 26.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isFlipped) Color.White else MemoryViolet
                             )
@@ -774,8 +794,8 @@ fun CardCalculationsGameCanvas(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 400.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .widthIn(max = stage.maxContentWidth),
+            horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             puzzle.choices.forEach { choice ->
                 Tactile3DButton(
@@ -790,18 +810,19 @@ fun CardCalculationsGameCanvas(
                     faceColor = StudioSurfaceWhite,
                     lipColor = StudioShadowLip,
                     borderColor = StudioBorderSoft,
-                    cornerRadius = 18.dp,
+                    cornerRadius = 20.dp,
                     depth = 4.dp,
                     playClickSound = false,
                     contentPadding = PaddingValues(vertical = 12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(68.dp)
+                        .height(stage.buttonHeight1x4)
                 ) {
-                    Text(
+                    AdaptiveSingleLineText(
                         text = "$choice",
                         fontFamily = TelemetryMonoFont,
-                        fontSize = 24.sp,
+                        maxFontSize = 26.sp,
+                        minFontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isReadyForAnswer) InkPrimary else InkMuted
                     )
@@ -816,6 +837,7 @@ fun Make10GameCanvas(
     roundSeed: Long,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val boards = remember(roundSeed) { PuzzleGenerator.generateMake10Boards(roundSeed) }
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
     var bIndex by remember(roundSeed) { mutableIntStateOf(0) }
@@ -840,18 +862,18 @@ fun Make10GameCanvas(
         return false
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxGridWidth = minOf(330.dp, (maxHeight - 96.dp).coerceAtLeast(180.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-        ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.maxContentWidth),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -860,7 +882,7 @@ fun Make10GameCanvas(
                 Text(
                     text = "Selected: $selectedSum / 10",
                     fontFamily = TelemetryMonoFont,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = InkSecondary
                 )
@@ -870,12 +892,12 @@ fun Make10GameCanvas(
                     .clip(RoundedCornerShape(14.dp))
                     .background(MintSoftTint)
                     .border(1.dp, MintSuccess, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
                     text = "= 10",
                     fontFamily = TelemetryMonoFont,
-                    fontSize = 22.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = MintText
                 )
@@ -885,13 +907,13 @@ fun Make10GameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = maxGridWidth),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .widthIn(max = stage.boardSizeWithHeader),
+            verticalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             for (r in 0..2) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
                 ) {
                     for (c in 0..2) {
                         val idx = r * 3 + c
@@ -902,13 +924,13 @@ fun Make10GameCanvas(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .aspectRatio(1.1f)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .aspectRatio(1.06f)
+                                    .clip(RoundedCornerShape(20.dp))
                                     .background(StudioSurfaceSoft.copy(alpha = 0.5f))
-                                    .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp)),
+                                    .border(1.dp, StudioBorderSoft, RoundedCornerShape(20.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("✓", color = MintSuccess, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text("✓", color = MintSuccess, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             }
                         } else {
                             Tactile3DButton(
@@ -943,17 +965,17 @@ fun Make10GameCanvas(
                                 faceColor = if (isSelected) TrophyGold else StudioSurfaceWhite,
                                 lipColor = if (isSelected) TrophyGoldDark else StudioShadowLip,
                                 borderColor = if (isSelected) TrophyGoldDark else StudioBorderSoft,
-                                cornerRadius = 18.dp,
+                                cornerRadius = 20.dp,
                                 depth = 4.dp,
                                 playClickSound = false,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .aspectRatio(1.1f)
+                                    .aspectRatio(1.06f)
                             ) {
                                 Text(
                                     text = "$num",
                                     fontFamily = TelemetryMonoFont,
-                                    fontSize = 28.sp,
+                                    fontSize = if (stage.isTallStage) 30.sp else 26.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isSelected) Color.White else InkPrimary
                                 )
@@ -962,7 +984,6 @@ fun Make10GameCanvas(
                     }
                 }
             }
-        }
         }
     }
 }

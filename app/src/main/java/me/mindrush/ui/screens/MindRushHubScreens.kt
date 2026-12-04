@@ -697,7 +697,7 @@ private fun HubContentArea(
     }
 
     Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
-        Box(modifier = Modifier.fillMaxSize().widthIn(max = 680.dp)) {
+        Box(modifier = Modifier.fillMaxSize().widthIn(max = 860.dp)) {
             when (currentTab) {
                 HubTab.HOME -> ArenaHomeTab(
                     profile = profile,
@@ -1906,11 +1906,18 @@ private fun ExploreAllGamesTab(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(StudioCanvasBg)
     ) {
+        val isWideLibrary = maxWidth >= 520.dp
+        val hPad = when {
+            maxWidth < 350.dp -> 12.dp
+            maxWidth >= 600.dp -> 22.dp
+            else -> 16.dp
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1922,7 +1929,7 @@ private fun ExploreAllGamesTab(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(start = hPad, end = hPad, top = 12.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             // Header Row: "Training" + Unlocked count pill
@@ -2164,6 +2171,53 @@ private fun ExploreAllGamesTab(
                             fontWeight = FontWeight.Normal,
                             color = InkSecondary
                         )
+                    }
+                }
+            } else if (isWideLibrary) {
+                items(
+                    items = filtered.chunked(2),
+                    key = { pair -> pair.first().gameType?.originalId ?: -1 }
+                ) { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        pair.forEach { entry ->
+                            val rec = entry.gameType?.let { gameRecords[it.originalId] }
+                            val isUnlocked = entry.gameType == null || (entry.gameType.originalId in unlockedGameIds)
+                            Box(modifier = Modifier.weight(1f)) {
+                                TrainingLibraryGameRow(
+                                    entry = entry,
+                                    bestScore = rec?.bestScore ?: 0,
+                                    timesPlayed = rec?.timesPlayed ?: 0,
+                                    isFavorite = rec?.isFavorite == true,
+                                    isUnlocked = isUnlocked,
+                                    onToggleFavorite = {
+                                        entry.gameType?.let { viewModel.toggleFavorite(it.originalId) }
+                                    },
+                                    onOpenDetail = {
+                                        onOpenBriefing(entry.gameType?.originalId ?: -1)
+                                    },
+                                    onQuickPlay = {
+                                        val g = entry.gameType
+                                        if (g != null && !isUnlocked) {
+                                            onUnlockGameWithAd(g)
+                                        } else {
+                                            onRunWithPreGameAd {
+                                                if (g != null) {
+                                                    viewModel.startSoloTraining(gameType = g, skipHowTo = false)
+                                                } else {
+                                                    viewModel.startForceGradeUpExam()
+                                                }
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                        if (pair.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             } else {

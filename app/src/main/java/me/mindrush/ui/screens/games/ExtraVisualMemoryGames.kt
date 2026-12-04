@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -61,6 +62,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.components.AdaptiveSingleLineText
+import me.mindrush.ui.components.LocalAdaptiveStageMetrics
 import me.mindrush.ui.components.Tactile3DButton
 import me.mindrush.ui.components.TactileSurfaceCard
 import me.mindrush.ui.theme.CoralHero
@@ -197,13 +200,18 @@ fun MirrorMatchGameCanvas(
         MirrorProblem(base, answer, (distractors + listOf(answer)).shuffled(rng))
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+    val previewCardSize = (stage.stageHeight * 0.25f).coerceIn(112.dp, 168.dp)
+    val optBtnHeight = stage.buttonHeight2x2
+    val optPreviewSize = (optBtnHeight * 0.72f).coerceIn(48.dp, 88.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = "TAP THE LEFT ↔ RIGHT MIRROR",
@@ -218,7 +226,7 @@ fun MirrorMatchGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 22.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.size(126.dp)
+            modifier = Modifier.size(previewCardSize)
         ) {
             MiniGrid3x3Preview(
                 filledCells = problem.source,
@@ -228,7 +236,7 @@ fun MirrorMatchGameCanvas(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 360.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             problem.options.chunked(2).forEachIndexed { rIdx, row ->
@@ -250,13 +258,13 @@ fun MirrorMatchGameCanvas(
                             depth = 4.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(100.dp)
+                                .height(optBtnHeight)
                                 .testTag("mirror_opt_${rIdx * 2 + cIdx}")
                         ) {
                             MiniGrid3x3Preview(
                                 filledCells = opt,
                                 fillColor = SkyPrimary,
-                                modifier = Modifier.size(72.dp)
+                                modifier = Modifier.size(optPreviewSize)
                             )
                         }
                     }
@@ -326,13 +334,18 @@ fun RotateFitGameCanvas(
         RotateProblem(cells, dot, degrees, ans, allRotations.shuffled(rng))
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+    val previewCardSize = (stage.stageHeight * 0.25f).coerceIn(112.dp, 168.dp)
+    val optBtnHeight = stage.buttonHeight2x2
+    val optPreviewSize = (optBtnHeight * 0.72f).coerceIn(48.dp, 88.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Surface(
             shape = RoundedCornerShape(50),
@@ -354,7 +367,7 @@ fun RotateFitGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 22.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.size(122.dp)
+            modifier = Modifier.size(previewCardSize)
         ) {
             MiniGrid3x3Preview(
                 filledCells = problem.source,
@@ -365,7 +378,7 @@ fun RotateFitGameCanvas(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 360.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             problem.options.chunked(2).forEachIndexed { rIdx, row ->
@@ -387,14 +400,14 @@ fun RotateFitGameCanvas(
                             depth = 4.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(98.dp)
+                                .height(optBtnHeight)
                                 .testTag("rotate_opt_${rIdx * 2 + cIdx}")
                         ) {
                             MiniGrid3x3Preview(
                                 filledCells = opt.first,
                                 accentCell = opt.second,
                                 fillColor = InkPrimary,
-                                modifier = Modifier.size(70.dp)
+                                modifier = Modifier.size(optPreviewSize)
                             )
                         }
                     }
@@ -420,13 +433,15 @@ fun PrecisionSliderGameCanvas(
         listOf(15, 20, 25, 30, 35, 40, 50, 60, 65, 70, 75, 80, 85)[rng.nextInt(13)]
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = "TAP THE EXACT SPOT ON THE BAR",
@@ -441,7 +456,10 @@ fun PrecisionSliderGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 24.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth)
+                .heightIn(min = stage.promptCardMinHeight)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(22.dp),
@@ -451,13 +469,13 @@ fun PrecisionSliderGameCanvas(
                 Text(
                     text = "$targetPct%",
                     fontFamily = TelemetryMonoFont,
-                    fontSize = 44.sp,
+                    fontSize = 48.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = CoralHero
                 )
                 Text(
                     text = "Land within ±9% of $targetPct%",
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = InkSecondary
                 )
@@ -465,13 +483,13 @@ fun PrecisionSliderGameCanvas(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(68.dp)
+                    .height(stage.singleActionCtaHeight)
                     .clip(RoundedCornerShape(22.dp))
                     .background(StudioSurfaceWhite)
                     .border(2.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
@@ -576,25 +594,26 @@ fun OddOneOutGameCanvas(
         }
     }
 
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+    val stage = LocalAdaptiveStageMetrics.current
+    val boardSize = stage.boardSizeWithHeader
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
-        val boardSize = minOf(330.dp, (maxHeight - 70.dp).coerceAtLeast(190.dp))
+        Text(
+            text = "TAP THE ODD ONE OUT",
+            style = MaterialTheme.typography.labelLarge,
+            color = GoldText,
+            letterSpacing = 1.1.sp
+        )
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.size(boardSize),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "TAP THE ODD ONE OUT",
-                style = MaterialTheme.typography.labelLarge,
-                color = GoldText,
-                letterSpacing = 1.1.sp
-            )
-            Column(
-                modifier = Modifier.size(boardSize),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
                 for (r in 0 until problem.gridSize) {
                     Row(
                         modifier = Modifier.fillMaxWidth().weight(1f),
@@ -633,7 +652,6 @@ fun OddOneOutGameCanvas(
                 }
             }
         }
-    }
 }
 
 // 45. MAJORITY RULE (Most Common Symbol)
@@ -677,13 +695,16 @@ fun MostCommonGameCanvas(
         MajorityProblem(tiles, palette.shuffled(rng), palette[0].label)
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+    val tileSize = (stage.stageHeight * 0.115f).coerceIn(48.dp, 68.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = "WHICH SYMBOL APPEARS MOST?",
@@ -698,7 +719,7 @@ fun MostCommonGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 22.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 360.dp)
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -712,7 +733,7 @@ fun MostCommonGameCanvas(
                         row.forEach { sym ->
                             Box(
                                 modifier = Modifier
-                                    .size(54.dp)
+                                    .size(tileSize)
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(sym.color.copy(alpha = 0.14f)),
                                 contentAlignment = Alignment.Center
@@ -726,7 +747,7 @@ fun MostCommonGameCanvas(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 360.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             problem.choices.forEachIndexed { idx, sym ->
@@ -741,7 +762,7 @@ fun MostCommonGameCanvas(
                     lipColor = StudioShadowLip,
                     cornerRadius = 20.dp,
                     depth = 4.dp,
-                    modifier = Modifier.weight(1f).height(68.dp).testTag("majority_opt_$idx")
+                    modifier = Modifier.weight(1f).height(stage.buttonHeight1x4).testTag("majority_opt_$idx")
                 ) {
                     Icon(sym.icon, contentDescription = sym.label, tint = sym.color, modifier = Modifier.size(32.dp))
                 }
@@ -782,57 +803,57 @@ fun WordHuntGameCanvas(
         )
     }
 
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+    val stage = LocalAdaptiveStageMetrics.current
+    val boardSize = stage.boardSizeWithHeader
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
-        val boardSize = minOf(330.dp, (maxHeight - 70.dp).coerceAtLeast(196.dp))
+        Text(
+            text = "FIND THE HIDDEN '${problem.hiddenChar}'",
+            style = MaterialTheme.typography.labelLarge,
+            color = CoralHero,
+            letterSpacing = 1.1.sp
+        )
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.size(boardSize),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "FIND THE HIDDEN '${problem.hiddenChar}'",
-                style = MaterialTheme.typography.labelLarge,
-                color = CoralHero,
-                letterSpacing = 1.1.sp
-            )
-            Column(
-                modifier = Modifier.size(boardSize),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                for (r in 0 until 4) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        for (c in 0 until 4) {
-                            val idx = r * 4 + c
-                            val isHidden = idx == problem.hiddenIndex
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(StudioSurfaceWhite)
-                                    .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(14.dp))
-                                    .clickable {
-                                        val rt = (roundElapsedMs - shownAtMs).coerceAtLeast(90L)
-                                        onAnswer(isHidden, rt)
-                                        qIndex += 1
-                                        shownAtMs = roundElapsedMs
-                                    }
-                                    .testTag("letter_spot_$idx"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "${if (isHidden) problem.hiddenChar else problem.commonChar}",
-                                    fontFamily = TelemetryMonoFont,
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = InkPrimary
-                                )
-                            }
+            for (r in 0 until 4) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    for (c in 0 until 4) {
+                        val idx = r * 4 + c
+                        val isHidden = idx == problem.hiddenIndex
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(StudioSurfaceWhite)
+                                .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(14.dp))
+                                .clickable {
+                                    val rt = (roundElapsedMs - shownAtMs).coerceAtLeast(90L)
+                                    onAnswer(isHidden, rt)
+                                    qIndex += 1
+                                    shownAtMs = roundElapsedMs
+                                }
+                                .testTag("letter_spot_$idx"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${if (isHidden) problem.hiddenChar else problem.commonChar}",
+                                fontFamily = TelemetryMonoFont,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = InkPrimary
+                            )
                         }
                     }
                 }
@@ -886,13 +907,16 @@ fun ShadowMatchGameCanvas(
         ShadowProblem(target, rot, opts)
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+    val targetCardSize = (stage.stageHeight * 0.25f).coerceIn(112.dp, 168.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = "TAP THE MATCHING SHADOW",
@@ -907,7 +931,7 @@ fun ShadowMatchGameCanvas(
             lipColor = problem.target.color.copy(alpha = 0.30f),
             cornerRadius = 26.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.size(126.dp)
+            modifier = Modifier.size(targetCardSize)
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
@@ -920,7 +944,7 @@ fun ShadowMatchGameCanvas(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 360.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             problem.options.chunked(2).forEachIndexed { rIdx, row ->
@@ -940,7 +964,7 @@ fun ShadowMatchGameCanvas(
                             lipColor = StudioShadowLip,
                             cornerRadius = 20.dp,
                             depth = 4.dp,
-                            modifier = Modifier.weight(1f).height(82.dp).testTag("shadow_opt_${rIdx * 2 + cIdx}")
+                            modifier = Modifier.weight(1f).height(stage.buttonHeight2x2).testTag("shadow_opt_${rIdx * 2 + cIdx}")
                         ) {
                             Icon(
                                 imageVector = opt.icon,
@@ -985,13 +1009,16 @@ fun NumberFlashGameCanvas(
         readyAtMs = roundElapsedMs
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+    val keyHeight = (stage.stageHeight * 0.125f).coerceIn(52.dp, 74.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = if (isPeeking) "MEMORIZE THE CODE!" else "ENTER THE CODE",
@@ -1006,10 +1033,13 @@ fun NumberFlashGameCanvas(
             lipColor = StudioShadowLip,
             cornerRadius = 22.dp,
             lipHeight = 4.dp,
-            modifier = Modifier.fillMaxWidth().widthIn(max = 360.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth)
+                .heightIn(min = (stage.stageHeight * 0.17f).coerceIn(84.dp, 128.dp))
         ) {
             Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val displayText = if (isPeeking) {
@@ -1019,18 +1049,20 @@ fun NumberFlashGameCanvas(
                         entered.getOrNull(i)?.toString() ?: "•"
                     }
                 }
-                Text(
+                AdaptiveSingleLineText(
                     text = displayText,
                     fontFamily = TelemetryMonoFont,
-                    fontSize = 32.sp,
+                    maxFontSize = 34.sp,
+                    minFontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = InkPrimary
+                    color = InkPrimary,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 320.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9)).forEach { row ->
@@ -1061,12 +1093,12 @@ fun NumberFlashGameCanvas(
                             lipColor = StudioShadowLip,
                             cornerRadius = 16.dp,
                             depth = 3.dp,
-                            modifier = Modifier.weight(1f).height(54.dp).testTag("digit_flash_key_$digit")
+                            modifier = Modifier.weight(1f).height(keyHeight).testTag("digit_flash_key_$digit")
                         ) {
                             Text(
                                 text = "$digit",
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = 22.sp,
+                                fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isPeeking) InkMuted else InkPrimary
                             )
@@ -1105,64 +1137,64 @@ fun GridMemoryGameCanvas(
         readyAtMs = roundElapsedMs
     }
 
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+    val stage = LocalAdaptiveStageMetrics.current
+    val boardSize = stage.boardSizeWithHeader
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
-        val boardSize = minOf(320.dp, (maxHeight - 74.dp).coerceAtLeast(184.dp))
+        Text(
+            text = if (isPeeking) "WATCH THE GLOWING TILES!" else "TAP ALL $tileCount TILES (${tappedCells.size}/$tileCount)",
+            style = MaterialTheme.typography.labelLarge,
+            color = if (isPeeking) CoralHero else MemoryViolet,
+            letterSpacing = 1.1.sp
+        )
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.size(boardSize),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = if (isPeeking) "WATCH THE GLOWING TILES!" else "TAP ALL $tileCount TILES (${tappedCells.size}/$tileCount)",
-                style = MaterialTheme.typography.labelLarge,
-                color = if (isPeeking) CoralHero else MemoryViolet,
-                letterSpacing = 1.1.sp
-            )
-            Column(
-                modifier = Modifier.size(boardSize),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                for (r in 0 until 3) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        for (c in 0 until 3) {
-                            val idx = r * 3 + c
-                            val lit = (isPeeking && idx in targetCells) || (!isPeeking && idx in tappedCells)
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(if (lit) MemoryViolet else StudioSurfaceWhite)
-                                    .border(
-                                        2.dp,
-                                        if (lit) MemoryVioletDark else StudioBorderSoft,
-                                        RoundedCornerShape(18.dp)
-                                    )
-                                    .clickable(enabled = !isPeeking && idx !in tappedCells) {
-                                        if (idx !in targetCells) {
+            for (r in 0 until 3) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    for (c in 0 until 3) {
+                        val idx = r * 3 + c
+                        val lit = (isPeeking && idx in targetCells) || (!isPeeking && idx in tappedCells)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(if (lit) MemoryViolet else StudioSurfaceWhite)
+                                .border(
+                                    2.dp,
+                                    if (lit) MemoryVioletDark else StudioBorderSoft,
+                                    RoundedCornerShape(18.dp)
+                                )
+                                .clickable(enabled = !isPeeking && idx !in tappedCells) {
+                                    if (idx !in targetCells) {
+                                        val rt = (roundElapsedMs - readyAtMs).coerceAtLeast(100L)
+                                        onAnswer(false, rt)
+                                        qIndex += 1
+                                    } else {
+                                        val updated = tappedCells + idx
+                                        if (updated.size == targetCells.size) {
                                             val rt = (roundElapsedMs - readyAtMs).coerceAtLeast(100L)
-                                            onAnswer(false, rt)
+                                            onAnswer(true, rt)
                                             qIndex += 1
                                         } else {
-                                            val updated = tappedCells + idx
-                                            if (updated.size == targetCells.size) {
-                                                val rt = (roundElapsedMs - readyAtMs).coerceAtLeast(100L)
-                                                onAnswer(true, rt)
-                                                qIndex += 1
-                                            } else {
-                                                GameSoundEngine.playButtonClick()
-                                                tappedCells = updated
-                                            }
+                                            GameSoundEngine.playButtonClick()
+                                            tappedCells = updated
                                         }
                                     }
-                                    .testTag("grid_mem_tile_$idx")
-                            )
-                        }
+                                }
+                                .testTag("grid_mem_tile_$idx")
+                        )
                     }
                 }
             }
@@ -1217,13 +1249,16 @@ fun ColorEchoGameCanvas(
         readyAtMs = roundElapsedMs
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+    val slotHeight = (stage.stageHeight * 0.20f).coerceIn(84.dp, 132.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
             text = if (isPeeking) {
@@ -1237,7 +1272,7 @@ fun ColorEchoGameCanvas(
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 360.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             problem.sequence.forEachIndexed { idx, ec ->
@@ -1245,7 +1280,7 @@ fun ColorEchoGameCanvas(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(92.dp)
+                        .height(slotHeight)
                         .clip(RoundedCornerShape(20.dp))
                         .background(
                             when {
@@ -1282,7 +1317,7 @@ fun ColorEchoGameCanvas(
                         Text(
                             text = if (highlightSlot) "?" else "#${idx + 1}",
                             fontFamily = TelemetryMonoFont,
-                            fontSize = if (highlightSlot) 32.sp else 16.sp,
+                            fontSize = if (highlightSlot) 34.sp else 16.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = if (highlightSlot) CoralHero else InkMuted
                         )
@@ -1292,7 +1327,7 @@ fun ColorEchoGameCanvas(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 380.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = stage.contentMaxWidth),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             palette.chunked(2).forEachIndexed { rIdx, row ->
@@ -1315,13 +1350,13 @@ fun ColorEchoGameCanvas(
                             depth = 4.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(62.dp)
+                                .height(stage.buttonHeight2x2)
                                 .testTag("color_echo_opt_${rIdx * 2 + cIdx}")
                         ) {
                             Text(
                                 text = if (colorblindMode) "${choice.symbol} ${choice.name}" else choice.name,
                                 fontFamily = DisplayFont,
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = if (isPeeking) InkMuted else Color.White
                             )

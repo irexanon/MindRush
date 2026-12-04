@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -156,66 +157,88 @@ fun MiniGameStageDispatcher(
     colorblindMode: Boolean,
     onAnswer: (Boolean, Long) -> Unit
 ) {
-    when (gameType) {
-        // Calculation (6)
-        MiniGameType.OPERATIONS -> OperationsGameCanvas(roundSeed, onAnswer)
-        MiniGameType.SIMPLICITY -> SimplicityGameCanvas(roundSeed, onAnswer)
-        MiniGameType.ADDITION_ADDICTION -> AdditionAddictionGameCanvas(roundSeed, onAnswer)
-        MiniGameType.ADDITION_LINK -> AdditionLinkGameCanvas(roundSeed, onAnswer)
-        MiniGameType.CARD_CALCULATIONS -> CardCalculationsGameCanvas(roundSeed, onAnswer)
-        MiniGameType.MAKE_10 -> Make10GameCanvas(roundSeed, onAnswer)
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        val metrics = remember(maxWidth, maxHeight) {
+            me.mindrush.ui.components.AdaptiveStageMetrics(
+                stageWidth = if (maxWidth.value < 3000f && maxWidth.value > 100f) maxWidth else 360.dp,
+                stageHeight = if (maxHeight.value < 3000f && maxHeight.value > 150f) maxHeight else 640.dp
+            )
+        }
+        androidx.compose.runtime.CompositionLocalProvider(
+            me.mindrush.ui.components.LocalAdaptiveStageMetrics provides metrics
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = if (metrics.isTabletWidth) ((metrics.stageWidth - metrics.maxContentWidth) / 2f).coerceAtLeast(0.dp) else 0.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                when (gameType) {
+                    // Calculation (6)
+                    MiniGameType.OPERATIONS -> OperationsGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.SIMPLICITY -> SimplicityGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.ADDITION_ADDICTION -> AdditionAddictionGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.ADDITION_LINK -> AdditionLinkGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.CARD_CALCULATIONS -> CardCalculationsGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.MAKE_10 -> Make10GameCanvas(roundSeed, onAnswer)
 
-        // Memory (6)
-        MiniGameType.FOLLOW_THE_LEADER -> SequenceLeaderGameCanvas(roundSeed, reverseOrder = false, onAnswer = onAnswer)
-        MiniGameType.UNFOLLOW_THE_LEADER -> SequenceLeaderGameCanvas(roundSeed, reverseOrder = true, onAnswer = onAnswer)
-        MiniGameType.CONCENTRATION -> ConcentrationGameCanvas(roundSeed, onAnswer)
-        MiniGameType.HIGH_OR_LOW -> HighOrLowGameCanvas(roundSeed, colorblindMode, onAnswer)
-        MiniGameType.WEATHERCAST -> WeathercastGameCanvas(roundSeed, onAnswer)
-        MiniGameType.SPINNING_BLOCK -> SpinningBlockGameCanvas(roundSeed, onAnswer)
+                    // Memory (6)
+                    MiniGameType.FOLLOW_THE_LEADER -> SequenceLeaderGameCanvas(roundSeed, reverseOrder = false, onAnswer = onAnswer)
+                    MiniGameType.UNFOLLOW_THE_LEADER -> SequenceLeaderGameCanvas(roundSeed, reverseOrder = true, onAnswer = onAnswer)
+                    MiniGameType.CONCENTRATION -> ConcentrationGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.HIGH_OR_LOW -> HighOrLowGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    MiniGameType.WEATHERCAST -> WeathercastGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.SPINNING_BLOCK -> SpinningBlockGameCanvas(roundSeed, onAnswer)
 
-        // Judgment & Speed (6)
-        MiniGameType.FLICK_MASTER -> FlickMasterGameCanvas(roundSeed, colorblindMode, onAnswer)
-        MiniGameType.REVERSE_RPS -> ReverseRpsGameCanvas(roundSeed, colorblindMode, onAnswer)
-        MiniGameType.COLOR_OF_DECEPTION -> ColorOfDeceptionGameCanvas(roundSeed, colorblindMode, onAnswer)
-        MiniGameType.TAP_THE_COLOR -> TapTheColorGameCanvas(roundSeed, colorblindMode, onAnswer)
-        MiniGameType.RAPID_SORTING -> RapidSortingGameCanvas(roundSeed, colorblindMode, onAnswer)
-        MiniGameType.COLOR_SWITCH -> ColorSwitchGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    // Judgment & Speed (6)
+                    MiniGameType.FLICK_MASTER -> FlickMasterGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    MiniGameType.REVERSE_RPS -> ReverseRpsGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    MiniGameType.COLOR_OF_DECEPTION -> ColorOfDeceptionGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    MiniGameType.TAP_THE_COLOR -> TapTheColorGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    MiniGameType.RAPID_SORTING -> RapidSortingGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    MiniGameType.COLOR_SWITCH -> ColorSwitchGameCanvas(roundSeed, colorblindMode, onAnswer)
 
-        // Observation, Accuracy & Speed (12)
-        MiniGameType.TOUCH_THE_NUMBER -> TouchTheNumberGameCanvas(roundSeed, plusMode = false, onAnswer = onAnswer)
-        MiniGameType.TOUCH_THE_NUMBER_PLUS -> TouchTheNumberGameCanvas(roundSeed, plusMode = true, onAnswer = onAnswer)
-        MiniGameType.MATCHING -> MatchingGameCanvas(roundSeed, colorblindMode, onAnswer)
-        MiniGameType.BIRD_WATCHING -> BirdWatchingGameCanvas(roundSeed, colorblindMode, onAnswer)
-        MiniGameType.REFLECTION -> ReflectionGameCanvas(roundSeed, onAnswer)
-        MiniGameType.RAINFALL -> RainfallGameCanvas(roundSeed, onAnswer)
-        MiniGameType.PATH_TO_SAFETY -> PathToSafetyGameCanvas(roundSeed, onAnswer)
-        MiniGameType.QUICK_EYE -> QuickEyeGameCanvas(roundSeed, onAnswer)
-        MiniGameType.DRIVE_THE_GEAR -> DriveTheGearGameCanvas(roundSeed, onAnswer)
-        MiniGameType.BREAK_THE_BLOCK -> BreakTheBlockGameCanvas(roundSeed, onAnswer)
-        MiniGameType.HEXA_CHAIN -> HexaChainGameCanvas(roundSeed, colorblindMode, onAnswer)
-        MiniGameType.MISSING_PIECES -> MissingPiecesGameCanvas(roundSeed, onAnswer)
+                    // Observation, Accuracy & Speed (12)
+                    MiniGameType.TOUCH_THE_NUMBER -> TouchTheNumberGameCanvas(roundSeed, plusMode = false, onAnswer = onAnswer)
+                    MiniGameType.TOUCH_THE_NUMBER_PLUS -> TouchTheNumberGameCanvas(roundSeed, plusMode = true, onAnswer = onAnswer)
+                    MiniGameType.MATCHING -> MatchingGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    MiniGameType.BIRD_WATCHING -> BirdWatchingGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    MiniGameType.REFLECTION -> ReflectionGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.RAINFALL -> RainfallGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.PATH_TO_SAFETY -> PathToSafetyGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.QUICK_EYE -> QuickEyeGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.DRIVE_THE_GEAR -> DriveTheGearGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.BREAK_THE_BLOCK -> BreakTheBlockGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.HEXA_CHAIN -> HexaChainGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    MiniGameType.MISSING_PIECES -> MissingPiecesGameCanvas(roundSeed, onAnswer)
 
-        // Expanded Collection (20 New Games: IDs 31..50)
-        MiniGameType.BIGGER_SUM -> BiggerSumGameCanvas(roundSeed, onAnswer)
-        MiniGameType.NUMBER_SEQUENCE -> NumberSequenceGameCanvas(roundSeed, onAnswer)
-        MiniGameType.EXACT_CHANGE -> ExactChangeGameCanvas(roundSeed, onAnswer)
-        MiniGameType.TRUE_OR_FALSE_MATH -> TrueOrFalseMathGameCanvas(roundSeed, onAnswer)
-        MiniGameType.STOP_THE_BAR -> StopTheBarGameCanvas(roundSeed, onAnswer)
-        MiniGameType.WHACK_THE_SIGNAL -> WhackTheSignalGameCanvas(roundSeed, onAnswer)
-        MiniGameType.QUICK_REFLEX -> QuickReflexGameCanvas(roundSeed, onAnswer)
-        MiniGameType.EVEN_OR_ODD -> EvenOrOddGameCanvas(roundSeed, onAnswer)
-        MiniGameType.ALPHABET_ORDER -> AlphabetOrderGameCanvas(roundSeed, onAnswer)
-        MiniGameType.CLOCK_FLIP -> ClockFlipGameCanvas(roundSeed, onAnswer)
-        MiniGameType.MIRROR_MATCH -> MirrorMatchGameCanvas(roundSeed, onAnswer)
-        MiniGameType.ROTATE_FIT -> RotateFitGameCanvas(roundSeed, onAnswer)
-        MiniGameType.PRECISION_SLIDER -> PrecisionSliderGameCanvas(roundSeed, onAnswer)
-        MiniGameType.ODD_ONE_OUT -> OddOneOutGameCanvas(roundSeed, onAnswer)
-        MiniGameType.MOST_COMMON -> MostCommonGameCanvas(roundSeed, onAnswer)
-        MiniGameType.WORD_HUNT -> WordHuntGameCanvas(roundSeed, onAnswer)
-        MiniGameType.SHADOW_MATCH -> ShadowMatchGameCanvas(roundSeed, onAnswer)
-        MiniGameType.NUMBER_FLASH -> NumberFlashGameCanvas(roundSeed, onAnswer)
-        MiniGameType.GRID_MEMORY -> GridMemoryGameCanvas(roundSeed, onAnswer)
-        MiniGameType.COLOR_ECHO -> ColorEchoGameCanvas(roundSeed, colorblindMode, onAnswer)
+                    // Expanded Collection (20 New Games: IDs 31..50)
+                    MiniGameType.BIGGER_SUM -> BiggerSumGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.NUMBER_SEQUENCE -> NumberSequenceGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.EXACT_CHANGE -> ExactChangeGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.TRUE_OR_FALSE_MATH -> TrueOrFalseMathGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.STOP_THE_BAR -> StopTheBarGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.WHACK_THE_SIGNAL -> WhackTheSignalGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.QUICK_REFLEX -> QuickReflexGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.EVEN_OR_ODD -> EvenOrOddGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.ALPHABET_ORDER -> AlphabetOrderGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.CLOCK_FLIP -> ClockFlipGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.MIRROR_MATCH -> MirrorMatchGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.ROTATE_FIT -> RotateFitGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.PRECISION_SLIDER -> PrecisionSliderGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.ODD_ONE_OUT -> OddOneOutGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.MOST_COMMON -> MostCommonGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.WORD_HUNT -> WordHuntGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.SHADOW_MATCH -> ShadowMatchGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.NUMBER_FLASH -> NumberFlashGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.GRID_MEMORY -> GridMemoryGameCanvas(roundSeed, onAnswer)
+                    MiniGameType.COLOR_ECHO -> ColorEchoGameCanvas(roundSeed, colorblindMode, onAnswer)
+                }
+            }
+        }
     }
 }
 

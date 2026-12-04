@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import me.mindrush.model.PuzzleGenerator
 import me.mindrush.model.WeatherType
 import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.components.AdaptiveSingleLineText
+import me.mindrush.ui.components.LocalAdaptiveStageMetrics
 import me.mindrush.ui.components.Tactile3DButton
 import me.mindrush.ui.components.TactileSurfaceCard
 import me.mindrush.ui.theme.ColorblindAmber
@@ -100,6 +103,7 @@ fun SequenceLeaderGameCanvas(
     reverseOrder: Boolean,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val sequences = remember(roundSeed) { PuzzleGenerator.generateFollowLeaderSequences(roundSeed) }
     val isPaused by rememberUpdatedState(LocalRoundPaused.current)
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
@@ -132,16 +136,14 @@ fun SequenceLeaderGameCanvas(
         shownAtMs = roundElapsedMs
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxGridWidth = minOf(330.dp, (maxHeight - 86.dp).coerceAtLeast(180.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-        ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
@@ -151,7 +153,7 @@ fun SequenceLeaderGameCanvas(
                     if (isDemoPhase) MemoryViolet else if (reverseOrder) CoralHero else MintSuccess,
                     RoundedCornerShape(50)
                 )
-                .padding(horizontal = 18.dp, vertical = 8.dp)
+                .padding(horizontal = 20.dp, vertical = 9.dp)
         ) {
             Text(
                 text = when {
@@ -167,13 +169,13 @@ fun SequenceLeaderGameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = maxGridWidth),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .widthIn(max = stage.boardSizeWithHeader),
+            verticalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             for (r in 0..2) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
                 ) {
                     for (c in 0..2) {
                         val padIdx = r * 3 + c
@@ -207,7 +209,7 @@ fun SequenceLeaderGameCanvas(
                             faceColor = if (isLit) activeColor else StudioSurfaceWhite,
                             lipColor = if (isLit) activeLip else StudioShadowLip,
                             borderColor = if (isLit) activeLip else StudioBorderSoft,
-                            cornerRadius = 20.dp,
+                            cornerRadius = 22.dp,
                             depth = 4.dp,
                             playClickSound = false,
                             modifier = Modifier
@@ -218,7 +220,7 @@ fun SequenceLeaderGameCanvas(
                             Text(
                                 text = if (isLit) "●" else "${padIdx + 1}",
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = 22.sp,
+                                fontSize = if (stage.isTallStage) 26.sp else 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isLit) Color.White else InkMuted
                             )
@@ -226,7 +228,6 @@ fun SequenceLeaderGameCanvas(
                     }
                 }
             }
-        }
         }
     }
 }
@@ -236,6 +237,7 @@ fun ConcentrationGameCanvas(
     roundSeed: Long,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val boards = remember(roundSeed) { PuzzleGenerator.generateConcentrationBoards(roundSeed) }
     val isPaused by rememberUpdatedState(LocalRoundPaused.current)
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
@@ -278,23 +280,22 @@ fun ConcentrationGameCanvas(
         }
     }
 
-    val rows = board.cards.size / board.cols
+    val rows = (board.cards.size / board.cols).coerceAtLeast(1)
+    val cardHeight = ((stage.stageHeight * 0.56f) / rows).coerceIn(76.dp, 142.dp)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val cardHeight = if (maxHeight < 440.dp) 74.dp else 106.dp
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-        ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
                 .background(if (isPeeking) PastelLemonBg else MemoryVioletTint)
-                .padding(horizontal = 16.dp, vertical = 7.dp)
+                .padding(horizontal = 18.dp, vertical = 8.dp)
         ) {
             Text(
                 text = if (isPeeking) "MEMORIZE PAIRS!" else "MATCH PAIRS (${matchedIndices.size / 2}/${board.cards.size / 2})",
@@ -306,13 +307,13 @@ fun ConcentrationGameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 380.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .widthIn(max = stage.maxContentWidth),
+            verticalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             for (r in 0 until rows) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
                 ) {
                     for (c in 0 until board.cols) {
                         val idx = r * board.cols + c
@@ -356,7 +357,7 @@ fun ConcentrationGameCanvas(
                                 else -> MemoryVioletDark
                             },
                             borderColor = if (isFaceUp) accent else Color.Transparent,
-                            cornerRadius = 18.dp,
+                            cornerRadius = 20.dp,
                             depth = 4.dp,
                             playClickSound = false,
                             modifier = Modifier
@@ -366,7 +367,7 @@ fun ConcentrationGameCanvas(
                             Text(
                                 text = if (isFaceUp) glyphs[pairId % glyphs.size] else "?",
                                 fontFamily = TelemetryMonoFont,
-                                fontSize = if (isFaceUp) 34.sp else 26.sp,
+                                fontSize = if (isFaceUp) 36.sp else 28.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isFaceUp) accent else Color.White
                             )
@@ -374,7 +375,6 @@ fun ConcentrationGameCanvas(
                     }
                 }
             }
-        }
         }
     }
 }
@@ -385,6 +385,7 @@ fun HighOrLowGameCanvas(
     colorblindMode: Boolean,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val sequence = remember(roundSeed) { PuzzleGenerator.generateHighLowSequence(roundSeed) }
     val isPaused by rememberUpdatedState(LocalRoundPaused.current)
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
@@ -418,135 +419,141 @@ fun HighOrLowGameCanvas(
     val lowerLip = if (colorblindMode) ColorblindAmberDark else CoralHeroDark
 
     var dragY by remember { mutableFloatStateOf(0f) }
+    val cardHeight = (stage.stageHeight * 0.30f).coerceIn(148.dp, 236.dp)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isShort = maxHeight < 420.dp
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(introDone, cardIndex) {
-                    detectVerticalDragGestures(
-                        onDragStart = { dragY = 0f },
-                        onVerticalDrag = { _, dy -> dragY += dy },
-                        onDragEnd = {
-                            if (introDone) {
-                                if (dragY < -swipeThresholdPx) submitGuess(true)
-                                else if (dragY > swipeThresholdPx) submitGuess(false)
-                            }
-                            dragY = 0f
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(introDone, cardIndex) {
+                detectVerticalDragGestures(
+                    onDragStart = { dragY = 0f },
+                    onVerticalDrag = { _, dy -> dragY += dy },
+                    onDragEnd = {
+                        if (introDone) {
+                            if (dragY < -swipeThresholdPx) submitGuess(true)
+                            else if (dragY > swipeThresholdPx) submitGuess(false)
                         }
-                    )
-                }
-                .padding(horizontal = 20.dp, vertical = if (isShort) 6.dp else 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly
-        ) {
-            Text(
-                text = if (!introDone) "REMEMBER THIS FIRST CARD!" else "HIGHER OR LOWER THAN LAST CARD?",
-                style = MaterialTheme.typography.labelLarge,
-                color = if (!introDone) CoralHero else VioletText
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                if (introDone) {
-                    TactileSurfaceCard(
-                        surfaceColor = MemoryVioletTint,
-                        borderColor = MemoryViolet.copy(alpha = 0.4f),
-                        cornerRadius = 20.dp,
-                        lipHeight = 3.dp,
-                        modifier = Modifier.widthIn(max = 104.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = if (isShort) 12.dp else 22.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text("LAST", style = MaterialTheme.typography.labelMedium, color = VioletText)
-                            Text(
-                                text = "?",
-                                fontFamily = TelemetryMonoFont,
-                                fontSize = if (isShort) 28.sp else 36.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MemoryViolet
-                            )
-                        }
+                        dragY = 0f
                     }
-                }
+                )
+            }
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Text(
+            text = if (!introDone) "REMEMBER THIS FIRST CARD!" else "HIGHER OR LOWER THAN LAST CARD?",
+            style = MaterialTheme.typography.labelLarge,
+            color = if (!introDone) CoralHero else VioletText,
+            textAlign = TextAlign.Center
+        )
 
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.maxContentWidth),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
+        ) {
+            if (introDone) {
                 TactileSurfaceCard(
-                    surfaceColor = StudioSurfaceWhite,
-                    borderColor = SkyPrimary,
-                    lipColor = SkyPrimaryDark,
-                    cornerRadius = 26.dp,
-                    lipHeight = 5.dp,
-                    modifier = Modifier.widthIn(max = 186.dp)
+                    surfaceColor = MemoryVioletTint,
+                    borderColor = MemoryViolet.copy(alpha = 0.4f),
+                    cornerRadius = 22.dp,
+                    lipHeight = 3.dp,
+                    modifier = Modifier
+                        .weight(0.38f)
+                        .heightIn(min = (cardHeight * 0.78f))
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = if (isShort) 14.dp else 32.dp),
+                            .padding(vertical = 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Text("LAST", style = MaterialTheme.typography.labelMedium, color = VioletText)
                         Text(
-                            text = if (!introDone) "START CARD" else "NEW CARD",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = SkyText
+                            text = "?",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = if (stage.isCompactHeight) 30.sp else 40.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MemoryViolet
                         )
-                        AnimatedContent(
-                            targetState = currentValue,
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
-                            label = "high_low_card"
-                        ) { v ->
-                            Text(
-                                text = "$v",
-                                fontFamily = TelemetryMonoFont,
-                                fontSize = if (isShort) 38.sp else 54.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = InkPrimary
-                            )
-                        }
                     }
                 }
             }
 
-            Row(
+            TactileSurfaceCard(
+                surfaceColor = StudioSurfaceWhite,
+                borderColor = SkyPrimary,
+                lipColor = SkyPrimaryDark,
+                cornerRadius = 28.dp,
+                lipHeight = 5.dp,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 400.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    .weight(0.62f)
+                    .heightIn(min = cardHeight)
             ) {
-                Tactile3DButton(
-                    onClick = { submitGuess(false) },
-                    enabled = introDone,
-                    faceColor = lowerFace,
-                    lipColor = lowerLip,
-                    cornerRadius = 20.dp,
-                    depth = 4.dp,
-                    playClickSound = false,
+                Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .height(if (isShort) 52.dp else 68.dp)
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("▼ LOWER", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                    Text(
+                        text = if (!introDone) "START CARD" else "NEW CARD",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SkyText
+                    )
+                    AnimatedContent(
+                        targetState = currentValue,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "high_low_card"
+                    ) { v ->
+                        Text(
+                            text = "$v",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = if (stage.isCompactHeight) 42.sp else 58.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
                 }
-                Tactile3DButton(
-                    onClick = { submitGuess(true) },
-                    enabled = introDone,
-                    faceColor = SkyPrimary,
-                    lipColor = SkyPrimaryDark,
-                    cornerRadius = 20.dp,
-                    depth = 4.dp,
-                    playClickSound = false,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(if (isShort) 52.dp else 68.dp)
-                ) {
-                    Text("▲ HIGHER", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.maxContentWidth),
+            horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
+        ) {
+            Tactile3DButton(
+                onClick = { submitGuess(false) },
+                enabled = introDone,
+                faceColor = lowerFace,
+                lipColor = lowerLip,
+                cornerRadius = 22.dp,
+                depth = 4.dp,
+                playClickSound = false,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(stage.buttonHeight1x2)
+            ) {
+                Text("▼ LOWER", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            }
+            Tactile3DButton(
+                onClick = { submitGuess(true) },
+                enabled = introDone,
+                faceColor = SkyPrimary,
+                lipColor = SkyPrimaryDark,
+                cornerRadius = 22.dp,
+                depth = 4.dp,
+                playClickSound = false,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(stage.buttonHeight1x2)
+            ) {
+                Text("▲ HIGHER", style = MaterialTheme.typography.headlineSmall, color = Color.White)
             }
         }
     }
@@ -557,6 +564,7 @@ fun WeathercastGameCanvas(
     roundSeed: Long,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val puzzles = remember(roundSeed) { PuzzleGenerator.generateWeathercastList(roundSeed) }
     val isPaused by rememberUpdatedState(LocalRoundPaused.current)
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
@@ -577,19 +585,22 @@ fun WeathercastGameCanvas(
         shownAtMs = roundElapsedMs
     }
 
+    val zoneHeight = (stage.stageHeight * 0.21f).coerceIn(96.dp, 152.dp)
+    val weatherBtnHeight = (stage.stageHeight * 0.13f).coerceIn(68.dp, 98.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
                 .background(if (isMemorizing) SkySoftTint else CoralSoftTint)
-                .padding(horizontal = 16.dp, vertical = 7.dp)
+                .padding(horizontal = 18.dp, vertical = 8.dp)
         ) {
             Text(
                 text = if (isMemorizing) "REMEMBER THE 4 ZONES!" else "WHAT WAS IN ${regionNames[puzzle.askRegionIndex]}?",
@@ -603,13 +614,13 @@ fun WeathercastGameCanvas(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 340.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .widthIn(max = stage.maxContentWidth),
+            verticalArrangement = Arrangement.spacedBy(stage.gridGap)
         ) {
             for (r in 0..1) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(stage.gridGap)
                 ) {
                     for (c in 0..1) {
                         val idx = r * 2 + c
@@ -618,17 +629,20 @@ fun WeathercastGameCanvas(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(104.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                                .height(zoneHeight)
+                                .clip(RoundedCornerShape(22.dp))
                                 .background(if (isAsked) CoralHero else regionTints[idx])
                                 .border(
                                     width = if (isAsked) 3.dp else 1.5.dp,
                                     color = if (isAsked) CoralHeroDark else StudioBorderSoft,
-                                    shape = RoundedCornerShape(20.dp)
+                                    shape = RoundedCornerShape(22.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(
                                     text = regionNames[idx],
                                     style = MaterialTheme.typography.labelMedium,
@@ -636,7 +650,7 @@ fun WeathercastGameCanvas(
                                 )
                                 Text(
                                     text = if (isMemorizing) weather.iconChar else if (isAsked) "?" else "•••",
-                                    fontSize = 36.sp,
+                                    fontSize = if (stage.isTallStage) 42.sp else 36.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isAsked) Color.White else InkPrimary
                                 )
@@ -656,7 +670,9 @@ fun WeathercastGameCanvas(
 
         // 5 Weather Answer Buttons
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.maxContentWidth),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             WeatherType.entries.forEach { w ->
@@ -673,16 +689,19 @@ fun WeathercastGameCanvas(
                     faceColor = StudioSurfaceWhite,
                     lipColor = StudioShadowLip,
                     borderColor = StudioBorderSoft,
-                    cornerRadius = 14.dp,
+                    cornerRadius = 16.dp,
                     depth = 3.dp,
                     playClickSound = false,
                     contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(68.dp)
+                        .height(weatherBtnHeight)
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(w.iconChar, fontSize = 22.sp)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(w.iconChar, fontSize = if (stage.isTallStage) 26.sp else 22.sp)
                         Text(
                             text = w.label,
                             style = MaterialTheme.typography.labelMedium,
@@ -702,6 +721,7 @@ fun SpinningBlockGameCanvas(
     roundSeed: Long,
     onAnswer: (Boolean, Long) -> Unit
 ) {
+    val stage = LocalAdaptiveStageMetrics.current
     val puzzles = remember(roundSeed) { PuzzleGenerator.generateSpinningBlockList(roundSeed) }
     val isPaused by rememberUpdatedState(LocalRoundPaused.current)
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
@@ -726,7 +746,6 @@ fun SpinningBlockGameCanvas(
             val eased = 1f - (1f - prog) * (1f - prog)
             rotationDeg = eased * targetDeg
         }
-        // Reset visual frame to 0° while matching rotatedTargetCells in unrotated screen coordinates
         rotationDeg = 0f
         phase = 2
         shownAtMs = roundElapsedMs
@@ -734,61 +753,59 @@ fun SpinningBlockGameCanvas(
 
     val dim = puzzle.gridDim
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxBoardSize = minOf(310.dp, (maxHeight - 84.dp).coerceAtLeast(170.dp))
-        Column(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        when (phase) {
-                            0 -> SkySoftTint
-                            1 -> CoralSoftTint
-                            else -> MintSoftTint
-                        }
-                    )
-                    .padding(horizontal = 16.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = when (phase) {
-                        0 -> "REMEMBER THE LIT SQUARES!"
-                        1 -> "TURNING ${puzzle.rotations90Cw * 90}° RIGHT ↻"
-                        else -> "AFTER ${puzzle.rotations90Cw * 90}° ↻ • TAP (${pickedCells.size}/${puzzle.rotatedTargetCells.size})"
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = when (phase) {
-                        0 -> SkyText
-                        1 -> CoralTextDark
-                        else -> MintText
+                .clip(RoundedCornerShape(50))
+                .background(
+                    when (phase) {
+                        0 -> SkySoftTint
+                        1 -> CoralSoftTint
+                        else -> MintSoftTint
                     }
                 )
-            }
+                .padding(horizontal = 18.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = when (phase) {
+                    0 -> "REMEMBER THE LIT SQUARES!"
+                    1 -> "TURNING ${puzzle.rotations90Cw * 90}° RIGHT ↻"
+                    else -> "AFTER ${puzzle.rotations90Cw * 90}° ↻ • TAP (${pickedCells.size}/${puzzle.rotatedTargetCells.size})"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = when (phase) {
+                    0 -> SkyText
+                    1 -> CoralTextDark
+                    else -> MintText
+                }
+            )
+        }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = maxBoardSize)
-                    .aspectRatio(1f)
-                    .graphicsLayer { rotationZ = rotationDeg }
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(StudioSurfaceWhite)
-                    .border(2.dp, if (phase == 1) CoralHero else StudioBorderSoft, RoundedCornerShape(24.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.boardSizeWithHeader)
+                .aspectRatio(1f)
+                .graphicsLayer { rotationZ = rotationDeg }
+                .clip(RoundedCornerShape(24.dp))
+                .background(StudioSurfaceWhite)
+                .border(2.dp, if (phase == 1) CoralHero else StudioBorderSoft, RoundedCornerShape(24.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             for (r in 0 until dim) {
                 Row(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     for (c in 0 until dim) {
                         val idx = r * dim + c
@@ -798,7 +815,7 @@ fun SpinningBlockGameCanvas(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(
                                     when {
                                         isLitDemo -> MemoryViolet
@@ -813,7 +830,7 @@ fun SpinningBlockGameCanvas(
                                         isPicked -> MintSuccessDark
                                         else -> StudioBorderSoft
                                     },
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(16.dp)
                                 )
                                 .clickable(enabled = phase == 2 && !isPicked) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -837,13 +854,12 @@ fun SpinningBlockGameCanvas(
                             contentAlignment = Alignment.Center
                         ) {
                             if (isLitDemo || isPicked) {
-                                Text("★", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text("★", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 }

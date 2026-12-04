@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.mindrush.model.PuzzleGenerator
 import me.mindrush.ui.audio.GameSoundEngine
+import me.mindrush.ui.components.AdaptiveSingleLineText
+import me.mindrush.ui.components.LocalAdaptiveStageMetrics
 import me.mindrush.ui.components.Tactile3DButton
 import me.mindrush.ui.components.TactileSurfaceCard
 import me.mindrush.ui.theme.ColorblindAmber
@@ -140,40 +142,40 @@ fun TouchTheNumberGameCanvas(
     val dim = board.gridDim
     val expectedValue = board.sortedValues.getOrNull(nextStep) ?: 0
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxGridWidth = minOf(340.dp, (maxHeight - 84.dp).coerceAtLeast(180.dp))
+    val stage = LocalAdaptiveStageMetrics.current
+    val maxGridWidth = stage.boardSizeWithHeader
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(SkySoftTint)
+                .border(1.5.dp, SkyPrimary, RoundedCornerShape(50))
+                .padding(horizontal = 18.dp, vertical = 7.dp)
+        ) {
+            Text(
+                text = if (plusMode) {
+                    "TAP SMALLEST → BIGGEST (${nextStep}/${board.sortedValues.size})"
+                } else {
+                    "TAP NEXT: $expectedValue (${nextStep}/${board.sortedValues.size})"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = SkyText
+            )
+        }
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+                .fillMaxWidth()
+                .widthIn(max = maxGridWidth),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(SkySoftTint)
-                    .border(1.5.dp, SkyPrimary, RoundedCornerShape(50))
-                    .padding(horizontal = 18.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = if (plusMode) {
-                        "TAP SMALLEST → BIGGEST (${nextStep}/${board.sortedValues.size})"
-                    } else {
-                        "TAP NEXT: $expectedValue  (${nextStep}/${board.sortedValues.size})"
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = SkyText
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = maxGridWidth),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
             for (r in 0 until dim) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -193,7 +195,7 @@ fun TouchTheNumberGameCanvas(
                                     .border(1.dp, MintSuccess.copy(alpha = 0.35f), RoundedCornerShape(16.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("✓", color = MintSuccess, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text("✓", color = MintSuccess, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             }
                         } else {
                             Tactile3DButton(
@@ -217,24 +219,25 @@ fun TouchTheNumberGameCanvas(
                                 cornerRadius = 16.dp,
                                 depth = 3.dp,
                                 playClickSound = false,
-                                contentPadding = PaddingValues(2.dp),
+                                contentPadding = PaddingValues(4.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .aspectRatio(1f)
                             ) {
-                                Text(
+                                AdaptiveSingleLineText(
                                     text = item.label,
                                     fontFamily = TelemetryMonoFont,
-                                    fontSize = if (item.label.length > 3) 16.sp else if (dim == 4) 20.sp else 26.sp,
+                                    maxFontSize = if (item.label.length > 3) 18.sp else if (dim == 4) 22.sp else 28.sp,
+                                    minFontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = InkPrimary
+                                    color = InkPrimary,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 }
@@ -253,28 +256,28 @@ fun MatchingGameCanvas(
 
     val board = boards[bIndex % boards.size]
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxGridWidth = minOf(330.dp, (maxHeight - 84.dp).coerceAtLeast(180.dp))
+    val stage = LocalAdaptiveStageMetrics.current
+    val maxGridWidth = stage.boardSizeWithHeader
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Text(
+            text = "FIND THE 2 MATCHING SYMBOLS!",
+            style = MaterialTheme.typography.labelLarge,
+            color = CoralHero
+        )
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+                .fillMaxWidth()
+                .widthIn(max = maxGridWidth),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "FIND THE 2 MATCHING SYMBOLS!",
-                style = MaterialTheme.typography.labelLarge,
-                color = CoralHero
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = maxGridWidth),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
             for (r in 0..2) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -318,7 +321,7 @@ fun MatchingGameCanvas(
                         ) {
                             Text(
                                 text = sym.glyph,
-                                fontSize = 32.sp,
+                                fontSize = 34.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isSelected) Color.White else tint
                             )
@@ -326,7 +329,6 @@ fun MatchingGameCanvas(
                     }
                 }
             }
-        }
         }
     }
 }
@@ -345,10 +347,12 @@ fun BirdWatchingGameCanvas(
     val puzzle = puzzles[pIndex % puzzles.size]
     val targetColor = obsColor(puzzle.targetColorIndex, colorblindMode)
 
+    val stage = LocalAdaptiveStageMetrics.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -481,7 +485,7 @@ fun BirdWatchingGameCanvas(
                     playClickSound = false,
                     modifier = Modifier
                         .weight(1f)
-                        .height(66.dp)
+                        .height(stage.buttonHeight1x4)
                 ) {
                     Text(
                         text = "$countVal",
@@ -547,15 +551,16 @@ fun ReflectionGameCanvas(
         }
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val boardSize = minOf(maxWidth - 104.dp, maxHeight - 136.dp).coerceIn(140.dp, 224.dp)
+        val boardSize = minOf(maxWidth - 104.dp, maxHeight - 136.dp).coerceIn(144.dp, 260.dp)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
             Text(
                 text = "WHERE DOES THE LASER COME OUT?",
@@ -660,11 +665,12 @@ fun RainfallGameCanvas(
     var shownAtMs by remember(roundSeed) { mutableLongStateOf(0L) }
 
     val expectedLane = lanes[headIdx % lanes.size]
+    val stage = LocalAdaptiveStageMetrics.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 8.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -772,7 +778,7 @@ fun RainfallGameCanvas(
                     playClickSound = false,
                     modifier = Modifier
                         .weight(1f)
-                        .height(68.dp)
+                        .height(stage.buttonHeight1x4)
                 ) {
                     Text(
                         text = "${lane + 1}",
@@ -809,33 +815,33 @@ fun PathToSafetyGameCanvas(
         return abs(ra - rb) + abs(ca - cb) == 1
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxBoardSize = minOf(320.dp, (maxHeight - 84.dp).coerceAtLeast(180.dp))
+    val stage = LocalAdaptiveStageMetrics.current
+    val maxBoardSize = stage.boardSizeWithHeader
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Text(
+            text = "TAP SAFE SQUARES TO REACH ★!",
+            style = MaterialTheme.typography.labelLarge,
+            color = MintText
+        )
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+                .fillMaxWidth()
+                .widthIn(max = maxBoardSize)
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(StudioSurfaceWhite)
+                .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "TAP SAFE SQUARES TO REACH ★!",
-                style = MaterialTheme.typography.labelLarge,
-                color = MintText
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = maxBoardSize)
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(StudioSurfaceWhite)
-                    .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
             for (r in 0 until dim) {
                 Row(
                     modifier = Modifier
@@ -921,7 +927,6 @@ fun PathToSafetyGameCanvas(
                 }
             }
         }
-        }
     }
 }
 
@@ -954,16 +959,21 @@ fun QuickEyeGameCanvas(
         }
     }
 
+    val stage = LocalAdaptiveStageMetrics.current
+    val slitHeight = (stage.stageHeight * 0.25f).coerceIn(116.dp, 180.dp)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -986,7 +996,8 @@ fun QuickEyeGameCanvas(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(132.dp)
+                .widthIn(max = stage.contentMaxWidth)
+                .height(slitHeight)
                 .clip(RoundedCornerShape(24.dp))
                 .background(DarkStageSurfaceBg)
                 .border(3.dp, CoralHero, RoundedCornerShape(24.dp)),
@@ -1011,7 +1022,9 @@ fun QuickEyeGameCanvas(
 
         // 4 Symbol Choices
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             puzzle.choices.forEach { sym ->
@@ -1032,7 +1045,7 @@ fun QuickEyeGameCanvas(
                     playClickSound = false,
                     modifier = Modifier
                         .weight(1f)
-                        .height(74.dp)
+                        .height(stage.buttonHeight1x4)
                 ) {
                     Text(sym, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
                 }
@@ -1055,32 +1068,33 @@ fun DriveTheGearGameCanvas(
 
     val spinProgress by rememberPauseAwareLoopProgress(durationMs = 2600, pingPong = false)
     val baseAngle = spinProgress * 360f
+    val stage = LocalAdaptiveStageMetrics.current
+    val gearCardHeight = (stage.stageHeight * 0.34f).coerceIn(156.dp, 240.dp)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val gearCardHeight = if (maxHeight < 420.dp) 148.dp else 210.dp
-        Column(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Text(
+            text = "WHICH WAY DOES THE RED GEAR SPIN?",
+            style = MaterialTheme.typography.labelLarge,
+            color = InkSecondary,
+            textAlign = TextAlign.Center
+        )
+
+        TactileSurfaceCard(
+            surfaceColor = StudioSurfaceWhite,
+            cornerRadius = 24.dp,
+            lipHeight = 4.dp,
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth)
+                .height(gearCardHeight)
         ) {
-            Text(
-                text = "WHICH WAY DOES THE RED GEAR SPIN?",
-                style = MaterialTheme.typography.labelLarge,
-                color = InkSecondary,
-                textAlign = TextAlign.Center
-            )
-
-            TactileSurfaceCard(
-                surfaceColor = StudioSurfaceWhite,
-                cornerRadius = 24.dp,
-                lipHeight = 4.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(gearCardHeight)
-            ) {
             val gearBeltColor = TrophyGold
             val gearSky = SkyPrimary
             val gearCoral = CoralHero
@@ -1129,7 +1143,6 @@ fun DriveTheGearGameCanvas(
                     }
 
                     if (isTarget) {
-                        // Draw crisp vector '?' inside stationary red target gear hub
                         val qW = radius * 0.16f
                         val qTop = cy - radius * 0.18f
                         val qPath = Path().apply {
@@ -1143,7 +1156,6 @@ fun DriveTheGearGameCanvas(
                 }
             }
 
-            // Drive & Target labels
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1166,7 +1178,7 @@ fun DriveTheGearGameCanvas(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 400.dp),
+                .widthIn(max = stage.contentMaxWidth),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Tactile3DButton(
@@ -1183,7 +1195,7 @@ fun DriveTheGearGameCanvas(
                 playClickSound = false,
                 modifier = Modifier
                     .weight(1f)
-                    .height(72.dp)
+                    .height(stage.buttonHeight1x2)
             ) {
                 Text("↺ LEFT (CCW)", style = MaterialTheme.typography.titleMedium, color = Color.White)
             }
@@ -1201,11 +1213,10 @@ fun DriveTheGearGameCanvas(
                 playClickSound = false,
                 modifier = Modifier
                     .weight(1f)
-                    .height(72.dp)
+                    .height(stage.buttonHeight1x2)
             ) {
                 Text("↻ RIGHT (CW)", style = MaterialTheme.typography.titleMedium, color = Color.White)
             }
-        }
         }
     }
 }
@@ -1231,27 +1242,27 @@ fun BreakTheBlockGameCanvas(
         blockScale.animateTo(1f, spring(stiffness = Spring.StiffnessHigh, dampingRatio = 0.5f))
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val blockSize = minOf(230.dp, (maxHeight * 0.56f).coerceIn(140.dp, 230.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
-        ) {
-            Text(
-                text = "TAP FAST TO BREAK THE BLOCK!",
-                style = MaterialTheme.typography.labelLarge,
-                color = CoralHero
-            )
+    val stage = LocalAdaptiveStageMetrics.current
+    val blockSize = minOf(stage.contentMaxWidth * 0.65f, stage.stageHeight * 0.52f).coerceIn(156.dp, 260.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Text(
+            text = "TAP FAST TO BREAK THE BLOCK!",
+            style = MaterialTheme.typography.labelLarge,
+            color = CoralHero
+        )
 
-            Box(
-                modifier = Modifier
-                    .size(blockSize)
-                    .scale(blockScale.value)
-                    .clip(RoundedCornerShape(34.dp))
+        Box(
+            modifier = Modifier
+                .size(blockSize)
+                .scale(blockScale.value)
+                .clip(RoundedCornerShape(34.dp))
                 .background(Brush.verticalGradient(listOf(CoralHeroBright, CoralHero)))
                 .border(4.dp, CoralHeroDark, RoundedCornerShape(34.dp))
                 .clickable {
@@ -1297,7 +1308,6 @@ fun BreakTheBlockGameCanvas(
                 Text("HITS LEFT", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.88f))
             }
         }
-        }
     }
 }
 
@@ -1315,54 +1325,54 @@ fun HexaChainGameCanvas(
     val haptic = LocalHapticFeedback.current
 
     val puzzle = puzzles[pIndex % puzzles.size]
+    val stage = LocalAdaptiveStageMetrics.current
+    val maxArenaSize = stage.boardSizeWithHeader
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val maxArenaSize = minOf(286.dp, (maxHeight - 92.dp).coerceAtLeast(176.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        // Target 3-symbol Chain Bar
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Target 3-symbol Chain Bar
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("ORDER:", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
-                puzzle.targetChainSymbols.forEachIndexed { idx, symId ->
-                    val done = idx < selectedChain.size
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (done) StudioSurfaceSoft else obsColor(symId, colorblindMode))
-                            .border(2.dp, if (idx == selectedChain.size) InkPrimary else StudioBorderSoft, RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (done) "✓" else obsShape(symId),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (done) MintSuccess else Color.White
-                        )
-                    }
-                    if (idx < 2) Text("→", color = InkMuted, fontWeight = FontWeight.Bold)
+            Text("ORDER:", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
+            puzzle.targetChainSymbols.forEachIndexed { idx, symId ->
+                val done = idx < selectedChain.size
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (done) StudioSurfaceSoft else obsColor(symId, colorblindMode))
+                        .border(2.dp, if (idx == selectedChain.size) InkPrimary else StudioBorderSoft, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (done) "✓" else obsShape(symId),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (done) MintSuccess else Color.White
+                    )
                 }
+                if (idx < 2) Text("→", color = InkMuted, fontWeight = FontWeight.Bold)
             }
+        }
 
-            // 7-Hex Honeycomb Arena
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = maxArenaSize)
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(StudioSurfaceWhite)
-                    .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(28.dp))
-            ) {
+        // 7-Hex Honeycomb Arena
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = maxArenaSize)
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(28.dp))
+                .background(StudioSurfaceWhite)
+                .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(28.dp))
+        ) {
             val hexSize = maxWidth * 0.252f
             val centerX = (maxWidth - hexSize) / 2f
             val centerY = (maxHeight - hexSize) / 2f
@@ -1425,7 +1435,6 @@ fun HexaChainGameCanvas(
                 }
             }
         }
-        }
     }
 }
 
@@ -1440,99 +1449,97 @@ fun MissingPiecesGameCanvas(
     var shownAtMs by remember(roundSeed) { mutableLongStateOf(0L) }
 
     val puzzle = puzzles[pIndex % puzzles.size]
+    val stage = LocalAdaptiveStageMetrics.current
+    val boardSize = (stage.stageHeight * 0.28f).coerceIn(124.dp, 196.dp)
+    val optionHeight = stage.buttonHeight2x2
+    val optionCanvasSize = (optionHeight * 0.65f).coerceIn(46.dp, 76.dp)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isShort = maxHeight < 440.dp
-        val boardSize = if (isShort) 124.dp else 168.dp
-        val optionHeight = if (isShort) 74.dp else 98.dp
-        val optionCanvasSize = if (isShort) 48.dp else 64.dp
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = stage.horizontalPadding, vertical = stage.verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Text(
+            text = "WHICH PIECE FITS THE HOLE?",
+            style = MaterialTheme.typography.labelLarge,
+            color = VioletText
+        )
+
+        // Blueprint Cutout Board
+        val cutoutBg = StudioSurfaceWhite
+        val filledCellBg = MemoryViolet
+        TactileSurfaceCard(
+            surfaceColor = MemoryVioletTint,
+            borderColor = MemoryViolet,
+            lipColor = MemoryVioletDark,
+            cornerRadius = 24.dp,
+            lipHeight = 4.dp,
+            modifier = Modifier.size(boardSize)
         ) {
-            Text(
-                text = "WHICH PIECE FITS THE HOLE?",
-                style = MaterialTheme.typography.labelLarge,
-                color = VioletText
-            )
-
-            // Blueprint Cutout Board
-            val cutoutBg = StudioSurfaceWhite
-            val filledCellBg = MemoryViolet
-            TactileSurfaceCard(
-                surfaceColor = MemoryVioletTint,
-                borderColor = MemoryViolet,
-                lipColor = MemoryVioletDark,
-                cornerRadius = 24.dp,
-                lipHeight = 4.dp,
-                modifier = Modifier.size(boardSize)
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize().padding(if (isShort) 12.dp else 18.dp)) {
-                    val cell = size.width / 3f
-                    val gap = 4.dp.toPx()
-                    for (i in 0 until 9) {
-                        val r = i / 3; val c = i % 3
-                        val isCutout = puzzle.cutoutMask[i]
-                        drawRoundRect(
-                            color = if (isCutout) cutoutBg else filledCellBg,
-                            topLeft = Offset(c * cell + gap / 2f, r * cell + gap / 2f),
-                            size = Size(cell - gap, cell - gap),
-                            cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
-                        )
-                    }
+            Canvas(modifier = Modifier.fillMaxSize().padding(if (stage.isShort) 12.dp else 18.dp)) {
+                val cell = size.width / 3f
+                val gap = 4.dp.toPx()
+                for (i in 0 until 9) {
+                    val r = i / 3; val c = i % 3
+                    val isCutout = puzzle.cutoutMask[i]
+                    drawRoundRect(
+                        color = if (isCutout) cutoutBg else filledCellBg,
+                        topLeft = Offset(c * cell + gap / 2f, r * cell + gap / 2f),
+                        size = Size(cell - gap, cell - gap),
+                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                    )
                 }
             }
+        }
 
-            // 4 Candidate Shards (2x2)
-            val candidateColor = CoralHero
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 340.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                for (row in 0..1) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        for (col in 0..1) {
-                            val optIdx = row * 2 + col
-                            val mask = puzzle.options[optIdx]
-                            Tactile3DButton(
-                                onClick = {
-                                    val dt = (roundElapsedMs - shownAtMs).coerceAtLeast(0L)
-                                    onAnswer(optIdx == puzzle.correctOptionIndex, dt)
-                                    pIndex++
-                                    shownAtMs = roundElapsedMs
-                                },
-                                faceColor = StudioSurfaceWhite,
-                                lipColor = StudioShadowLip,
-                                borderColor = StudioBorderSoft,
-                                cornerRadius = 18.dp,
-                                depth = 4.dp,
-                                playClickSound = false,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(optionHeight)
-                            ) {
-                                Canvas(modifier = Modifier.size(optionCanvasSize)) {
-                                    val cell = size.width / 3f
-                                    val gap = 3.dp.toPx()
-                                    for (i in 0 until 9) {
-                                        if (mask[i]) {
-                                            val r = i / 3; val c = i % 3
-                                            drawRoundRect(
-                                                color = candidateColor,
-                                                topLeft = Offset(c * cell + gap / 2f, r * cell + gap / 2f),
-                                                size = Size(cell - gap, cell - gap),
-                                                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                                            )
-                                        }
+        // 4 Candidate Shards (2x2)
+        val candidateColor = CoralHero
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = stage.contentMaxWidth),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            for (row in 0..1) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    for (col in 0..1) {
+                        val optIdx = row * 2 + col
+                        val mask = puzzle.options[optIdx]
+                        Tactile3DButton(
+                            onClick = {
+                                val dt = (roundElapsedMs - shownAtMs).coerceAtLeast(0L)
+                                onAnswer(optIdx == puzzle.correctOptionIndex, dt)
+                                pIndex++
+                                shownAtMs = roundElapsedMs
+                            },
+                            faceColor = StudioSurfaceWhite,
+                            lipColor = StudioShadowLip,
+                            borderColor = StudioBorderSoft,
+                            cornerRadius = 18.dp,
+                            depth = 4.dp,
+                            playClickSound = false,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(optionHeight)
+                        ) {
+                            Canvas(modifier = Modifier.size(optionCanvasSize)) {
+                                val cell = size.width / 3f
+                                val gap = 3.dp.toPx()
+                                for (i in 0 until 9) {
+                                    if (mask[i]) {
+                                        val r = i / 3; val c = i % 3
+                                        drawRoundRect(
+                                            color = candidateColor,
+                                            topLeft = Offset(c * cell + gap / 2f, r * cell + gap / 2f),
+                                            size = Size(cell - gap, cell - gap),
+                                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                                        )
                                     }
                                 }
                             }

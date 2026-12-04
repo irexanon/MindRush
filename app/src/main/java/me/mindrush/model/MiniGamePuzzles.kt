@@ -289,7 +289,7 @@ object PuzzleGenerator {
                             Triple(y * quot, y, quot)
                         }
                     }
-                    OperationsQuestion("$a  [ ? ]  $b  =  $c", operatorSymbols, opIdx)
+                    OperationsQuestion("$a [ ? ] $b = $c", operatorSymbols, opIdx)
                 }
                 1 -> {
                     val a = rng.nextInt(3, 12)
@@ -302,7 +302,7 @@ object PuzzleGenerator {
                         else -> (a + b) * c
                     }
                     val promptPrefix = if (opIdx == 2) "($a + $b)" else "$a + $b"
-                    OperationsQuestion("$promptPrefix  [ ? ]  $c  =  $result", operatorSymbols, opIdx)
+                    OperationsQuestion("$promptPrefix [ ? ] $c = $result", operatorSymbols, opIdx)
                 }
                 else -> {
                     val opIdx = rng.nextInt(3)
@@ -329,7 +329,7 @@ object PuzzleGenerator {
                         distractors.add((ans + rng.nextInt(-5, 6)).coerceAtLeast(1))
                     }
                     val shuffled = distractors.toList().shuffled(rng)
-                    OperationsQuestion("$a  $opChar  $b  =  ?", shuffled.map { it.toString() }, shuffled.indexOf(ans))
+                    OperationsQuestion("$a $opChar $b = ?", shuffled.map { it.toString() }, shuffled.indexOf(ans))
                 }
             }
         }

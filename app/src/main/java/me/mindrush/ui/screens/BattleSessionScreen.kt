@@ -207,7 +207,7 @@ fun BattleSessionScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 680.dp)
+                .widthIn(max = 760.dp)
                 .offset { IntOffset(shakeOffset.value.roundToInt(), 0) }
         ) {
             AnimatedContent(
@@ -601,7 +601,7 @@ private fun MatchBriefingStage(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
         // Header Row with instant Back button + Mode badge
         Row(
@@ -890,88 +890,93 @@ private fun RoundIntervalStage(
     val nextGame = session.activeGameType
     val roundNum = session.currentRoundIndex + 1
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize()
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "ROUND $roundNum OF ${session.roundGames.size}",
-                fontFamily = TelemetryMonoFont,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = CoralHero
-            )
-            Text(nextGame.title, style = MaterialTheme.typography.displayMedium, color = InkPrimary, textAlign = TextAlign.Center)
-            Text("${nextGame.primaryAxis.label} · ${nextGame.subtitle}", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
-        }
-
-        // Running Scoreboard
-        TactileSurfaceCard(
-            surfaceColor = StudioSurfaceWhite,
-            cornerRadius = 22.dp,
-            lipHeight = 3.dp,
-            modifier = Modifier.fillMaxWidth()
+        val artworkHeight = (maxHeight * 0.27f).coerceIn(132.dp, 224.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "ROUND $roundNum OF ${session.roundGames.size}",
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = CoralHero
+                )
+                Text(nextGame.title, style = MaterialTheme.typography.displayMedium, color = InkPrimary, textAlign = TextAlign.Center)
+                Text("${nextGame.primaryAxis.label} · ${nextGame.subtitle}", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+            }
+
+            // Running Scoreboard
+            TactileSurfaceCard(
+                surfaceColor = StudioSurfaceWhite,
+                cornerRadius = 22.dp,
+                lipHeight = 3.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(profile.name.take(12), style = MaterialTheme.typography.labelLarge, color = VioletText)
-                    Text(
-                        text = "${session.playerTotalScoreSoFar}",
-                        fontFamily = TelemetryMonoFont,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = InkPrimary
-                    )
-                }
-                Text("VS", fontFamily = TelemetryMonoFont, fontWeight = FontWeight.Bold, color = InkMuted)
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(session.rival?.name?.take(12) ?: "Challenger", style = MaterialTheme.typography.labelLarge, color = CoralHero)
-                    Text(
-                        text = "${session.rivalTotalScoreSoFar}",
-                        fontFamily = TelemetryMonoFont,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = InkPrimary
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(profile.name.take(12), style = MaterialTheme.typography.labelLarge, color = VioletText)
+                        Text(
+                            text = "${session.playerTotalScoreSoFar}",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
+                    Text("VS", fontFamily = TelemetryMonoFont, fontWeight = FontWeight.Bold, color = InkMuted)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(session.rival?.name?.take(12) ?: "Challenger", style = MaterialTheme.typography.labelLarge, color = CoralHero)
+                        Text(
+                            text = "${session.rivalTotalScoreSoFar}",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
                 }
             }
-        }
 
-        // Artwork Preview (zero fake reaction stamps)
-        MiniGameArtworkCanvas(
-            gameType = nextGame,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(152.dp)
-                .clip(RoundedCornerShape(22.dp))
-        )
+            // Artwork Preview (zero fake reaction stamps)
+            MiniGameArtworkCanvas(
+                gameType = nextGame,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(artworkHeight)
+                    .clip(RoundedCornerShape(22.dp))
+            )
 
-        Tactile3DButton(
-            onClick = { viewModel.startCurrentRound() },
-            faceColor = CoralHero,
-            lipColor = CoralHeroDark,
-            cornerRadius = 20.dp,
-            depth = 4.dp,
-            pulseIdle = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .testTag("start_round_howto_button")
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                Text("Start Round $roundNum", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            Tactile3DButton(
+                onClick = { viewModel.startCurrentRound() },
+                faceColor = CoralHero,
+                lipColor = CoralHeroDark,
+                cornerRadius = 20.dp,
+                depth = 4.dp,
+                pulseIdle = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp)
+                    .testTag("start_round_howto_button")
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                    Text("Start Round $roundNum", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                }
             }
         }
     }
@@ -1032,11 +1037,12 @@ private fun HowToBriefingStage(
             contentAlignment = Alignment.Center
         ) {
             val isCompactStage = maxHeight < 420.dp
+            val demoHeight = (maxHeight * 0.30f).coerceIn(108.dp, 200.dp)
             TactileSurfaceCard(
                 surfaceColor = StudioSurfaceWhite,
                 cornerRadius = 28.dp,
                 lipHeight = 4.dp,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -1081,7 +1087,7 @@ private fun HowToBriefingStage(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(if (isCompactStage) 108.dp else 148.dp)
+                            .height(demoHeight)
                             .clip(RoundedCornerShape(20.dp))
                             .background(StudioSurfaceSoft)
                             .border(1.dp, StudioBorderSoft, RoundedCornerShape(20.dp)),

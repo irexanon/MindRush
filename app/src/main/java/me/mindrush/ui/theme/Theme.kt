@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 // =====================================================================
@@ -529,105 +530,105 @@ val MindRushTypography = Typography(
         fontFamily = DisplayFont,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 28.sp,
-        lineHeight = 34.sp,
+        lineHeight = 1.22.em,
         letterSpacing = (-0.5).sp
     ),
     displayMedium = TextStyle(
         fontFamily = DisplayFont,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 22.sp,
-        lineHeight = 28.sp,
+        lineHeight = 1.25.em,
         letterSpacing = (-0.4).sp
     ),
     displaySmall = TextStyle(
         fontFamily = DisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 18.5.sp,
-        lineHeight = 24.sp,
+        lineHeight = 1.28.em,
         letterSpacing = (-0.3).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = DisplayFont,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 20.sp,
-        lineHeight = 26.sp,
+        lineHeight = 1.28.em,
         letterSpacing = (-0.3).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = DisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 17.sp,
-        lineHeight = 22.sp,
+        lineHeight = 1.28.em,
         letterSpacing = (-0.2).sp
     ),
     headlineSmall = TextStyle(
         fontFamily = DisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 15.sp,
-        lineHeight = 20.sp,
+        lineHeight = 1.32.em,
         letterSpacing = (-0.15).sp
     ),
     titleLarge = TextStyle(
         fontFamily = DisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 15.5.sp,
-        lineHeight = 20.sp,
+        lineHeight = 1.30.em,
         letterSpacing = (-0.1).sp
     ),
     titleMedium = TextStyle(
         fontFamily = BodyFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.5.sp,
-        lineHeight = 18.sp,
+        lineHeight = 1.32.em,
         letterSpacing = 0.sp
     ),
     titleSmall = TextStyle(
         fontFamily = BodyFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 12.5.sp,
-        lineHeight = 16.sp,
+        lineHeight = 1.30.em,
         letterSpacing = 0.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = BodyFont,
         fontWeight = FontWeight.Normal,
         fontSize = 13.5.sp,
-        lineHeight = 19.sp,
+        lineHeight = 1.38.em,
         letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = BodyFont,
         fontWeight = FontWeight.Normal,
         fontSize = 12.5.sp,
-        lineHeight = 17.sp,
+        lineHeight = 1.36.em,
         letterSpacing = 0.sp
     ),
     bodySmall = TextStyle(
         fontFamily = BodyFont,
         fontWeight = FontWeight.Medium,
         fontSize = 11.5.sp,
-        lineHeight = 15.sp,
+        lineHeight = 1.34.em,
         letterSpacing = 0.1.sp
     ),
     labelLarge = TextStyle(
         fontFamily = BodyFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 11.5.sp,
-        lineHeight = 15.sp,
+        lineHeight = 1.30.em,
         letterSpacing = 0.15.sp
     ),
     labelMedium = TextStyle(
         fontFamily = BodyFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 10.sp,
-        lineHeight = 13.sp,
+        lineHeight = 1.28.em,
         letterSpacing = 0.3.sp
     ),
     labelSmall = TextStyle(
         fontFamily = BodyFont,
         fontWeight = FontWeight.Bold,
         fontSize = 9.5.sp,
-        lineHeight = 12.sp,
+        lineHeight = 1.26.em,
         letterSpacing = 0.4.sp
     )
 )

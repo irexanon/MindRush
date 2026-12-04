@@ -20,6 +20,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,9 +42,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,9 +65,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import me.mindrush.model.AnimalGrade
 import me.mindrush.model.MiniGameType
@@ -102,6 +113,119 @@ import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
+
+/**
+ * Responsive screen & stage metrics calculated from the active container (`BoxWithConstraints`).
+ * Scales prompt cards, 2D boards, keypads, and answer buttons proportionally on compact phones,
+ * tall modern 20:9 / 19.5:9 phones (Android & iPhone), and wide tablets/iPads.
+ */
+@Immutable
+data class AdaptiveStageMetrics(
+    val stageWidth: Dp = 360.dp,
+    val stageHeight: Dp = 640.dp
+) {
+    val isCompactHeight: Boolean get() = stageHeight < 520.dp
+    val isShort: Boolean get() = isCompactHeight
+    val isTallStage: Boolean get() = stageHeight >= 620.dp
+    val isTabletWidth: Boolean get() = stageWidth >= 600.dp
+
+    val horizontalPadding: Dp
+        get() = (stageWidth * 0.045f).coerceIn(14.dp, 28.dp)
+    val verticalPadding: Dp
+        get() = (stageHeight * 0.025f).coerceIn(10.dp, 24.dp)
+    val maxContentWidth: Dp
+        get() = if (isTabletWidth) 560.dp else 480.dp
+    val contentMaxWidth: Dp
+        get() = maxContentWidth
+
+    val sectionGap: Dp
+        get() = (stageHeight * 0.022f).coerceIn(10.dp, 20.dp)
+    val gridGap: Dp
+        get() = (stageHeight * 0.016f).coerceIn(8.dp, 14.dp)
+
+    val promptCardMinHeight: Dp
+        get() = (stageHeight * 0.34f).coerceIn(156.dp, 280.dp)
+    val promptCardCompactHeight: Dp
+        get() = (stageHeight * 0.24f).coerceIn(120.dp, 210.dp)
+    val promptCardVerticalPad: Dp
+        get() = (stageHeight * 0.045f).coerceIn(18.dp, 38.dp)
+
+    val buttonHeight2x2: Dp
+        get() = (stageHeight * 0.145f).coerceIn(74.dp, 118.dp)
+    val buttonHeight1x2: Dp
+        get() = (stageHeight * 0.155f).coerceIn(78.dp, 126.dp)
+    val buttonHeight1x2Tall: Dp
+        get() = (stageHeight * 0.22f).coerceIn(106.dp, 178.dp)
+    val buttonHeight1x3: Dp
+        get() = (stageHeight * 0.155f).coerceIn(78.dp, 126.dp)
+    val buttonHeight1x4: Dp
+        get() = (stageHeight * 0.14f).coerceIn(70.dp, 114.dp)
+    val keypadKeyHeight3Rows: Dp
+        get() = (stageHeight * 0.105f).coerceIn(58.dp, 90.dp)
+    val keypadKeyHeight4Rows: Dp
+        get() = (stageHeight * 0.088f).coerceIn(50.dp, 76.dp)
+    val singleActionCtaHeight: Dp
+        get() = (stageHeight * 0.125f).coerceIn(68.dp, 104.dp)
+
+    val availableWidthForBoard: Dp
+        get() = (stageWidth - horizontalPadding * 2).coerceAtMost(maxContentWidth)
+    val boardSizeFull: Dp
+        get() = minOf(availableWidthForBoard, (stageHeight * 0.62f)).coerceIn(210.dp, 450.dp)
+    val boardSizeWithHeader: Dp
+        get() = minOf(availableWidthForBoard, (stageHeight * 0.52f)).coerceIn(192.dp, 410.dp)
+    val midBoardSize: Dp
+        get() = minOf(availableWidthForBoard, (stageHeight * 0.42f)).coerceIn(168.dp, 325.dp)
+}
+
+val LocalAdaptiveStageMetrics = compositionLocalOf { AdaptiveStageMetrics() }
+
+/**
+ * Single-line auto-fitting text that pre-scales to its container width on the very first frame
+ * and shrinks smoothly if `onTextLayout` detects horizontal overflow. Never wraps or overlaps.
+ */
+@Composable
+fun AdaptiveSingleLineText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = InkPrimary,
+    maxFontSize: TextUnit = 34.sp,
+    minFontSize: TextUnit = 13.sp,
+    fontWeight: FontWeight = FontWeight.Bold,
+    fontFamily: FontFamily = TelemetryMonoFont,
+    textAlign: TextAlign = TextAlign.Center,
+    letterSpacing: TextUnit = 0.sp
+) {
+    BoxWithConstraints(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        val charCount = text.length.coerceAtLeast(1)
+        val availWidthDp = if (maxWidth.value < 3000f && maxWidth.value > 20f) maxWidth.value else 300f
+        val estimatedMaxSp = (availWidthDp / (charCount * 0.60f)).coerceIn(minFontSize.value, maxFontSize.value)
+        var fittedSp by remember(text, availWidthDp, maxFontSize, minFontSize) {
+            mutableFloatStateOf(estimatedMaxSp)
+        }
+
+        Text(
+            text = text,
+            color = color,
+            fontSize = fittedSp.sp,
+            lineHeight = 1.24.em,
+            fontWeight = fontWeight,
+            fontFamily = fontFamily,
+            textAlign = textAlign,
+            letterSpacing = letterSpacing,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            onTextLayout = { result ->
+                if (result.didOverflowWidth && fittedSp > minFontSize.value) {
+                    fittedSp = (fittedSp * 0.90f).coerceAtLeast(minFontSize.value)
+                }
+            }
+        )
+    }
+}
 
 /**
  * Tactile 3D Pill/Rounded Button applying game-feel squash-and-stretch spring physics
@@ -211,7 +335,10 @@ fun TactileSurfaceCard(
     lipHeight: Dp = 2.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
-    Box(modifier = modifier.padding(bottom = lipHeight)) {
+    Box(
+        propagateMinConstraints = true,
+        modifier = modifier.padding(bottom = lipHeight)
+    ) {
         if (lipHeight > 0.dp) {
             Box(
                 modifier = Modifier
@@ -227,6 +354,7 @@ fun TactileSurfaceCard(
                 .clip(RoundedCornerShape(cornerRadius))
                 .background(surfaceColor)
                 .border(1.dp, borderColor, RoundedCornerShape(cornerRadius)),
+            contentAlignment = Alignment.Center,
             content = content
         )
     }
