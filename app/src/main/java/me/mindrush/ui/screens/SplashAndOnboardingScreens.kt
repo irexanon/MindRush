@@ -1,5 +1,6 @@
 package me.mindrush.ui.screens
 
+import me.mindrush.model.MiniGameType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -53,6 +54,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.ime
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -60,15 +62,16 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -283,6 +286,10 @@ fun GettingStartedScreen(
     initialName: String,
     initialAvatarColorIndex: Int = 0,
     initialColorblind: Boolean,
+    isGoogleSignedIn: Boolean = false,
+    isSigningIn: Boolean = false,
+    googleDisplayName: String? = null,
+    onGoogleSignInClick: () -> Unit = {},
     onComplete: (playerName: String, avatarColorIndex: Int, colorblindMode: Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -295,8 +302,8 @@ fun GettingStartedScreen(
             if (initialName.isBlank() || initialName == "Challenger") "" else initialName
         )
     }
-    var colorblind by rememberSaveable { mutableStateOf(initialColorblind) }
     var selectedAvatarColorIndex by rememberSaveable { mutableIntStateOf(initialAvatarColorIndex) }
+    var showGuestSetup by rememberSaveable { mutableStateOf(false) }
 
     val page = pagerState.currentPage
 
@@ -306,19 +313,19 @@ fun GettingStartedScreen(
                 "Quick & Fun ",
                 "60-Second",
                 "Mind Games",
-                "Play fast 3-round matches across fun math, memory, puzzle, and speed games."
+                "Play fast 3-round matches across math, memory, focus, and reaction challenges."
             )
             1 -> WelcomeCopy(
-                "Enjoy Fast ",
+                "Battle Live in ",
                 "3-Round",
-                "Bot Matches",
-                "Build quick streaks, test your reaction speed, and beat the target score in 20-second rounds."
+                "1v1 Matches",
+                "Build combo streaks, sharpen your reflexes, and outscore rivals in 20-second rounds."
             )
             else -> WelcomeCopy(
                 "Climb 25 ",
                 "Animal Ranks",
                 "Sparrow to Phoenix",
-                "See your 6-part Skill Chart across Speed, Judgment, Math, Accuracy, Focus, and Memory."
+                "Track your 6-part Skill Chart across Speed, Judgment, Math, Accuracy, Focus, and Memory."
             )
         }
 
@@ -431,11 +438,7 @@ fun GettingStartedScreen(
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable {
                                             GameSoundEngine.playButtonClick()
-                                            onComplete(
-                                                callsign.trim().ifBlank { "Challenger" },
-                                                selectedAvatarColorIndex,
-                                                colorblind
-                                            )
+                                            scope.launch { pagerState.animateScrollToPage(totalPages - 1) }
                                         }
                                         .testTag("onboarding_skip_button"),
                                     contentAlignment = Alignment.CenterStart
@@ -538,25 +541,53 @@ fun GettingStartedScreen(
                 }
             }
         }
+    } else if (!showGuestSetup) {
+        BackHandler {
+            scope.launch { pagerState.animateScrollToPage(totalPages - 2) }
+        }
+        ArenaSignInScreen(
+            isGoogleSignedIn = isGoogleSignedIn,
+            isSigningIn = isSigningIn,
+            googleDisplayName = googleDisplayName,
+            onBack = {
+                GameSoundEngine.playButtonClick()
+                scope.launch { pagerState.animateScrollToPage(totalPages - 2) }
+            },
+            onGoogleSignIn = {
+                GameSoundEngine.playButtonClick()
+                onGoogleSignInClick()
+            },
+            onContinueSignedIn = {
+                GameSoundEngine.playButtonClick()
+                val resolved = googleDisplayName?.trim()?.take(18)?.ifBlank { null }
+                    ?: callsign.trim().ifBlank { "Player" }
+                onComplete(resolved, selectedAvatarColorIndex, initialColorblind)
+            },
+            onPlayAsGuest = {
+                GameSoundEngine.playButtonClick()
+                showGuestSetup = true
+            },
+            modifier = modifier
+        )
     } else {
-        // HTML Screen #16 · Create Profile
-        CreateProfileOnboardingScreen(
+        BackHandler {
+            showGuestSetup = false
+        }
+        GuestProfileSetupScreen(
             callsign = callsign,
             onCallsignChange = { callsign = it.take(18) },
             selectedAvatarColorIndex = selectedAvatarColorIndex,
             onSelectAvatarColor = { selectedAvatarColorIndex = it },
-            colorblind = colorblind,
-            onColorblindChange = { colorblind = it },
             onBack = {
                 GameSoundEngine.playButtonClick()
-                scope.launch { pagerState.animateScrollToPage(page - 1) }
+                showGuestSetup = false
             },
             onStartPlaying = {
                 GameSoundEngine.playButtonClick()
                 onComplete(
-                    callsign.trim().ifBlank { "Challenger" },
+                    callsign.trim().ifBlank { "Guest" },
                     selectedAvatarColorIndex,
-                    colorblind
+                    initialColorblind
                 )
             },
             modifier = modifier
@@ -682,7 +713,7 @@ private fun WelcomeBrainOrbitHero() {
                             .background(CoralHero)
                     )
                     Text(
-                        text = "Fast 20s Rounds · Play Offline",
+                        text = "${MiniGameType.entries.size} Brain Games · 20s Rounds",
                         fontFamily = BodyFont,
                         fontSize = (11.5f * ratio.coerceAtLeast(0.85f)).sp,
                         fontWeight = FontWeight.Bold,
@@ -828,18 +859,384 @@ private fun WelcomeAnimalGradesHero() {
 }
 
 /**
- * Screen #16 · Create Profile — fully IME/keyboard aware so the Start playing CTA
- * stays visible above the keyboard on all screen sizes.
+ * Dedicated Game Sign-In Gate — clean studio layout with zero profile form clutter.
+ * Signing in with Google pulls the player's name & progress automatically and enters the Arena.
+ * Players who prefer Guest play tap "Play as Guest" to choose a quick display name.
+ */
+@Composable
+private fun ArenaSignInScreen(
+    isGoogleSignedIn: Boolean,
+    isSigningIn: Boolean,
+    googleDisplayName: String?,
+    onBack: () -> Unit,
+    onGoogleSignIn: () -> Unit,
+    onContinueSignedIn: () -> Unit,
+    onPlayAsGuest: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(WarmSplashBrush)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        val isCompactHeight = maxHeight < 640.dp
+        val isWideLandscape = maxWidth > maxHeight && maxHeight < 540.dp
+
+        @Composable
+        fun BrandHeroSection(heroModifier: Modifier) {
+            BoxWithConstraints(
+                modifier = heroModifier,
+                contentAlignment = Alignment.Center
+            ) {
+                val orbitSize = minOf(maxWidth * 0.56f, maxHeight * 0.62f, 210.dp).coerceAtLeast(116.dp)
+                val medallionSize = orbitSize * 0.72f
+                val brainSize = medallionSize * 0.76f
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 10.dp else 16.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.size(orbitSize),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawCircle(
+                                color = CoralHero.copy(alpha = 0.24f),
+                                radius = size.minDimension / 2f - 3.dp.toPx(),
+                                style = Stroke(
+                                    width = 1.8.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+                                )
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(medallionSize)
+                                .shadow(
+                                    elevation = 22.dp,
+                                    shape = CircleShape,
+                                    ambientColor = CoralHero.copy(alpha = 0.36f),
+                                    spotColor = CoralHero.copy(alpha = 0.36f)
+                                )
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        colors = listOf(CoralHeroLight, CoralHeroBright, CoralHero)
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CoralBrainHeroIllustration(modifier = Modifier.size(brainSize))
+                        }
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(color = InkPrimary)) { append("Mind ") }
+                                withStyle(SpanStyle(color = CoralHero)) { append("Rush") }
+                            },
+                            fontFamily = DisplayFont,
+                            fontSize = if (isCompactHeight) 28.sp else 34.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.8).sp
+                        )
+                        Text(
+                            text = "Sign in for Live 1v1 Matches & saved progress",
+                            fontFamily = BodyFont,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = InkSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+
+        @Composable
+        fun SignInActionSheet(sheetModifier: Modifier) {
+            Surface(
+                shape = if (isWideLandscape) {
+                    RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
+                } else {
+                    RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+                },
+                color = StudioSurfaceWhite,
+                shadowElevation = 20.dp,
+                modifier = sheetModifier
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = 24.dp,
+                            vertical = if (isCompactHeight) 20.dp else 28.dp
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 12.dp else 16.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(40.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFFECE8F4))
+                    )
+
+                    Text(
+                        text = if (isGoogleSignedIn) "Welcome back" else "Get started",
+                        fontFamily = DisplayFont,
+                        fontSize = if (isCompactHeight) 20.sp else 23.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = InkPrimary,
+                        letterSpacing = (-0.4).sp
+                    )
+
+                    if (isGoogleSignedIn) {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = Color(0xFFEEF6C2),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = Color(0xFF3C6A0E),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Signed in as ${googleDisplayName ?: "Player"}",
+                                    fontFamily = BodyFont,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF3C6A0E)
+                                )
+                            }
+                        }
+
+                        Tactile3DButton(
+                            onClick = onContinueSignedIn,
+                            faceColor = CoralHero,
+                            lipColor = CoralHeroDark,
+                            cornerRadius = 28.dp,
+                            depth = 4.dp,
+                            pulseIdle = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .testTag("onboarding_get_started_button")
+                        ) {
+                            Text(
+                                text = "Enter Arena",
+                                fontFamily = DisplayFont,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
+                        }
+                    } else {
+                        // Primary: Official-style Google Sign-In Button
+                        Surface(
+                            shape = RoundedCornerShape(28.dp),
+                            color = StudioSurfaceWhite,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .border(1.5.dp, Color(0xFFE2DCEB), RoundedCornerShape(28.dp))
+                                .clip(RoundedCornerShape(28.dp))
+                                .clickable(enabled = !isSigningIn, onClick = onGoogleSignIn)
+                                .testTag("onboarding_google_signin_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (isSigningIn) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.4.dp,
+                                        color = CoralHero
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = "Signing in...",
+                                        fontFamily = DisplayFont,
+                                        fontSize = 15.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = InkPrimary
+                                    )
+                                } else {
+                                    GoogleGMarkIcon(modifier = Modifier.size(22.dp))
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = "Continue with Google",
+                                        fontFamily = DisplayFont,
+                                        fontSize = 15.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = InkPrimary
+                                    )
+                                }
+                            }
+                        }
+
+                        // Subtle divider
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            HorizontalDivider(
+                                modifier = Modifier.weight(1f),
+                                color = StudioBorderSoft
+                            )
+                            Text(
+                                text = "or",
+                                fontFamily = BodyFont,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = InkMuted
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.weight(1f),
+                                color = StudioBorderSoft
+                            )
+                        }
+
+                        // Secondary: Play as Guest
+                        Surface(
+                            shape = RoundedCornerShape(28.dp),
+                            color = StudioSurfaceSoft,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                                .clip(RoundedCornerShape(28.dp))
+                                .clickable(enabled = !isSigningIn, onClick = onPlayAsGuest)
+                                .testTag("onboarding_play_guest_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PersonOutline,
+                                    contentDescription = null,
+                                    tint = InkPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Play as Guest",
+                                    fontFamily = DisplayFont,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Practice Mode · Live Matches require Google Sign-In",
+                            fontFamily = BodyFont,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = InkMuted,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+
+        // Floating Back Button (top-start)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 16.dp, top = 12.dp)
+                .size(44.dp)
+                .shadow(4.dp, CircleShape)
+                .clip(CircleShape)
+                .background(StudioSurfaceWhite.copy(alpha = 0.92f))
+                .clickable(onClick = onBack)
+                .testTag("onboarding_back_button"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = InkPrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        if (isWideLandscape) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BrandHeroSection(
+                    heroModifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                SignInActionSheet(
+                    sheetModifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 540.dp)
+                    .align(Alignment.Center),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                BrandHeroSection(
+                    heroModifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = 36.dp)
+                )
+                SignInActionSheet(
+                    sheetModifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Minimal, keyboard-safe Guest Profile Setup screen — only shown when the user selects "Play as Guest".
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-private fun CreateProfileOnboardingScreen(
+private fun GuestProfileSetupScreen(
     callsign: String,
     onCallsignChange: (String) -> Unit,
     selectedAvatarColorIndex: Int,
     onSelectAvatarColor: (Int) -> Unit,
-    colorblind: Boolean,
-    onColorblindChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onStartPlaying: () -> Unit,
     modifier: Modifier = Modifier
@@ -863,23 +1260,23 @@ private fun CreateProfileOnboardingScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (compactMode) 180.dp else 300.dp)
+                .height(if (compactMode) 150.dp else 240.dp)
                 .background(TopHeaderWashBrush)
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 540.dp)
+                .widthIn(max = 520.dp)
                 .align(Alignment.Center)
                 .padding(horizontal = 24.dp, vertical = if (compactMode) 10.dp else 18.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compactMode) 10.dp else 14.dp)
+            verticalArrangement = Arrangement.spacedBy(if (compactMode) 12.dp else 18.dp)
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(if (compactMode) 12.dp else 16.dp)
+                verticalArrangement = Arrangement.spacedBy(if (compactMode) 14.dp else 20.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -888,12 +1285,12 @@ private fun CreateProfileOnboardingScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite)
                             .border(1.dp, StudioBorderSoft, CircleShape)
                             .clickable(onClick = onBack)
-                            .testTag("onboarding_back_button"),
+                            .testTag("guest_setup_back_button"),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -904,49 +1301,36 @@ private fun CreateProfileOnboardingScreen(
                         )
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = CoralSoftTint
-                    ) {
-                        Text(
-                            text = "STEP 4 OF 4",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            color = CoralHero,
-                            letterSpacing = 0.8.sp,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
+                    Spacer(modifier = Modifier.size(44.dp))
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Create profile",
+                        text = "Choose your name",
                         fontFamily = DisplayFont,
-                        fontSize = if (compactMode) 20.sp else 23.sp,
+                        fontSize = if (compactMode) 22.sp else 26.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
-                        letterSpacing = (-0.4).sp
+                        letterSpacing = (-0.5).sp
                     )
                     Text(
-                        text = "Pick a look and nickname for the arena",
+                        text = "Pick an avatar color and player name to jump right in.",
                         fontFamily = BodyFont,
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = InkSecondary
                     )
                 }
 
-                // Centered Avatar + 5 selectable color circles (auto-compacts when keyboard opens)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
+                        .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(if (compactMode) 8.dp else 12.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (compactMode) 10.dp else 14.dp)
                 ) {
                     val chosenAccent = avatarColors[selectedAvatarColorIndex.coerceIn(0, avatarColors.lastIndex)]
-                    val avatarSize = if (compactMode) 64.dp else 96.dp
+                    val avatarSize = if (compactMode) 68.dp else 96.dp
                     Box(
                         modifier = Modifier
                             .size(avatarSize)
@@ -965,7 +1349,7 @@ private fun CreateProfileOnboardingScreen(
                     }
 
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         avatarColors.forEachIndexed { idx, swatch ->
@@ -999,15 +1383,15 @@ private fun CreateProfileOnboardingScreen(
                     }
                 }
 
-                // Nickname Input (auto-scrolls cleanly into view above keyboard on focus)
                 Column(
                     modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "NICKNAME",
+                        text = "PLAYER NAME",
+                        fontFamily = BodyFont,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.Bold,
                         color = InkMuted,
                         letterSpacing = 0.8.sp
                     )
@@ -1031,7 +1415,7 @@ private fun CreateProfileOnboardingScreen(
                                 focusManager.clearFocus()
                             }
                         ),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(18.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = InkPrimary,
                             unfocusedTextColor = InkPrimary,
@@ -1053,53 +1437,8 @@ private fun CreateProfileOnboardingScreen(
                             .testTag("onboarding_callsign_input")
                     )
                 }
-
-                // Colorblind Shape-Assist Card
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(StudioSurfaceSoft)
-                        .border(
-                            1.5.dp,
-                            if (colorblind) ColorblindAmber else StudioBorderSoft,
-                            RoundedCornerShape(20.dp)
-                        )
-                        .clickable {
-                            GameSoundEngine.playButtonClick()
-                            onColorblindChange(!colorblind)
-                        }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Colorblind-friendly colors",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = InkPrimary
-                        )
-                        Text(
-                            text = "Adds geometric symbols (● ▲ ■ ◆) to color tiles",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = InkSecondary
-                        )
-                    }
-                    Switch(
-                        checked = colorblind,
-                        onCheckedChange = onColorblindChange,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = CoralHero,
-                            uncheckedTrackColor = StudioBorderSoft
-                        )
-                    )
-                }
             }
 
-            // Bottom Coral 3D CTA stays pinned right above keyboard when IME opens
             Tactile3DButton(
                 onClick = {
                     keyboardController?.hide()
@@ -1108,21 +1447,87 @@ private fun CreateProfileOnboardingScreen(
                 },
                 faceColor = CoralHero,
                 lipColor = CoralHeroDark,
-                cornerRadius = 30.dp,
+                cornerRadius = 28.dp,
                 depth = 4.dp,
                 pulseIdle = !compactMode,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (compactMode) 54.dp else 60.dp)
+                    .height(if (compactMode) 50.dp else 56.dp)
                     .testTag("onboarding_get_started_button")
             ) {
                 Text(
-                    text = "Start playing",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Black,
+                    text = "Start Playing",
+                    fontFamily = DisplayFont,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = Color.White
                 )
             }
         }
     }
 }
+
+/**
+ * Crisp 4-color Google "G" emblem drawn natively in Compose Canvas for Sign-In buttons.
+ */
+@Composable
+fun GoogleGMarkIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val strokeWidth = size.minDimension * 0.21f
+        val inset = strokeWidth / 2f
+        val arcSize = androidx.compose.ui.geometry.Size(
+            size.width - strokeWidth,
+            size.height - strokeWidth
+        )
+        val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+
+        // Red top-left arc
+        drawArc(
+            color = Color(0xFFEA4335),
+            startAngle = -145f,
+            sweepAngle = 100f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = strokeWidth)
+        )
+        // Yellow left arc
+        drawArc(
+            color = Color(0xFFFBBC05),
+            startAngle = 145f,
+            sweepAngle = 70f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = strokeWidth)
+        )
+        // Green bottom arc
+        drawArc(
+            color = Color(0xFF34A853),
+            startAngle = 45f,
+            sweepAngle = 100f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = strokeWidth)
+        )
+        // Blue right arc
+        drawArc(
+            color = Color(0xFF4285F4),
+            startAngle = -10f,
+            sweepAngle = 60f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = strokeWidth)
+        )
+        // Blue horizontal crossbar
+        drawLine(
+            color = Color(0xFF4285F4),
+            start = androidx.compose.ui.geometry.Offset(size.width * 0.50f, size.height * 0.50f),
+            end = androidx.compose.ui.geometry.Offset(size.width * 0.94f, size.height * 0.50f),
+            strokeWidth = strokeWidth
+        )
+    }
+}
+

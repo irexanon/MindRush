@@ -148,7 +148,7 @@ fun BattleSessionScreen(
             BattleStage.ACTIVE_ROUND -> {
                 if (session.isPaused) viewModel.resumeRound() else viewModel.pauseRound()
             }
-            BattleStage.MATCH_BRIEFING -> {
+            BattleStage.LIVE_MATCHMAKING, BattleStage.MATCH_BRIEFING -> {
                 viewModel.exitSessionToHub()
             }
             BattleStage.ROUND_INTERVAL, BattleStage.HOW_TO -> {
@@ -211,6 +211,7 @@ fun BattleSessionScreen(
                 label = "battle_stage_transition"
             ) { stage ->
                 when (stage) {
+                    BattleStage.LIVE_MATCHMAKING -> LiveMatchmakingStage(session, profile, viewModel)
                     BattleStage.MATCH_BRIEFING -> MatchBriefingStage(session, profile, viewModel)
                     BattleStage.ROUND_INTERVAL -> RoundIntervalStage(session, profile, viewModel)
                     BattleStage.HOW_TO -> HowToBriefingStage(
@@ -273,6 +274,300 @@ fun BattleSessionScreen(
 }
 
 /**
+ * 8-Second Live Multiplayer Matchmaking Radar Screen:
+ * Searches Firestore `/live_matches` for a live human challenger for 8 seconds,
+ * locking in the online rival in real time or smoothly transitioning to an adaptive bot rival.
+ */
+@Composable
+private fun LiveMatchmakingStage(
+    session: ActiveSessionState,
+    profile: PlayerProfileEntity,
+    viewModel: MindRushViewModel
+) {
+    val playerGrade = AnimalGrade.fromIndex(profile.gradeIndex)
+    val cloudUser by viewModel.cloudUserState.collectAsStateWithLifecycle()
+    val infiniteTransition = rememberInfiniteTransition(label = "radar_pulse")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 0.92f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_scale"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(StudioSurfaceWhite)
+                    .border(1.dp, StudioBorderSoft, CircleShape)
+                    .clickable {
+                        GameSoundEngine.playButtonClick()
+                        viewModel.exitSessionToHub()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Cancel Matchmaking",
+                    tint = InkPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(MemoryVioletTint)
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "LIVE MATCH",
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MemoryVioletDark
+                )
+            }
+
+            Spacer(modifier = Modifier.size(44.dp))
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(164.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(152.dp)
+                        .scale(pulseScale)
+                        .clip(CircleShape)
+                        .background(CoralHero.copy(alpha = 0.14f))
+                        .border(2.dp, CoralHero.copy(alpha = 0.35f), CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(116.dp)
+                        .clip(CircleShape)
+                        .background(StudioSurfaceWhite)
+                        .border(3.dp, CoralHero, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "00:0${session.matchmakingSecondsLeft.coerceIn(0, 9)}",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = CoralHero
+                        )
+                        Text(
+                            text = "FINDING",
+                            fontFamily = BodyFont,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkMuted,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = if (session.isLiveRealOpponent) "Opponent Found!" else "Finding Opponent...",
+                fontFamily = DisplayFont,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = InkPrimary,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = session.matchmakingStatusText,
+                fontFamily = BodyFont,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = InkSecondary,
+                textAlign = TextAlign.Center
+            )
+
+            // Matchup Cards: You vs Scanning Opponent
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                TactileSurfaceCard(
+                    surfaceColor = StudioSurfaceWhite,
+                    borderColor = StudioBorderSoft,
+                    cornerRadius = 20.dp,
+                    lipHeight = 3.dp,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(CircleShape)
+                                .background(avatarBrushForIndex(profile.avatarColorIndex))
+                                .border(2.dp, StudioSurfaceWhite, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AnimalGradeCrest(grade = playerGrade, size = 38.dp)
+                        }
+                        Text(
+                            text = profile.name,
+                            fontFamily = DisplayFont,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${profile.rating} RP · G${playerGrade.gradeIndex}",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkSecondary
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(CoralHero),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "VS",
+                        fontFamily = TelemetryMonoFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = Color.White
+                    )
+                }
+
+                TactileSurfaceCard(
+                    surfaceColor = if (session.rival != null) MintSoftTint else CoralSoftTint,
+                    borderColor = if (session.rival != null) MintSuccess else CoralHero.copy(alpha = 0.45f),
+                    cornerRadius = 20.dp,
+                    lipHeight = 3.dp,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (session.rival != null) {
+                            AnimalGradeCrest(grade = session.rival.grade, size = 54.dp)
+                            Text(
+                                text = session.rival.name,
+                                fontFamily = DisplayFont,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "LIVE CHALLENGER",
+                                fontFamily = TelemetryMonoFont,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MintSuccessDark
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .scale(pulseScale)
+                                    .clip(CircleShape)
+                                    .background(StudioSurfaceWhite),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "?",
+                                    fontFamily = DisplayFont,
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = CoralHero
+                                )
+                            }
+                            Text(
+                                text = "Finding Opponent",
+                                fontFamily = DisplayFont,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "Matching now...",
+                                fontFamily = BodyFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = CoralHeroDark
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Tactile3DButton(
+            onClick = { viewModel.exitSessionToHub() },
+            faceColor = StudioSurfaceSoft,
+            lipColor = StudioBorderSoft,
+            cornerRadius = 22.dp,
+            depth = 3.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .testTag("cancel_live_matchmaking_button")
+        ) {
+            Text(
+                text = "Cancel Search",
+                fontFamily = DisplayFont,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkPrimary
+            )
+        }
+    }
+}
+
+/**
  * Single snappy pre-match briefing screen replacing the old 2-screen fake matchmaking + paid roulette flow.
  * Shows your opponent, the 3 drawn mini-games (tap any game to freely move it to Round 1),
  * and one unified Coral 3D "Start Round 1" button.
@@ -286,6 +581,7 @@ private fun MatchBriefingStage(
     val playerGrade = AnimalGrade.fromIndex(profile.gradeIndex)
     val rival = session.rival
     val modeLabel = when (session.mode) {
+        SessionMode.LIVE_MATCH -> if (session.isLiveRealOpponent) "LIVE 1v1 · ONLINE RIVAL" else "LIVE ARENA · ADAPTIVE RIVAL"
         SessionMode.DAILY_WORKOUT -> "DAILY WORKOUT"
         SessionMode.CUSTOM_MIX -> session.focusAxis?.let { "CUSTOM · ${it.label.uppercase()}" } ?: "CUSTOM MIX"
         else -> "QUICK MATCH"

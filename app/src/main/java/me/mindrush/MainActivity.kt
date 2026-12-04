@@ -6,20 +6,32 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import me.mindrush.ui.ads.AdMobManager
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.screens.MindRushApp
 import me.mindrush.ui.theme.MindRushTheme
+import me.mindrush.ui.updates.PlayUpdateManager
 import me.mindrush.ui.viewmodel.MindRushViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val playUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        PlayUpdateManager.onUpdateFlowResult(result.resultCode)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         GameSoundEngine.init(applicationContext)
+        AdMobManager.init(applicationContext)
+        PlayUpdateManager.init(applicationContext)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
                 scrim = Color.TRANSPARENT,
@@ -45,6 +57,7 @@ class MainActivity : ComponentActivity() {
                             }
                             Lifecycle.Event.ON_RESUME -> {
                                 GameSoundEngine.resumeAll()
+                                PlayUpdateManager.onHostResume(this@MainActivity, playUpdateLauncher)
                             }
                             else -> Unit
                         }
@@ -54,7 +67,12 @@ class MainActivity : ComponentActivity() {
                         lifecycleOwner.lifecycle.removeObserver(observer)
                     }
                 }
-                MindRushApp(viewModel = vm)
+                MindRushApp(
+                    viewModel = vm,
+                    onStartPlayUpdate = {
+                        PlayUpdateManager.startUpdateFlow(this@MainActivity, playUpdateLauncher)
+                    }
+                )
             }
         }
     }

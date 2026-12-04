@@ -51,7 +51,8 @@ data class GameRecordEntity(
     @PrimaryKey val gameId: Int,
     val bestScore: Int = 0,
     val timesPlayed: Int = 0,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val isUnlocked: Boolean = false
 )
 
 @Entity(tableName = "daily_activity")
@@ -90,7 +91,8 @@ data class BattleHistoryEntity(
     val expEarned: Int,
     val avgReactionTimeMs: Long,
     val maxCombo: Int,
-    val isRanked: Boolean
+    val isRanked: Boolean,
+    val isLiveMatch: Boolean = false
 )
 
 @Dao
@@ -106,6 +108,9 @@ interface MindRushDao {
 
     @Query("SELECT * FROM game_records")
     fun observeGameRecords(): Flow<List<GameRecordEntity>>
+
+    @Query("SELECT * FROM game_records")
+    suspend fun getAllGameRecordsOnce(): List<GameRecordEntity>
 
     @Query("SELECT * FROM game_records WHERE gameId = :gameId")
     suspend fun getGameRecordOnce(gameId: Int): GameRecordEntity?
@@ -137,8 +142,11 @@ interface MindRushDao {
     @Query("DELETE FROM solo_history")
     suspend fun clearSoloHistory()
 
-    @Query("SELECT * FROM battle_history ORDER BY timestampMs DESC LIMIT 30")
+    @Query("SELECT * FROM battle_history ORDER BY timestampMs DESC LIMIT 50")
     fun observeBattleHistory(): Flow<List<BattleHistoryEntity>>
+
+    @Query("SELECT * FROM battle_history ORDER BY timestampMs DESC LIMIT 50")
+    suspend fun getBattleHistoryOnce(): List<BattleHistoryEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBattleHistory(entry: BattleHistoryEntity)
@@ -155,7 +163,7 @@ interface MindRushDao {
         SoloHistoryEntity::class,
         BattleHistoryEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class MindRushDatabase : RoomDatabase() {
@@ -173,6 +181,17 @@ abstract class MindRushDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE game_records ADD COLUMN isUnlocked INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "ALTER TABLE battle_history ADD COLUMN isLiveMatch INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
         fun getInstance(context: Context): MindRushDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -180,7 +199,8 @@ abstract class MindRushDatabase : RoomDatabase() {
                     MindRushDatabase::class.java,
                     "mindrush_offline.db"
                 )
-                    .addMigrations(MIGRATION_3_4)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+                    .fallbackToDestructiveMigrationOnDowngrade(true)
                     .build()
                     .also { INSTANCE = it }
             }

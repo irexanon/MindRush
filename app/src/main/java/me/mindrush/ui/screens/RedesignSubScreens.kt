@@ -1408,17 +1408,42 @@ fun MatchHistoryDetailScreen(
                                     )
                                 }
                                 Column {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "vs ${match.rivalName}",
+                                            fontFamily = DisplayFont,
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = InkPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (match.isLiveMatch) {
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = MemoryVioletTint
+                                            ) {
+                                                Text(
+                                                    text = "LIVE",
+                                                    fontFamily = TelemetryMonoFont,
+                                                    fontSize = 9.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MemoryVioletDark,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    val rpLabel = when {
+                                        match.ratingDelta > 0 -> " · +${match.ratingDelta} RP"
+                                        match.ratingDelta < 0 -> " · ${match.ratingDelta} RP"
+                                        else -> ""
+                                    }
                                     Text(
-                                        text = "vs ${match.rivalName}",
-                                        fontFamily = DisplayFont,
-                                        fontSize = 14.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = InkPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${match.playerTotalScore} – ${match.rivalTotalScore} points · +${match.expEarned} XP",
+                                        text = "${match.playerTotalScore} – ${match.rivalTotalScore} pts · +${match.expEarned} XP$rpLabel",
                                         fontFamily = TelemetryMonoFont,
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold,

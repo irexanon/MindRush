@@ -190,6 +190,28 @@ fun MiniGameStageDispatcher(
         MiniGameType.BREAK_THE_BLOCK -> BreakTheBlockGameCanvas(roundSeed, onAnswer)
         MiniGameType.HEXA_CHAIN -> HexaChainGameCanvas(roundSeed, colorblindMode, onAnswer)
         MiniGameType.MISSING_PIECES -> MissingPiecesGameCanvas(roundSeed, onAnswer)
+
+        // Expanded Collection (20 New Games: IDs 31..50)
+        MiniGameType.BIGGER_SUM -> BiggerSumGameCanvas(roundSeed, onAnswer)
+        MiniGameType.NUMBER_SEQUENCE -> NumberSequenceGameCanvas(roundSeed, onAnswer)
+        MiniGameType.EXACT_CHANGE -> ExactChangeGameCanvas(roundSeed, onAnswer)
+        MiniGameType.TRUE_OR_FALSE_MATH -> TrueOrFalseMathGameCanvas(roundSeed, onAnswer)
+        MiniGameType.STOP_THE_BAR -> StopTheBarGameCanvas(roundSeed, onAnswer)
+        MiniGameType.WHACK_THE_SIGNAL -> WhackTheSignalGameCanvas(roundSeed, onAnswer)
+        MiniGameType.QUICK_REFLEX -> QuickReflexGameCanvas(roundSeed, onAnswer)
+        MiniGameType.EVEN_OR_ODD -> EvenOrOddGameCanvas(roundSeed, onAnswer)
+        MiniGameType.ALPHABET_ORDER -> AlphabetOrderGameCanvas(roundSeed, onAnswer)
+        MiniGameType.CLOCK_FLIP -> ClockFlipGameCanvas(roundSeed, onAnswer)
+        MiniGameType.MIRROR_MATCH -> MirrorMatchGameCanvas(roundSeed, onAnswer)
+        MiniGameType.ROTATE_FIT -> RotateFitGameCanvas(roundSeed, onAnswer)
+        MiniGameType.PRECISION_SLIDER -> PrecisionSliderGameCanvas(roundSeed, onAnswer)
+        MiniGameType.ODD_ONE_OUT -> OddOneOutGameCanvas(roundSeed, onAnswer)
+        MiniGameType.MOST_COMMON -> MostCommonGameCanvas(roundSeed, onAnswer)
+        MiniGameType.WORD_HUNT -> WordHuntGameCanvas(roundSeed, onAnswer)
+        MiniGameType.SHADOW_MATCH -> ShadowMatchGameCanvas(roundSeed, onAnswer)
+        MiniGameType.NUMBER_FLASH -> NumberFlashGameCanvas(roundSeed, onAnswer)
+        MiniGameType.GRID_MEMORY -> GridMemoryGameCanvas(roundSeed, onAnswer)
+        MiniGameType.COLOR_ECHO -> ColorEchoGameCanvas(roundSeed, colorblindMode, onAnswer)
     }
 }
 
@@ -856,6 +878,235 @@ fun MiniGameHowToDemo(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // 31. Bigger Side
+        MiniGameType.BIGGER_SUM -> {
+            GuideStageColumn(cue = "Tap the math card with the higher total") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GuidePillChoice(label = "8 + 7", active = false, color = SkyPrimary)
+                    GuidePillChoice(label = "6 × 3", active = isAlt, color = CoralHero)
+                }
+            }
+        }
+
+        // 32. Next in Line
+        MiniGameType.NUMBER_SEQUENCE -> {
+            GuideStageColumn(cue = "Spot the pattern and pick the next number") {
+                Text(
+                    text = if (isAlt) "4 · 8 · 12 · 16 · [20]" else "4 · 8 · 12 · 16 · [ ? ]",
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary
+                )
+            }
+        }
+
+        // 33. Coin Dash
+        MiniGameType.EXACT_CHANGE -> {
+            GuideStageColumn(cue = "Tap coins to match the exact target total") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideTargetBadge(text = "35¢", color = TrophyGoldDark)
+                    GuideOptionBox(label = "25¢", highlighted = true, highlightColor = TrophyGold, size = 40.dp)
+                    GuideOptionBox(label = "10¢", highlighted = isAlt, highlightColor = SkyPrimary, size = 40.dp)
+                }
+            }
+        }
+
+        // 34. Quick Check
+        MiniGameType.TRUE_OR_FALSE_MATH -> {
+            GuideStageColumn(cue = "Check fast — tap TRUE or FALSE") {
+                Text("7 × 6 = 42", fontFamily = TelemetryMonoFont, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = InkPrimary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GuidePillChoice(label = "TRUE", active = isAlt, color = MintSuccess)
+                    GuidePillChoice(label = "FALSE", active = false, color = CoralHero)
+                }
+            }
+        }
+
+        // 35. Bullseye Bar
+        MiniGameType.STOP_THE_BAR -> {
+            GuideStageColumn(cue = "Tap STOP right inside the green zone") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideTargetBadge(text = "▬ █ ▬", color = MintSuccessDark)
+                    GuidePillChoice(label = "STOP!", active = isAlt, color = CoralHero)
+                }
+            }
+        }
+
+        // 36. Flash Tap
+        MiniGameType.WHACK_THE_SIGNAL -> {
+            GuideStageColumn(cue = "Tap the green bolt pad, avoid red traps") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GuideOptionBox(label = "✕", highlighted = true, highlightColor = CoralHero, size = 38.dp)
+                    GuideOptionBox(label = "⚡", highlighted = isAlt, highlightColor = MintSuccess, size = 38.dp)
+                    GuideOptionBox(label = "•", highlighted = false, size = 38.dp)
+                }
+            }
+        }
+
+        // 37. Green Light
+        MiniGameType.QUICK_REFLEX -> {
+            GuideStageColumn(cue = "Wait on red/amber — smash GO on green!") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideTargetBadge(text = if (isAlt) "● GREEN" else "● RED", color = if (isAlt) MintSuccessDark else CoralHero)
+                    GuidePillChoice(label = if (isAlt) "GO!" else "WAIT", active = isAlt, color = MintSuccess)
+                }
+            }
+        }
+
+        // 38. Split Sort
+        MiniGameType.EVEN_OR_ODD -> {
+            GuideStageColumn(cue = "Watch the rule banner and sort each number") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideTargetBadge(text = "42", color = MemoryViolet)
+                    GuidePillChoice(label = "EVEN", active = isAlt, color = SkyPrimary)
+                    GuidePillChoice(label = "ODD", active = false, color = CoralHero)
+                }
+            }
+        }
+
+        // 39. A to Z Race
+        MiniGameType.ALPHABET_ORDER -> {
+            GuideStageColumn(cue = "Check A→Z or Z→A and tap the winning letter") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideTargetBadge(text = "A → Z", color = SkyPrimaryDark)
+                    GuideOptionBox(label = "D", highlighted = isAlt, highlightColor = MintSuccess, size = 38.dp)
+                    GuideOptionBox(label = "M", highlighted = false, size = 38.dp)
+                }
+            }
+        }
+
+        // 40. Clock Read
+        MiniGameType.CLOCK_FLIP -> {
+            GuideStageColumn(cue = "Read the hands and tap the matching time") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideTargetBadge(text = "🕒", color = CoralHero)
+                    GuidePillChoice(label = "3:00", active = isAlt, color = SkyPrimary)
+                    GuidePillChoice(label = "3:15", active = false, color = InkSecondary)
+                }
+            }
+        }
+
+        // 41. Mirror Image
+        MiniGameType.MIRROR_MATCH -> {
+            GuideStageColumn(cue = "Pick the exact left-to-right mirror flip") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideOptionBox(label = "┗", highlighted = true, highlightColor = MemoryViolet, size = 40.dp)
+                    Text("↔", fontWeight = FontWeight.Bold, color = InkSecondary)
+                    GuideOptionBox(label = "┛", highlighted = isAlt, highlightColor = SkyPrimary, size = 40.dp)
+                }
+            }
+        }
+
+        // 42. Spin Match
+        MiniGameType.ROTATE_FIT -> {
+            GuideStageColumn(cue = "Rotate the shape clockwise by the shown angle") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideTargetBadge(text = "90° ↻", color = CoralHero)
+                    GuideOptionBox(label = "┏", highlighted = isAlt, highlightColor = InkPrimary, size = 40.dp)
+                }
+            }
+        }
+
+        // 43. Center Drop
+        MiniGameType.PRECISION_SLIDER -> {
+            GuideStageColumn(cue = "Tap the bar at the target percentage") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideTargetBadge(text = "TARGET 75%", color = CoralHero)
+                    GuidePillChoice(label = if (isAlt) "HIT!" else "TAP BAR", active = isAlt, color = MintSuccess)
+                }
+            }
+        }
+
+        // 44. Spot the Odd
+        MiniGameType.ODD_ONE_OUT -> {
+            GuideStageColumn(cue = "Spot and tap the single different tile") {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("★", "★", "♦", "★").forEachIndexed { idx, s ->
+                        GuideOptionBox(
+                            label = s,
+                            highlighted = isAlt && idx == 2,
+                            highlightColor = CoralHero,
+                            size = 36.dp
+                        )
+                    }
+                }
+            }
+        }
+
+        // 45. Majority Rule
+        MiniGameType.MOST_COMMON -> {
+            GuideStageColumn(cue = "Tap whichever symbol appears the most times") {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GuideTargetBadge(text = "★ ★ ★ ● ★", color = TrophyGoldDark)
+                    GuideOptionBox(label = "★", highlighted = isAlt, highlightColor = TrophyGold, size = 36.dp)
+                }
+            }
+        }
+
+        // 46. Letter Spot
+        MiniGameType.WORD_HUNT -> {
+            GuideStageColumn(cue = "Find and tap the one hidden letter") {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("O", "O", "Q", "O").forEachIndexed { idx, ch ->
+                        GuideOptionBox(
+                            label = ch,
+                            highlighted = isAlt && idx == 2,
+                            highlightColor = CoralHero,
+                            size = 36.dp
+                        )
+                    }
+                }
+            }
+        }
+
+        // 47. Shadow Pair
+        MiniGameType.SHADOW_MATCH -> {
+            GuideStageColumn(cue = "Match the colored emblem to its dark shadow") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GuideOptionBox(label = "★", highlighted = true, highlightColor = TrophyGold, size = 40.dp)
+                    GuideOptionBox(label = "★", highlighted = isAlt, highlightColor = InkPrimary, size = 40.dp)
+                }
+            }
+        }
+
+        // 48. Digit Flash
+        MiniGameType.NUMBER_FLASH -> {
+            GuideStageColumn(cue = if (isAlt) "Enter the hidden digits on the keypad" else "Memorize the code before it hides") {
+                GuideTargetBadge(
+                    text = if (isAlt) "• • •" else "7  4  9",
+                    color = if (isAlt) MemoryViolet else CoralHero
+                )
+            }
+        }
+
+        // 49. Tile Flash
+        MiniGameType.GRID_MEMORY -> {
+            GuideStageColumn(cue = if (isAlt) "Tap every tile that lit up" else "Remember the glowing pattern") {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(true, false, true, true).forEach { lit ->
+                        GuideOptionBox(
+                            label = if (lit) "■" else " ",
+                            highlighted = lit,
+                            highlightColor = MemoryViolet,
+                            size = 34.dp
+                        )
+                    }
+                }
+            }
+        }
+
+        // 50. Color Recall
+        MiniGameType.COLOR_ECHO -> {
+            GuideStageColumn(cue = if (isAlt) "Answer which color was in that slot" else "Memorize the 3-color order") {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GuideOptionBox(label = "1", highlighted = true, highlightColor = CoralHero, size = 34.dp)
+                    GuideOptionBox(label = if (isAlt) "?" else "2", highlighted = true, highlightColor = SkyPrimary, size = 34.dp)
+                    GuideOptionBox(label = "3", highlighted = true, highlightColor = TrophyGold, size = 34.dp)
                 }
             }
         }

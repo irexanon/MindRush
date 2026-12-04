@@ -15,9 +15,10 @@ import org.junit.Test
 class ExampleUnitTest {
 
     @Test
-    fun `catalog contains all 30 mini games and 25 animal grades`() {
-        assertEquals(30, MiniGameType.entries.size)
-        assertEquals(30, MiniGameType.entries.map { it.originalId }.toSet().size)
+    fun `catalog contains all 50 mini games and 25 animal grades`() {
+        assertEquals(50, MiniGameType.entries.size)
+        assertEquals(50, MiniGameType.entries.map { it.originalId }.toSet().size)
+        assertEquals(12, MiniGameType.DEFAULT_UNLOCKED_IDS.size)
         assertEquals(25, AnimalGrade.entries.size)
 
         val battleSet = MiniGameType.drawDiverseBattleSet(42L)
@@ -27,13 +28,14 @@ class ExampleUnitTest {
 
     @Test
     fun `drawBattleSet pins featured game to round 1 and respects focus axis`() {
+        val allIds = MiniGameType.entries.map { it.originalId }.toSet()
         val featured = MiniGameType.REFLECTION
-        val featuredSet = MiniGameType.drawBattleSet(seed = 99L, featuredFirstGame = featured)
+        val featuredSet = MiniGameType.drawBattleSet(seed = 99L, featuredFirstGame = featured, unlockedIds = allIds)
         assertEquals(3, featuredSet.size)
         assertEquals(featured, featuredSet.first())
         assertEquals(3, featuredSet.toSet().size)
 
-        val focusedSet = MiniGameType.drawBattleSet(seed = 123L, focusAxis = CognitiveAxis.MEMORY)
+        val focusedSet = MiniGameType.drawBattleSet(seed = 123L, focusAxis = CognitiveAxis.MEMORY, unlockedIds = allIds)
         assertEquals(3, focusedSet.size)
         assertEquals(3, focusedSet.toSet().size)
         assertTrue(focusedSet.all { it.primaryAxis == CognitiveAxis.MEMORY || it.secondaryAxis == CognitiveAxis.MEMORY })

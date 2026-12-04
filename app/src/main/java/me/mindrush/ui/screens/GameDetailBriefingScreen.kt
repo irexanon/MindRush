@@ -29,6 +29,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -73,6 +76,7 @@ import me.mindrush.ui.theme.PastelSkyBg
 import me.mindrush.ui.theme.SkyPrimaryDark
 import me.mindrush.ui.theme.StudioSurfaceWhite
 import me.mindrush.ui.theme.TelemetryMonoFont
+import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.TrophyGoldTint
 
@@ -84,7 +88,7 @@ import me.mindrush.ui.theme.TrophyGoldTint
  *   3 pastel stat boxes in a row (Best in #FFF6D1, Rank in #EEF6C2, Played in #F1ECFC),
  *   purple Level progress banner (#F1ECFC), TRAINS colored skill pills, rule description,
  *   and bottom actions: 2 outlined purple pill buttons ("How to play", "Practice solo")
- *   above a full-width 60dp Coral 3D "Battle live" CTA.
+ *   above a full-width 60dp Coral 3D "Battle live" CTA (or Rewarded Ad Unlock CTA when locked).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -92,6 +96,9 @@ fun GameDetailBriefingScreen(
     gameType: MiniGameType?,
     profile: PlayerProfileEntity,
     record: GameRecordEntity?,
+    isUnlocked: Boolean = true,
+    isSignedIn: Boolean = true,
+    onUnlockWithRewardedAd: () -> Unit = {},
     onToggleFavorite: (Int) -> Unit,
     onBack: () -> Unit,
     onStartGame: (showGuide: Boolean) -> Unit,
@@ -479,6 +486,51 @@ fun GameDetailBriefingScreen(
                             color = InkBody,
                             lineHeight = 20.sp
                         )
+
+                        if (!isUnlocked && !isExam) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(TrophyGoldTint)
+                                    .border(1.5.dp, TrophyGold, RoundedCornerShape(20.dp))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(TrophyGold),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Lock,
+                                        contentDescription = "Locked Game",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "LOCKED GAME",
+                                        fontFamily = BodyFont,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TrophyGoldDark,
+                                        letterSpacing = 0.7.sp
+                                    )
+                                    Text(
+                                        text = "Watch a short ad to unlock ${gameType?.title ?: "this game"}.",
+                                        fontFamily = BodyFont,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = InkPrimary
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -496,79 +548,132 @@ fun GameDetailBriefingScreen(
                     ),
                 verticalArrangement = Arrangement.spacedBy(if (isShortScreen) 8.dp else 10.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
+                if (!isUnlocked && !isExam) {
+                    Tactile3DButton(
+                        onClick = {
+                            GameSoundEngine.playButtonClick()
+                            onUnlockWithRewardedAd()
+                        },
+                        faceColor = TrophyGold,
+                        lipColor = TrophyGoldDark,
+                        cornerRadius = 30.dp,
+                        depth = 4.dp,
+                        pulseIdle = true,
                         modifier = Modifier
-                            .weight(1f)
-                            .height(if (isShortScreen) 42.dp else 48.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(StudioSurfaceWhite)
-                            .border(2.dp, Color(0xFFE7E2F3), RoundedCornerShape(24.dp))
-                            .clickable {
-                                GameSoundEngine.playButtonClick()
-                                onStartGame(true)
-                            }
-                            .testTag("detail_guide_button"),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .height(if (isShortScreen) 52.dp else 60.dp)
+                            .testTag("detail_watch_ad_unlock_button")
                     ) {
-                        Text(
-                            text = "How to play",
-                            fontSize = if (isShortScreen) 13.sp else 14.sp,
-                            fontWeight = FontWeight.Black,
-                            color = InkPrimary
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(if (isShortScreen) 42.dp else 48.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(StudioSurfaceWhite)
-                            .border(2.dp, Color(0xFFE7E2F3), RoundedCornerShape(24.dp))
-                            .clickable {
-                                GameSoundEngine.playButtonClick()
-                                onStartGame(timesPlayed == 0)
-                            }
-                            .testTag("detail_start_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (isExam) "Start exam" else "Practice solo",
-                            fontSize = if (isShortScreen) 13.sp else 14.sp,
-                            fontWeight = FontWeight.Black,
-                            color = InkPrimary
-                        )
-                    }
-                }
-
-                Tactile3DButton(
-                    onClick = {
-                        if (isExam) {
-                            onStartGame(true)
-                        } else {
-                            onStartChallengeMatch()
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayCircle,
+                                contentDescription = null,
+                                tint = InkPrimary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Text(
+                                text = "Watch Ad to Unlock",
+                                fontSize = if (isShortScreen) 15.sp else 16.5.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkPrimary
+                            )
                         }
-                    },
-                    faceColor = CoralHero,
-                    lipColor = CoralHeroDark,
-                    cornerRadius = 30.dp,
-                    depth = 4.dp,
-                    pulseIdle = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (isShortScreen) 50.dp else 60.dp)
-                        .testTag("detail_battle_live_button")
-                ) {
-                    Text(
-                        text = if (isExam) "Start Promotion Exam" else "3-Round Challenge",
-                        fontSize = if (isShortScreen) 15.5.sp else 17.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color.White
-                    )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(if (isShortScreen) 42.dp else 48.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(StudioSurfaceWhite)
+                                .border(2.dp, Color(0xFFE7E2F3), RoundedCornerShape(24.dp))
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onStartGame(true)
+                                }
+                                .testTag("detail_guide_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "How to play",
+                                fontSize = if (isShortScreen) 13.sp else 14.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkPrimary
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(if (isShortScreen) 42.dp else 48.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(StudioSurfaceWhite)
+                                .border(2.dp, Color(0xFFE7E2F3), RoundedCornerShape(24.dp))
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onStartGame(timesPlayed == 0)
+                                }
+                                .testTag("detail_start_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isExam) "Start exam" else "Practice solo",
+                                fontSize = if (isShortScreen) 13.sp else 14.sp,
+                                fontWeight = FontWeight.Black,
+                                color = InkPrimary
+                            )
+                        }
+                    }
+
+                    Tactile3DButton(
+                        onClick = {
+                            if (isExam) {
+                                onStartGame(true)
+                            } else {
+                                onStartChallengeMatch()
+                            }
+                        },
+                        faceColor = CoralHero,
+                        lipColor = CoralHeroDark,
+                        cornerRadius = 30.dp,
+                        depth = 4.dp,
+                        pulseIdle = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (isShortScreen) 50.dp else 60.dp)
+                            .testTag("detail_battle_live_button")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (!isExam && !isSignedIn) {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = "Sign in required",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Text(
+                                text = when {
+                                    isExam -> "Start Promotion Exam"
+                                    !isSignedIn -> "Sign in for Live Match"
+                                    else -> "Live 3-Round Match"
+                                },
+                                fontSize = if (isShortScreen) 15.5.sp else 17.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color.White
+                            )
+                        }
+                    }
                 }
             }
         }

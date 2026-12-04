@@ -19,6 +19,9 @@ import me.mindrush.data.BattleSettlementResult
 import me.mindrush.data.ForceGradeUpExamResult
 import me.mindrush.data.MindRushRepository
 import me.mindrush.data.SoloSettlementResult
+import me.mindrush.data.cloud.CloudUserState
+import me.mindrush.data.cloud.LiveMatchmakingJoinResult
+import me.mindrush.data.cloud.MindRushCloudManager
 import me.mindrush.data.local.BattleHistoryEntity
 import me.mindrush.data.local.DailyActivityEntity
 import me.mindrush.data.local.GameRecordEntity
@@ -39,6 +42,7 @@ import kotlin.math.max
 
 enum class SessionMode {
     QUICK_MATCH,
+    LIVE_MATCH,
     CUSTOM_MIX,
     DAILY_WORKOUT,
     SOLO_TRAINING,
@@ -47,6 +51,7 @@ enum class SessionMode {
 
 enum class BattleStage {
     IDLE,
+    LIVE_MATCHMAKING,
     MATCH_BRIEFING,
     ROUND_INTERVAL,
     HOW_TO,
@@ -93,7 +98,13 @@ data class ActiveSessionState(
     val activeRoundElapsedMs: Long = 0L,
     val isReadyGoOverlayVisible: Boolean = false,
     val readyGoLabel: String = "READY",
-    val isTimesUpOverlayVisible: Boolean = false
+    val isTimesUpOverlayVisible: Boolean = false,
+    // Live Matchmaking state
+    val matchmakingSecondsLeft: Int = 8,
+    val matchmakingStatusText: String = "Finding an opponent...",
+    val liveMatchId: String? = null,
+    val isLiveMatchHost: Boolean = true,
+    val isLiveRealOpponent: Boolean = false
 ) {
     val activeGameType: MiniGameType
         get() = roundGames.getOrElse(currentRoundIndex) { MiniGameType.OPERATIONS }
@@ -112,11 +123,15 @@ data class ActiveSessionState(
 
 class MindRushViewModel(
     private val repository: MindRushRepository,
+    private val cloudManager: MindRushCloudManager? = null,
     private val prefs: SharedPreferences? = null
 ) : ViewModel() {
 
     private val _isProfileLoaded = MutableStateFlow(false)
     val isProfileLoaded: StateFlow<Boolean> = _isProfileLoaded.asStateFlow()
+
+    val cloudUserState: StateFlow<CloudUserState> =
+        cloudManager?.cloudUserState ?: MutableStateFlow(CloudUserState()).asStateFlow()
 
     val profileState: StateFlow<PlayerProfileEntity> = repository.playerProfileFlow
         .map { it ?: PlayerProfileEntity() }
@@ -132,6 +147,17 @@ class MindRushViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyMap()
+        )
+
+    val unlockedGameIdsState: StateFlow<Set<Int>> = gameRecordsMap
+        .map { map ->
+            val rewardUnlocked = map.values.filter { it.isUnlocked }.map { it.gameId }.toSet()
+            MiniGameType.DEFAULT_UNLOCKED_IDS + rewardUnlocked
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = MiniGameType.DEFAULT_UNLOCKED_IDS
         )
 
     val battleHistoryState: StateFlow<List<BattleHistoryEntity>> = repository.battleHistoryFlow
@@ -182,6 +208,7 @@ class MindRushViewModel(
     val autoSkipHowToState: StateFlow<Boolean> = _autoSkipHowTo.asStateFlow()
 
     private var stageTimerJob: Job? = null
+    private var liveRoomListenerJob: Job? = null
     private var isStartingBattleSession: Boolean = false
     private var rivalTimelineEvents: List<Pair<Int, Int>> = emptyList()
     private var lastAppliedRivalSecond: Int = -1
@@ -193,12 +220,89 @@ class MindRushViewModel(
         viewModelScope.launch {
             repository.ensureInitialized()
             _isProfileLoaded.value = true
+            cloudManager?.syncWithCloud(repository)
         }
+    }
+
+    fun isGameUnlocked(gameType: MiniGameType): Boolean {
+        return gameType.isDefaultUnlocked || (gameType.originalId in unlockedGameIdsState.value)
+    }
+
+    fun showBannerMessage(message: String) {
+        _statusBannerMessage.value = message
+    }
+
+    fun unlockGameViaRewardedAd(gameType: MiniGameType) {
+        viewModelScope.launch {
+            repository.unlockGameLocally(gameType.originalId)
+            GameSoundEngine.playVictoryFanfare()
+            _statusBannerMessage.value = "${gameType.title} unlocked!"
+        }
+    }
+
+    fun signInWithGoogle(
+        activityContext: Context,
+        completeOnboardingOnSuccess: Boolean = false,
+        onComplete: ((Boolean) -> Unit)? = null
+    ) {
+        val manager = cloudManager ?: run {
+            _statusBannerMessage.value = "Unable to sign in right now"
+            onComplete?.invoke(false)
+            return
+        }
+        viewModelScope.launch {
+            val res = manager.signInWithGoogleInteractive(activityContext, repository)
+            res.onSuccess { state ->
+                if (completeOnboardingOnSuccess) {
+                    val current = repository.ensureInitialized()
+                    val resolvedName = when {
+                        current.name.isNotBlank() && current.name != "Challenger" -> current.name
+                        !state.displayName.isNullOrBlank() -> state.displayName.trim().take(18)
+                        else -> "Player"
+                    }
+                    repository.completeOnboarding(
+                        playerName = resolvedName,
+                        avatarColorIndex = current.avatarColorIndex,
+                        colorblindMode = current.colorblindMode
+                    )
+                    manager.pushLocalProfileToCloud(repository)
+                }
+                _statusBannerMessage.value = "Welcome, ${state.displayName ?: "Player"}!"
+                onComplete?.invoke(true)
+            }.onFailure { err ->
+                val msg = err.message ?: "Sign-in cancelled"
+                if (!msg.contains("cancel", ignoreCase = true)) {
+                    _statusBannerMessage.value = msg
+                }
+                onComplete?.invoke(false)
+            }
+        }
+    }
+
+    fun signOutGoogle(activityContext: Context) {
+        viewModelScope.launch {
+            cloudManager?.signOut(activityContext)
+            _statusBannerMessage.value = "Signed out"
+        }
+    }
+
+    fun syncCloudNow() {
+        viewModelScope.launch {
+            if (cloudUserState.value.isSignedIn) {
+                cloudManager?.syncWithCloud(repository)
+                _statusBannerMessage.value = "Progress synced"
+            }
+        }
+    }
+
+    fun showStatusMessage(message: String) {
+        _statusBannerMessage.value = message
     }
 
     fun completeOnboarding(playerName: String, avatarColorIndex: Int, colorblindMode: Boolean) {
         viewModelScope.launch {
             repository.completeOnboarding(playerName, avatarColorIndex, colorblindMode)
+            cloudManager?.pushLocalProfileToCloud(repository)
         }
     }
 
@@ -273,6 +377,7 @@ class MindRushViewModel(
     fun updateIdentity(name: String, avatarColorIndex: Int, colorblindMode: Boolean) {
         viewModelScope.launch {
             repository.updatePlayerIdentity(name, avatarColorIndex, colorblindMode)
+            cloudManager?.pushLocalProfileToCloud(repository)
             _statusBannerMessage.value = "Profile saved!"
         }
     }
@@ -284,17 +389,247 @@ class MindRushViewModel(
         }
     }
 
+    /**
+     * Starts an 8-second real-time Live Multiplayer Matchmaking search in Firestore.
+     * If a real online player joins within 8 seconds, locks in a synchronized live PvP match;
+     * otherwise seamlessly transitions to an adaptive rival so matchmaking never dead-ends.
+     */
+    fun startLiveMatchSession(featuredFirstGame: MiniGameType? = null) {
+        if (!cloudUserState.value.isSignedIn) {
+            _statusBannerMessage.value = "Sign in with Google to play Live Matches"
+            return
+        }
+        if (isStartingBattleSession) return
+        isStartingBattleSession = true
+        stageTimerJob?.cancel()
+        liveRoomListenerJob?.cancel()
+
+        viewModelScope.launch {
+            try {
+                val profile = repository.ensureInitialized()
+                val unlockedIds = repository.getUnlockedGameIds()
+                val seed = System.currentTimeMillis()
+                val initialGames = MiniGameType.drawBattleSet(
+                    seed = seed,
+                    featuredFirstGame = featuredFirstGame,
+                    unlockedIds = unlockedIds
+                )
+                val playerRadar = CognitiveRadarScores(
+                    speed = profile.speedScore,
+                    judgment = profile.judgmentScore,
+                    calculation = profile.calculationScore,
+                    accuracy = profile.accuracyScore,
+                    observation = profile.observationScore,
+                    memory = profile.memoryScore
+                )
+                val fallbackBot = BotOpponentGenerator.createRivalForPlayer(
+                    playerGradeIndex = profile.gradeIndex,
+                    playerRating = profile.rating,
+                    playerRadar = playerRadar,
+                    seed = seed,
+                    pace = ChallengerPace.BALANCED
+                )
+
+                _sessionState.value = ActiveSessionState(
+                    stage = BattleStage.LIVE_MATCHMAKING,
+                    mode = SessionMode.LIVE_MATCH,
+                    seed = seed,
+                    rival = null,
+                    featuredFirstGame = featuredFirstGame,
+                    roundGames = initialGames,
+                    currentRoundIndex = 0,
+                    matchmakingSecondsLeft = 8,
+                    matchmakingStatusText = "Finding an opponent..."
+                )
+            } finally {
+                isStartingBattleSession = false
+            }
+
+            runLiveMatchmakingLoop(featuredFirstGame)
+        }
+    }
+
+    private fun runLiveMatchmakingLoop(featuredFirstGame: MiniGameType?) {
+        stageTimerJob?.cancel()
+        liveRoomListenerJob?.cancel()
+
+        stageTimerJob = viewModelScope.launch {
+            val profile = repository.ensureInitialized()
+            val unlockedIds = repository.getUnlockedGameIds()
+            val seed = _sessionState.value.seed
+            val drawnGames = _sessionState.value.roundGames
+            val playerRadar = CognitiveRadarScores(
+                speed = profile.speedScore,
+                judgment = profile.judgmentScore,
+                calculation = profile.calculationScore,
+                accuracy = profile.accuracyScore,
+                observation = profile.observationScore,
+                memory = profile.memoryScore
+            )
+            val fallbackBot = BotOpponentGenerator.createRivalForPlayer(
+                playerGradeIndex = profile.gradeIndex,
+                playerRating = profile.rating,
+                playerRadar = playerRadar,
+                seed = seed,
+                pace = ChallengerPace.BALANCED
+            )
+
+            var waitingRoomId: String? = null
+            var matchedLive = false
+
+            if (cloudManager != null && cloudUserState.value.isSignedIn) {
+                when (val joinResult = cloudManager.joinOrCreateLiveMatchRoom(profile, drawnGames)) {
+                    is LiveMatchmakingJoinResult.JoinedExistingRoom -> {
+                        val room = joinResult.room
+                        val roomGames = room.gameIds.map { MiniGameType.fromOriginalId(it) }
+                        val liveRival = room.toRivalProfile(forHost = false)
+                        matchedLive = true
+                        startObservingLiveMatchRoom(room.matchId, isHost = false)
+                        _sessionState.update {
+                            it.copy(
+                                rival = liveRival,
+                                roundGames = roomGames,
+                                liveMatchId = room.matchId,
+                                isLiveMatchHost = false,
+                                isLiveRealOpponent = true,
+                                matchmakingStatusText = "Opponent found: ${liveRival.name}!"
+                            )
+                        }
+                        GameSoundEngine.playMatchFoundChime()
+                        delay(900L)
+                        _sessionState.update { it.copy(stage = BattleStage.MATCH_BRIEFING) }
+                        return@launch
+                    }
+                    is LiveMatchmakingJoinResult.CreatedWaitingRoom -> {
+                        waitingRoomId = joinResult.matchId
+                        _sessionState.update {
+                            it.copy(
+                                liveMatchId = joinResult.matchId,
+                                isLiveMatchHost = true
+                            )
+                        }
+                        liveRoomListenerJob = viewModelScope.launch {
+                            cloudManager.observeLiveMatchRoom(joinResult.matchId).collect { room ->
+                                if (room != null && room.status == "active" && room.guestUid.isNotEmpty() && !matchedLive) {
+                                    matchedLive = true
+                                    val liveRival = room.toRivalProfile(forHost = true)
+                                    _sessionState.update {
+                                        it.copy(
+                                            rival = liveRival,
+                                            isLiveRealOpponent = true,
+                                            matchmakingStatusText = "Opponent found: ${liveRival.name}!"
+                                        )
+                                    }
+                                    GameSoundEngine.playMatchFoundChime()
+                                }
+                            }
+                        }
+                    }
+                    LiveMatchmakingJoinResult.CloudUnavailable -> Unit
+                }
+            }
+
+            // 8-second real-time countdown loop
+            for (secLeft in 8 downTo 1) {
+                if (_sessionState.value.stage != BattleStage.LIVE_MATCHMAKING) return@launch
+                if (matchedLive || _sessionState.value.isLiveRealOpponent) {
+                    delay(750L)
+                    if (waitingRoomId != null) {
+                        startObservingLiveMatchRoom(waitingRoomId, isHost = true)
+                    }
+                    _sessionState.update { it.copy(stage = BattleStage.MATCH_BRIEFING) }
+                    return@launch
+                }
+                val statusMsg = when {
+                    secLeft >= 6 -> "Finding an opponent..."
+                    secLeft >= 3 -> "Matching skill level..."
+                    else -> "Almost ready..."
+                }
+                _sessionState.update {
+                    it.copy(
+                        matchmakingSecondsLeft = secLeft,
+                        matchmakingStatusText = statusMsg
+                    )
+                }
+                GameSoundEngine.playRouletteTick(0.95f + (8 - secLeft) * 0.03f)
+                delay(1000L)
+            }
+
+            if (_sessionState.value.stage != BattleStage.LIVE_MATCHMAKING) return@launch
+
+            if (matchedLive || _sessionState.value.isLiveRealOpponent) {
+                if (waitingRoomId != null) {
+                    startObservingLiveMatchRoom(waitingRoomId, isHost = true)
+                }
+                _sessionState.update { it.copy(stage = BattleStage.MATCH_BRIEFING) }
+                return@launch
+            }
+
+            // 8 seconds elapsed with no human join -> clean up waiting room and fall back to adaptive rival
+            liveRoomListenerJob?.cancel()
+            if (waitingRoomId != null) {
+                viewModelScope.launch {
+                    cloudManager?.cancelWaitingLiveMatch(waitingRoomId)
+                }
+            }
+
+            val finalGames = MiniGameType.drawBattleSet(
+                seed = seed,
+                featuredFirstGame = featuredFirstGame,
+                unlockedIds = unlockedIds
+            )
+            GameSoundEngine.playMatchFoundChime()
+            _sessionState.update {
+                it.copy(
+                    stage = BattleStage.MATCH_BRIEFING,
+                    rival = fallbackBot,
+                    roundGames = finalGames,
+                    matchmakingSecondsLeft = 0,
+                    liveMatchId = null,
+                    isLiveRealOpponent = false
+                )
+            }
+        }
+    }
+
+    private fun startObservingLiveMatchRoom(matchId: String, isHost: Boolean) {
+        liveRoomListenerJob?.cancel()
+        val manager = cloudManager ?: return
+        liveRoomListenerJob = viewModelScope.launch {
+            manager.observeLiveMatchRoom(matchId).collect { room ->
+                if (room == null) return@collect
+                val remoteLiveScore = if (isHost) room.guestCurrentScore else room.hostCurrentScore
+                val remoteRoundScores = if (isHost) room.guestRoundScores else room.hostRoundScores
+                _sessionState.update { s ->
+                    if (!s.isLiveRealOpponent || s.liveMatchId != matchId) return@update s
+                    val currentRoundRemote = remoteRoundScores.getOrElse(s.currentRoundIndex) { remoteLiveScore }
+                    val effectiveRemoteScore = max(remoteLiveScore, currentRoundRemote)
+                    if (s.stage == BattleStage.ACTIVE_ROUND) {
+                        s.copy(rivalRoundScore = effectiveRemoteScore)
+                    } else {
+                        s
+                    }
+                }
+            }
+        }
+    }
+
     fun startBattleSession(
         mode: SessionMode,
         focusAxis: CognitiveAxis? = null,
         pace: ChallengerPace = ChallengerPace.BALANCED,
         featuredFirstGame: MiniGameType? = null
     ) {
+        if (mode == SessionMode.LIVE_MATCH) {
+            startLiveMatchSession(featuredFirstGame)
+            return
+        }
         if (isStartingBattleSession) return
         isStartingBattleSession = true
         viewModelScope.launch {
             try {
                 val profile = repository.ensureInitialized()
+                val unlockedIds = repository.getUnlockedGameIds()
 
                 // Local calendar day seed so Daily Workout stays synchronized with local midnight
                 val seed = if (mode == SessionMode.DAILY_WORKOUT) {
@@ -322,10 +657,12 @@ class MindRushViewModel(
                 val initialGames = MiniGameType.drawBattleSet(
                     seed = seed,
                     focusAxis = focusAxis,
-                    featuredFirstGame = featuredFirstGame
+                    featuredFirstGame = featuredFirstGame,
+                    unlockedIds = unlockedIds
                 )
 
                 stageTimerJob?.cancel()
+                liveRoomListenerJob?.cancel()
                 GameSoundEngine.playMatchFoundChime()
                 _sessionState.value = ActiveSessionState(
                     stage = BattleStage.MATCH_BRIEFING,
@@ -362,6 +699,7 @@ class MindRushViewModel(
     fun setRoundOneGame(preferredGame: MiniGameType) {
         val current = _sessionState.value
         if (current.stage != BattleStage.MATCH_BRIEFING) return
+        if (current.isLiveRealOpponent) return // Keep synchronized game order in live PvP rooms
         if (current.roundGames.firstOrNull() == preferredGame) return
         val remaining = current.roundGames.filter { it != preferredGame }
         val newOrder = listOf(preferredGame) + remaining
@@ -371,6 +709,7 @@ class MindRushViewModel(
 
     fun startSoloTraining(gameType: MiniGameType, skipHowTo: Boolean = false) {
         stageTimerJob?.cancel()
+        liveRoomListenerJob?.cancel()
         val seed = System.currentTimeMillis()
         val alreadyPlayed = (gameRecordsMap.value[gameType.originalId]?.timesPlayed ?: 0) > 0
         val shouldSkip = skipHowTo || (_autoSkipHowTo.value && alreadyPlayed)
@@ -394,18 +733,22 @@ class MindRushViewModel(
 
     fun startForceGradeUpExam() {
         stageTimerJob?.cancel()
-        val seed = System.currentTimeMillis()
-        val examGames = MiniGameType.drawDiverseBattleSet(seed)
-        _sessionState.value = ActiveSessionState(
-            stage = BattleStage.HOW_TO,
-            mode = SessionMode.FORCE_GRADE_UP_EXAM,
-            seed = seed,
-            rival = null,
-            roundGames = examGames,
-            currentRoundIndex = 0,
-            howToSecondsLeft = ScoringEngine.HOWTO_TIME_LIMIT_SEC
-        )
-        launchRoundWithSmartHowTo()
+        liveRoomListenerJob?.cancel()
+        viewModelScope.launch {
+            val unlockedIds = repository.getUnlockedGameIds()
+            val seed = System.currentTimeMillis()
+            val examGames = MiniGameType.drawDiverseBattleSet(seed, unlockedIds)
+            _sessionState.value = ActiveSessionState(
+                stage = BattleStage.HOW_TO,
+                mode = SessionMode.FORCE_GRADE_UP_EXAM,
+                seed = seed,
+                rival = null,
+                roundGames = examGames,
+                currentRoundIndex = 0,
+                howToSecondsLeft = ScoringEngine.HOWTO_TIME_LIMIT_SEC
+            )
+            launchRoundWithSmartHowTo()
+        }
     }
 
     fun startCurrentRound(forceShowGuide: Boolean = false) {
@@ -468,14 +811,18 @@ class MindRushViewModel(
         val gameType = state.activeGameType
         val roundSeed = state.activeRoundSeed
 
-        rivalTimelineEvents = state.rival?.let { rival ->
-            BotOpponentGenerator.generateRivalScoreTimeline(
-                gameType = gameType,
-                rivalGrade = rival.grade,
-                rivalRadar = rival.radarScores,
-                seed = roundSeed + 77L
-            )
-        } ?: emptyList()
+        rivalTimelineEvents = if (state.isLiveRealOpponent) {
+            emptyList()
+        } else {
+            state.rival?.let { rival ->
+                BotOpponentGenerator.generateRivalScoreTimeline(
+                    gameType = gameType,
+                    rivalGrade = rival.grade,
+                    rivalRadar = rival.radarScores,
+                    seed = roundSeed + 77L
+                )
+            } ?: emptyList()
+        }
         lastAppliedRivalSecond = -1
 
         _sessionState.update {
@@ -538,7 +885,7 @@ class MindRushViewModel(
                 }
 
                 val elapsedWholeSec = (activeElapsedMs / 1000L).toInt()
-                val rivalDelta = if (elapsedWholeSec > lastAppliedRivalSecond) {
+                val rivalDelta = if (!_sessionState.value.isLiveRealOpponent && elapsedWholeSec > lastAppliedRivalSecond) {
                     val prevSec = lastAppliedRivalSecond
                     lastAppliedRivalSecond = elapsedWholeSec
                     rivalTimelineEvents
@@ -576,6 +923,8 @@ class MindRushViewModel(
         ) return
         val clampedReaction = reactionTimeMs.coerceIn(110L, 8000L)
 
+        var syncedScoreToPush: Int? = null
+
         _sessionState.update { s ->
             val breakdown = ScoringEngine.calcPlayerPoint(
                 factor = s.activeGameType.factor,
@@ -590,6 +939,7 @@ class MindRushViewModel(
                 GameSoundEngine.playWrongBuzzer()
             }
             val newScore = (s.playerRoundScore + breakdown.totalPointDelta).coerceAtLeast(0)
+            syncedScoreToPush = newScore
             val popup = if (isCorrect) {
                 buildString {
                     append("+${breakdown.totalPointDelta}")
@@ -615,6 +965,21 @@ class MindRushViewModel(
                 lastAnswerWasCorrect = isCorrect
             )
         }
+
+        val latest = _sessionState.value
+        if (latest.isLiveRealOpponent && latest.liveMatchId != null && syncedScoreToPush != null) {
+            val completedScores = latest.completedRounds.map { it.playerScore }
+            viewModelScope.launch {
+                cloudManager?.updateLiveRoundScore(
+                    matchId = latest.liveMatchId,
+                    isHost = latest.isLiveMatchHost,
+                    roundIndex = latest.currentRoundIndex,
+                    currentScore = syncedScoreToPush!!,
+                    completedRoundScores = completedScores,
+                    isMatchComplete = false
+                )
+            }
+        }
     }
 
     private fun finishCurrentRound() {
@@ -639,10 +1004,25 @@ class MindRushViewModel(
 
         val updatedRounds = s.completedRounds + roundTelemetry
 
+        if (s.isLiveRealOpponent && s.liveMatchId != null) {
+            val isFinalRound = s.currentRoundIndex + 1 >= s.roundGames.size
+            viewModelScope.launch {
+                cloudManager?.updateLiveRoundScore(
+                    matchId = s.liveMatchId,
+                    isHost = s.isLiveMatchHost,
+                    roundIndex = s.currentRoundIndex,
+                    currentScore = s.playerRoundScore,
+                    completedRoundScores = updatedRounds.map { it.playerScore },
+                    isMatchComplete = isFinalRound
+                )
+            }
+        }
+
         when (s.mode) {
             SessionMode.SOLO_TRAINING -> {
                 viewModelScope.launch {
                     val soloResult = repository.recordSoloTrainingResult(roundTelemetry)
+                    cloudManager?.pushLocalProfileToCloud(repository)
                     _sessionState.update {
                         it.copy(
                             stage = BattleStage.SOLO_RESULT,
@@ -666,6 +1046,7 @@ class MindRushViewModel(
                 } else {
                     viewModelScope.launch {
                         val examResult = repository.evaluateForceGradeUpExam(updatedRounds)
+                        cloudManager?.pushLocalProfileToCloud(repository)
                         if (examResult.passed) GameSoundEngine.playVictoryFanfare()
                         _sessionState.update {
                             it.copy(
@@ -687,19 +1068,26 @@ class MindRushViewModel(
                         )
                     }
                 } else {
+                    liveRoomListenerJob?.cancel()
                     viewModelScope.launch {
                         val rival = s.rival ?: BotOpponentGenerator.createRivalForPlayer(0, 1000, CognitiveRadarScores())
+                        val isLive = (s.mode == SessionMode.LIVE_MATCH)
                         val settlement = repository.recordBattleSettlement(
                             rivalName = rival.name,
-                            rivalCountry = rival.country,
+                            rivalCountry = if (s.isLiveRealOpponent) "LIVE" else rival.country,
                             rivalGradeIndex = rival.grade.gradeIndex,
                             rounds = updatedRounds,
-                            isStandardChallenge = (s.mode == SessionMode.QUICK_MATCH),
-                            isDailySeedChallenge = (s.mode == SessionMode.DAILY_WORKOUT)
+                            isStandardChallenge = (s.mode == SessionMode.QUICK_MATCH || isLive),
+                            isDailySeedChallenge = (s.mode == SessionMode.DAILY_WORKOUT),
+                            isLiveMatch = isLive
                         )
                         if (settlement.outcome == "WIN") {
                             GameSoundEngine.playVictoryFanfare()
                         }
+                        settlement.historyEntry?.let { entry ->
+                            cloudManager?.pushBattleHistoryToCloud(entry)
+                        }
+                        cloudManager?.pushLocalProfileToCloud(repository)
                         _sessionState.update {
                             it.copy(
                                 stage = BattleStage.BATTLE_RESULT,
@@ -715,6 +1103,13 @@ class MindRushViewModel(
 
     fun exitSessionToHub() {
         stageTimerJob?.cancel()
+        liveRoomListenerJob?.cancel()
+        val current = _sessionState.value
+        if (current.stage == BattleStage.LIVE_MATCHMAKING && current.liveMatchId != null && current.isLiveMatchHost) {
+            viewModelScope.launch {
+                cloudManager?.cancelWaitingLiveMatch(current.liveMatchId)
+            }
+        }
         GameSoundEngine.setMusicPausedByGame(false)
         _sessionState.value = ActiveSessionState(stage = BattleStage.IDLE)
     }
@@ -733,8 +1128,9 @@ class MindRushViewModel(
             val appCtx = context.applicationContext
             val db = MindRushDatabase.getInstance(appCtx)
             val repo = MindRushRepository(db.mindRushDao())
+            val cloudMgr = MindRushCloudManager(appCtx)
             val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            return MindRushViewModel(repo, prefs) as T
+            return MindRushViewModel(repo, cloudMgr, prefs) as T
         }
     }
 }

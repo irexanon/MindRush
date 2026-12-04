@@ -89,6 +89,101 @@ class MindRushRepository(private val dao: MindRushDao) {
         return next
     }
 
+    suspend fun unlockGameLocally(gameId: Int) {
+        val existing = dao.getGameRecordOnce(gameId) ?: GameRecordEntity(gameId = gameId)
+        if (!existing.isUnlocked) {
+            dao.upsertGameRecord(existing.copy(isUnlocked = true))
+        }
+    }
+
+    suspend fun getUnlockedGameIds(): Set<Int> {
+        val customUnlocks = dao.getAllGameRecordsOnce()
+            .filter { it.isUnlocked }
+            .map { it.gameId }
+            .toSet()
+        return MiniGameType.DEFAULT_UNLOCKED_IDS + customUnlocks
+    }
+
+    suspend fun getAllGameRecordsOnce(): List<GameRecordEntity> = dao.getAllGameRecordsOnce()
+
+    suspend fun getBattleHistoryOnce(): List<BattleHistoryEntity> = dao.getBattleHistoryOnce()
+
+    suspend fun mergeCloudSnapshot(
+        cloudName: String?,
+        cloudAvatarIndex: Int?,
+        cloudGradeIndex: Int,
+        cloudRating: Int,
+        cloudExperience: Int,
+        cloudWins: Int,
+        cloudLosses: Int,
+        cloudDraws: Int,
+        cloudWinStreak: Int,
+        cloudBestWinStreak: Int,
+        cloudSpeedScore: Int,
+        cloudJudgmentScore: Int,
+        cloudCalculationScore: Int,
+        cloudAccuracyScore: Int,
+        cloudObservationScore: Int,
+        cloudMemoryScore: Int,
+        cloudBestScores: Map<Int, Int>,
+        cloudHistory: List<BattleHistoryEntity>
+    ): PlayerProfileEntity {
+        val current = ensureInitialized()
+        val resolvedName = when {
+            current.name.isNotBlank() && current.name != "Challenger" -> current.name
+            !cloudName.isNullOrBlank() && cloudName != "Challenger" -> cloudName
+            else -> current.name
+        }
+        val mergedExp = max(current.experience, cloudExperience)
+        var targetGradeIndex = max(current.gradeIndex, cloudGradeIndex)
+        for (grade in AnimalGrade.entries) {
+            if (grade.gradeIndex > targetGradeIndex && mergedExp >= grade.requiredExp) {
+                targetGradeIndex = grade.gradeIndex
+            }
+        }
+        val mergedProfile = current.copy(
+            name = resolvedName,
+            avatarColorIndex = cloudAvatarIndex ?: current.avatarColorIndex,
+            hasCompletedOnboarding = true,
+            gradeIndex = targetGradeIndex.coerceIn(0, AnimalGrade.entries.lastIndex),
+            rating = max(current.rating, cloudRating),
+            experience = mergedExp,
+            wins = max(current.wins, cloudWins),
+            losses = max(current.losses, cloudLosses),
+            draws = max(current.draws, cloudDraws),
+            winStreak = max(current.winStreak, cloudWinStreak),
+            bestWinStreak = max(current.bestWinStreak, cloudBestWinStreak),
+            speedScore = max(current.speedScore, cloudSpeedScore),
+            judgmentScore = max(current.judgmentScore, cloudJudgmentScore),
+            calculationScore = max(current.calculationScore, cloudCalculationScore),
+            accuracyScore = max(current.accuracyScore, cloudAccuracyScore),
+            observationScore = max(current.observationScore, cloudObservationScore),
+            memoryScore = max(current.memoryScore, cloudMemoryScore)
+        )
+        dao.upsertProfile(mergedProfile)
+
+        for ((gameId, remoteBest) in cloudBestScores) {
+            val existing = dao.getGameRecordOnce(gameId) ?: GameRecordEntity(gameId = gameId)
+            val mergedBest = max(existing.bestScore, remoteBest)
+            if (mergedBest != existing.bestScore) {
+                dao.upsertGameRecord(
+                    existing.copy(
+                        bestScore = mergedBest
+                    )
+                )
+            }
+        }
+
+        val existingTimestamps = dao.getBattleHistoryOnce().map { it.timestampMs }.toSet()
+        for (entry in cloudHistory) {
+            if (entry.timestampMs !in existingTimestamps) {
+                dao.insertBattleHistory(entry.copy(id = 0))
+            }
+        }
+
+        return mergedProfile
+    }
+
     suspend fun updatePlayerIdentity(
         name: String,
         avatarColorIndex: Int,
@@ -196,7 +291,8 @@ class MindRushRepository(private val dao: MindRushDao) {
         rivalGradeIndex: Int,
         rounds: List<RoundTelemetry>,
         isStandardChallenge: Boolean,
-        isDailySeedChallenge: Boolean = false
+        isDailySeedChallenge: Boolean = false,
+        isLiveMatch: Boolean = false
     ): BattleSettlementResult {
         var current = ensureInitialized()
         val playerTotal = rounds.sumOf { it.playerScore }
@@ -213,9 +309,9 @@ class MindRushRepository(private val dao: MindRushDao) {
         val isFirstDailyCompletionToday = isDailySeedChallenge && current.lastDailySeedDay != todayLocalDay
 
         val baseExp = when (outcome) {
-            "WIN" -> if (isStandardChallenge) 130 else 90
-            "DRAW" -> if (isStandardChallenge) 75 else 55
-            else -> if (isStandardChallenge) 45 else 35
+            "WIN" -> if (isLiveMatch) 160 else if (isStandardChallenge) 130 else 90
+            "DRAW" -> if (isLiveMatch) 90 else if (isStandardChallenge) 75 else 55
+            else -> if (isLiveMatch) 60 else if (isStandardChallenge) 45 else 35
         }
         val dailyBonusXp = if (isFirstDailyCompletionToday) DAILY_COMPLETION_BONUS_XP else 0
         val expEarned = baseExp + dailyBonusXp
@@ -241,8 +337,15 @@ class MindRushRepository(private val dao: MindRushDao) {
             else -> current.winStreak
         }
 
+        val ratingDelta = when (outcome) {
+            "WIN" -> if (isLiveMatch) 28 else 18
+            "LOSE" -> if (isLiveMatch) -16 else -10
+            else -> 4
+        }
+
         val updatedProfile = current.copy(
             gradeIndex = targetGradeIndex,
+            rating = (current.rating + ratingDelta).coerceAtLeast(800),
             experience = newExp,
             wins = current.wins + if (outcome == "WIN") 1 else 0,
             losses = current.losses + if (outcome == "LOSE") 1 else 0,
@@ -268,24 +371,24 @@ class MindRushRepository(private val dao: MindRushDao) {
         }
         val maxCombo = rounds.maxOfOrNull { it.maxCombo } ?: 0
 
-        dao.insertBattleHistory(
-            BattleHistoryEntity(
-                rivalName = rivalName,
-                rivalCountry = rivalCountry,
-                rivalGradeIndex = rivalGradeIndex,
-                playerTotalScore = playerTotal,
-                rivalTotalScore = rivalTotal,
-                round1Summary = rounds.getOrNull(0)?.let { "${it.gameType.title}: ${it.playerScore} vs ${it.rivalScore}" } ?: "",
-                round2Summary = rounds.getOrNull(1)?.let { "${it.gameType.title}: ${it.playerScore} vs ${it.rivalScore}" } ?: "",
-                round3Summary = rounds.getOrNull(2)?.let { "${it.gameType.title}: ${it.playerScore} vs ${it.rivalScore}" } ?: "",
-                outcome = outcome,
-                ratingDelta = 0,
-                expEarned = expEarned,
-                avgReactionTimeMs = avgReaction,
-                maxCombo = maxCombo,
-                isRanked = isStandardChallenge
-            )
+        val historyEntry = BattleHistoryEntity(
+            rivalName = rivalName,
+            rivalCountry = rivalCountry,
+            rivalGradeIndex = rivalGradeIndex,
+            playerTotalScore = playerTotal,
+            rivalTotalScore = rivalTotal,
+            round1Summary = rounds.getOrNull(0)?.let { "${it.gameType.title}: ${it.playerScore} vs ${it.rivalScore}" } ?: "",
+            round2Summary = rounds.getOrNull(1)?.let { "${it.gameType.title}: ${it.playerScore} vs ${it.rivalScore}" } ?: "",
+            round3Summary = rounds.getOrNull(2)?.let { "${it.gameType.title}: ${it.playerScore} vs ${it.rivalScore}" } ?: "",
+            outcome = outcome,
+            ratingDelta = ratingDelta,
+            expEarned = expEarned,
+            avgReactionTimeMs = avgReaction,
+            maxCombo = maxCombo,
+            isRanked = isStandardChallenge || isLiveMatch,
+            isLiveMatch = isLiveMatch
         )
+        dao.insertBattleHistory(historyEntry)
 
         return BattleSettlementResult(
             outcome = outcome,
@@ -297,7 +400,9 @@ class MindRushRepository(private val dao: MindRushDao) {
             newGrade = AnimalGrade.fromIndex(targetGradeIndex),
             promotedGrade = promotedGrade,
             avgReactionTimeMs = avgReaction,
-            maxCombo = maxCombo
+            maxCombo = maxCombo,
+            isLiveMatch = isLiveMatch,
+            historyEntry = historyEntry
         )
     }
 
@@ -392,7 +497,9 @@ data class BattleSettlementResult(
     val newGrade: AnimalGrade,
     val promotedGrade: Boolean,
     val avgReactionTimeMs: Long,
-    val maxCombo: Int
+    val maxCombo: Int,
+    val isLiveMatch: Boolean = false,
+    val historyEntry: BattleHistoryEntity? = null
 )
 
 data class SoloSettlementResult(

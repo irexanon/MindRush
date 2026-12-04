@@ -40,17 +40,23 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -60,6 +66,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,17 +83,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import me.mindrush.data.MindRushRepository
+import me.mindrush.data.cloud.CloudUserState
 import me.mindrush.data.local.BattleHistoryEntity
 import me.mindrush.data.local.DailyActivityEntity
 import me.mindrush.data.local.GameRecordEntity
@@ -94,8 +105,13 @@ import me.mindrush.data.local.PlayerProfileEntity
 import me.mindrush.model.AnimalGrade
 import me.mindrush.model.CognitiveAxis
 import me.mindrush.model.MiniGameType
+import me.mindrush.ui.ads.AdMobManager
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.audio.MusicScene
+import me.mindrush.ui.updates.AppUpdateAvailableDialog
+import me.mindrush.ui.updates.AppUpdateDownloadPill
+import me.mindrush.ui.updates.AppUpdateReadyToInstallDialog
+import me.mindrush.ui.updates.PlayUpdateManager
 import me.mindrush.ui.components.AnimalGradeCrest
 import me.mindrush.ui.components.CoralBrainHeroIllustration
 import me.mindrush.ui.components.MiniGameArtworkCanvas
@@ -113,6 +129,9 @@ import me.mindrush.ui.theme.LimeTextDark
 import me.mindrush.ui.theme.LimeVolt
 import me.mindrush.ui.theme.MemoryViolet
 import me.mindrush.ui.theme.MemoryVioletDark
+import me.mindrush.ui.theme.MintSoftTint
+import me.mindrush.ui.theme.MintSuccess
+import me.mindrush.ui.theme.MintSuccessDark
 import me.mindrush.ui.theme.PastelLavenderBg
 import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.PastelLimeBg
@@ -181,7 +200,10 @@ private data class ExploreEntry(
  * Game Detail (#3) + Live Battle Session (#4, #5, #7, #8, #17, #18, #19).
  */
 @Composable
-fun MindRushApp(viewModel: MindRushViewModel) {
+fun MindRushApp(
+    viewModel: MindRushViewModel,
+    onStartPlayUpdate: () -> Unit = {}
+) {
     val isProfileLoaded by viewModel.isProfileLoaded.collectAsStateWithLifecycle()
     val profile by viewModel.profileState.collectAsStateWithLifecycle()
     val gameRecords by viewModel.gameRecordsMap.collectAsStateWithLifecycle()
@@ -193,6 +215,11 @@ fun MindRushApp(viewModel: MindRushViewModel) {
     val musicEnabled by viewModel.musicEnabledState.collectAsStateWithLifecycle()
     val hapticsEnabled by viewModel.hapticsEnabledState.collectAsStateWithLifecycle()
     val autoSkipHowTo by viewModel.autoSkipHowToState.collectAsStateWithLifecycle()
+    val cloudUser by viewModel.cloudUserState.collectAsStateWithLifecycle()
+    val unlockedGameIds by viewModel.unlockedGameIdsState.collectAsStateWithLifecycle()
+    val playUpdateState by PlayUpdateManager.uiState.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
 
     var splashDone by rememberSaveable { mutableStateOf(false) }
     var replayOnboarding by rememberSaveable { mutableStateOf(false) }
@@ -201,6 +228,40 @@ fun MindRushApp(viewModel: MindRushViewModel) {
     var trainingInitialAxisFilter by rememberSaveable { mutableStateOf<CognitiveAxis?>(null) }
     var inspectedBriefingGameId by rememberSaveable { mutableStateOf<Int?>(null) } // -1 = Grade Exam
     var showEditIdentityFromSettings by remember { mutableStateOf(false) }
+    var isLoadingRewardedAd by remember { mutableStateOf(false) }
+    var showLiveMatchSignInDialog by remember { mutableStateOf(false) }
+    var pendingLiveMatchGameAfterSignIn by remember { mutableStateOf<MiniGameType?>(null) }
+
+    fun runWithPreGameAd(onProceed: () -> Unit) {
+        AdMobManager.showPreGameInterstitial(
+            context = context,
+            onProceed = onProceed
+        )
+    }
+
+    fun requestLiveMatch(featuredGame: MiniGameType? = null) {
+        if (cloudUser.isSignedIn) {
+            runWithPreGameAd {
+                viewModel.startLiveMatchSession(featuredGame)
+            }
+        } else {
+            pendingLiveMatchGameAfterSignIn = featuredGame
+            showLiveMatchSignInDialog = true
+        }
+    }
+
+    fun triggerRewardedUnlock(game: MiniGameType) {
+        AdMobManager.showRewardedUnlockAd(
+            context = context,
+            onLoadingChanged = { loading -> isLoadingRewardedAd = loading },
+            onRewardEarned = {
+                viewModel.unlockGameViaRewardedAd(game)
+            },
+            onAdUnavailable = { msg ->
+                viewModel.showBannerMessage(msg)
+            }
+        )
+    }
 
     LaunchedEffect(
         splashDone,
@@ -235,6 +296,19 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                     initialName = profile.name,
                     initialAvatarColorIndex = profile.avatarColorIndex,
                     initialColorblind = profile.colorblindMode,
+                    isGoogleSignedIn = cloudUser.isSignedIn,
+                    isSigningIn = cloudUser.isSyncing,
+                    googleDisplayName = cloudUser.displayName,
+                    onGoogleSignInClick = {
+                        viewModel.signInWithGoogle(
+                            activityContext = context,
+                            completeOnboardingOnSuccess = true
+                        ) { success ->
+                            if (success) {
+                                replayOnboarding = false
+                            }
+                        }
+                    },
                     onComplete = { name, avatarColorIdx, cb ->
                         viewModel.completeOnboarding(name, avatarColorIdx, cb)
                         replayOnboarding = false
@@ -246,31 +320,46 @@ fun MindRushApp(viewModel: MindRushViewModel) {
             }
             inspectedBriefingGameId != null -> {
                 val gameType = if (inspectedBriefingGameId == -1) null else MiniGameType.fromOriginalId(inspectedBriefingGameId!!)
+                val isGameUnlocked = gameType == null || (gameType.originalId in unlockedGameIds)
                 GameDetailBriefingScreen(
                     gameType = gameType,
                     profile = profile,
                     record = gameType?.let { gameRecords[it.originalId] },
+                    isUnlocked = isGameUnlocked,
+                    isSignedIn = cloudUser.isSignedIn,
                     onToggleFavorite = { viewModel.toggleFavorite(it) },
                     onBack = { inspectedBriefingGameId = null },
+                    onUnlockWithRewardedAd = {
+                        if (gameType != null) {
+                            triggerRewardedUnlock(gameType)
+                        }
+                    },
                     onStartGame = { showGuide ->
                         val target = inspectedBriefingGameId
                         inspectedBriefingGameId = null
-                        if (target == -1) {
-                            viewModel.startForceGradeUpExam()
-                        } else if (target != null) {
-                            viewModel.startSoloTraining(
-                                gameType = MiniGameType.fromOriginalId(target),
-                                skipHowTo = !showGuide
-                            )
+                        runWithPreGameAd {
+                            if (target == -1) {
+                                viewModel.startForceGradeUpExam()
+                            } else if (target != null) {
+                                viewModel.startSoloTraining(
+                                    gameType = MiniGameType.fromOriginalId(target),
+                                    skipHowTo = !showGuide
+                                )
+                            }
                         }
                     },
                     onStartChallengeMatch = {
                         val target = gameType
-                        inspectedBriefingGameId = null
                         if (target != null) {
-                            viewModel.startFeaturedDuel(target)
+                            if (cloudUser.isSignedIn) {
+                                inspectedBriefingGameId = null
+                            }
+                            requestLiveMatch(target)
                         } else {
-                            viewModel.startForceGradeUpExam()
+                            inspectedBriefingGameId = null
+                            runWithPreGameAd {
+                                viewModel.startForceGradeUpExam()
+                            }
                         }
                     }
                 )
@@ -305,8 +394,12 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                         recentMatches = history,
                         onBack = { activeSubScreen = HubSubScreen.NONE },
                         onStartQuickMatch = {
-                            activeSubScreen = HubSubScreen.NONE
-                            viewModel.startBattleSession(SessionMode.QUICK_MATCH)
+                            if (cloudUser.isSignedIn) {
+                                activeSubScreen = HubSubScreen.NONE
+                                requestLiveMatch(null)
+                            } else {
+                                requestLiveMatch(null)
+                            }
                         }
                     )
                     HubSubScreen.SETTINGS -> SettingsDetailScreen(
@@ -333,7 +426,9 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                         onBack = { activeSubScreen = HubSubScreen.NONE },
                         onStartCustomMix = { axis, pace ->
                             activeSubScreen = HubSubScreen.NONE
-                            viewModel.startCustomBattle(focusAxis = axis, pace = pace)
+                            runWithPreGameAd {
+                                viewModel.startCustomBattle(focusAxis = axis, pace = pace)
+                            }
                         }
                     )
                     HubSubScreen.NONE -> Unit
@@ -370,6 +465,7 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                             HubContentArea(
                                 currentTab = currentTab,
                                 profile = profile,
+                                cloudUser = cloudUser,
                                 gameRecords = gameRecords,
                                 dailyActivity = dailyActivity,
                                 history = history,
@@ -380,6 +476,9 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                                 onReplayOnboarding = { replayOnboarding = true },
                                 onSelectTab = { selectedTab = it.ordinal },
                                 onOpenSubScreen = { activeSubScreen = it },
+                                onRequestLiveMatch = { requestLiveMatch(null) },
+                                onQuickSignIn = { viewModel.signInWithGoogle(context) },
+                                onTriggerRewardedUnlock = ::triggerRewardedUnlock,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
@@ -403,6 +502,7 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                             HubContentArea(
                                 currentTab = currentTab,
                                 profile = profile,
+                                cloudUser = cloudUser,
                                 gameRecords = gameRecords,
                                 dailyActivity = dailyActivity,
                                 history = history,
@@ -413,6 +513,9 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                                 onReplayOnboarding = { replayOnboarding = true },
                                 onSelectTab = { selectedTab = it.ordinal },
                                 onOpenSubScreen = { activeSubScreen = it },
+                                onRequestLiveMatch = { requestLiveMatch(null) },
+                                onQuickSignIn = { viewModel.signInWithGoogle(context) },
+                                onTriggerRewardedUnlock = ::triggerRewardedUnlock,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(bottom = innerPadding.calculateBottomPadding())
@@ -435,6 +538,62 @@ fun MindRushApp(viewModel: MindRushViewModel) {
                 }
             )
         }
+
+        if (isLoadingRewardedAd) {
+            RewardedAdLoadingDialog()
+        }
+
+        if (showLiveMatchSignInDialog) {
+            LiveMatchSignInRequiredDialog(
+                isSigningIn = cloudUser.isSyncing,
+                onDismiss = {
+                    showLiveMatchSignInDialog = false
+                    pendingLiveMatchGameAfterSignIn = null
+                },
+                onSignInWithGoogle = {
+                    viewModel.signInWithGoogle(context) { success ->
+                        if (success) {
+                            showLiveMatchSignInDialog = false
+                            inspectedBriefingGameId = null
+                            activeSubScreen = HubSubScreen.NONE
+                            val targetGame = pendingLiveMatchGameAfterSignIn
+                            pendingLiveMatchGameAfterSignIn = null
+                            runWithPreGameAd {
+                                viewModel.startLiveMatchSession(targetGame)
+                            }
+                        }
+                    }
+                }
+            )
+        }
+
+        // Google Play In-App Update Popups (only shown when idle on Hub so gameplay is never interrupted)
+        val canShowUpdatePopup = splashDone && isProfileLoaded && profile.hasCompletedOnboarding &&
+            !replayOnboarding && session.stage == BattleStage.IDLE
+
+        if (canShowUpdatePopup && playUpdateState.isDownloadedReadyToInstall) {
+            AppUpdateReadyToInstallDialog(
+                onRestartAndInstall = { PlayUpdateManager.completeFlexibleUpdate() }
+            )
+        } else if (canShowUpdatePopup && playUpdateState.isUpdateAvailable &&
+            (!playUpdateState.isDismissedForSession || playUpdateState.isImmediateRequired)
+        ) {
+            AppUpdateAvailableDialog(
+                isImmediateRequired = playUpdateState.isImmediateRequired,
+                onUpdateNow = onStartPlayUpdate,
+                onDismissLater = { PlayUpdateManager.dismissOptionalUpdateForSession() }
+            )
+        }
+
+        // Background Flexible Update Download Progress Pill
+        AppUpdateDownloadPill(
+            visible = canShowUpdatePopup && playUpdateState.isDownloading && statusBanner == null,
+            progress = playUpdateState.downloadProgress,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 64.dp, start = 20.dp, end = 20.dp)
+        )
 
         // Transient Toast Banner
         AnimatedVisibility(
@@ -467,6 +626,7 @@ fun MindRushApp(viewModel: MindRushViewModel) {
 private fun HubContentArea(
     currentTab: HubTab,
     profile: PlayerProfileEntity,
+    cloudUser: CloudUserState,
     gameRecords: Map<Int, GameRecordEntity>,
     dailyActivity: List<DailyActivityEntity>,
     history: List<BattleHistoryEntity>,
@@ -477,15 +637,33 @@ private fun HubContentArea(
     onReplayOnboarding: () -> Unit,
     onSelectTab: (HubTab) -> Unit,
     onOpenSubScreen: (HubSubScreen) -> Unit,
+    onRequestLiveMatch: () -> Unit,
+    onQuickSignIn: () -> Unit,
+    onTriggerRewardedUnlock: (MiniGameType) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val unlockedGameIds by viewModel.unlockedGameIdsState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    fun runWithPreGameAd(onProceed: () -> Unit) {
+        AdMobManager.showPreGameInterstitial(
+            context = context,
+            onProceed = onProceed
+        )
+    }
+
     Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
         Box(modifier = Modifier.fillMaxSize().widthIn(max = 680.dp)) {
             when (currentTab) {
                 HubTab.HOME -> ArenaHomeTab(
                     profile = profile,
+                    cloudUser = cloudUser,
                     gameRecords = gameRecords,
+                    unlockedGameIds = unlockedGameIds,
                     viewModel = viewModel,
+                    onRunWithPreGameAd = ::runWithPreGameAd,
+                    onRequestLiveMatch = onRequestLiveMatch,
+                    onQuickSignIn = onQuickSignIn,
                     onOpenBriefing = onOpenBriefing,
                     onOpenTrainingTab = { onSelectTab(HubTab.TRAINING) },
                     onOpenProfileTab = { onSelectTab(HubTab.PROFILE) },
@@ -497,10 +675,13 @@ private fun HubContentArea(
                 HubTab.TRAINING -> ExploreAllGamesTab(
                     profile = profile,
                     gameRecords = gameRecords,
+                    unlockedGameIds = unlockedGameIds,
                     viewModel = viewModel,
                     initialAxisFilter = trainingInitialAxisFilter,
                     onConsumeInitialAxisFilter = onConsumeTrainingAxisFilter,
-                    onOpenBriefing = onOpenBriefing
+                    onOpenBriefing = onOpenBriefing,
+                    onRunWithPreGameAd = ::runWithPreGameAd,
+                    onUnlockGameWithAd = onTriggerRewardedUnlock
                 )
                 HubTab.PROFILE -> ProfileAndGradesTab(
                     profile = profile,
@@ -612,8 +793,13 @@ private fun RedesignFloatingBottomNavBar(
 @Composable
 private fun ArenaHomeTab(
     profile: PlayerProfileEntity,
+    cloudUser: CloudUserState,
     gameRecords: Map<Int, GameRecordEntity>,
+    unlockedGameIds: Set<Int>,
     viewModel: MindRushViewModel,
+    onRunWithPreGameAd: (() -> Unit) -> Unit,
+    onRequestLiveMatch: () -> Unit,
+    onQuickSignIn: () -> Unit,
     onOpenBriefing: (Int) -> Unit,
     onOpenTrainingTab: () -> Unit,
     onOpenProfileTab: () -> Unit,
@@ -697,29 +883,65 @@ private fun ArenaHomeTab(
                                 onOpenProfileTab()
                             }
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .shadow(8.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.30f), spotColor = MemoryViolet.copy(alpha = 0.30f))
-                                .clip(CircleShape)
-                                .background(avatarBrushForIndex(profile.avatarColorIndex))
-                                .border(2.dp, StudioSurfaceWhite, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AnimalGradeCrest(grade = grade, size = 29.dp)
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = profile.name,
-                                fontFamily = DisplayFont,
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = InkPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Box(modifier = Modifier.size(44.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .align(Alignment.Center)
+                                    .shadow(8.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.30f), spotColor = MemoryViolet.copy(alpha = 0.30f))
+                                    .clip(CircleShape)
+                                    .background(avatarBrushForIndex(profile.avatarColorIndex))
+                                    .border(2.dp, StudioSurfaceWhite, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AnimalGradeCrest(grade = grade, size = 30.dp)
+                            }
+                            // Account Mode Status Indicator Dot (Green = Signed In, Amber = Guest)
+                            Box(
+                                modifier = Modifier
+                                    .size(13.dp)
+                                    .align(Alignment.BottomEnd)
+                                    .clip(CircleShape)
+                                    .background(if (cloudUser.isSignedIn) MintSuccess else TrophyGold)
+                                    .border(2.dp, StudioSurfaceWhite, CircleShape)
                             )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = profile.name,
+                                    fontFamily = DisplayFont,
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = if (cloudUser.isSignedIn) MintSoftTint else Color(0xFFFFF4D6)
+                                ) {
+                                    Text(
+                                        text = if (cloudUser.isSignedIn) "ONLINE" else "GUEST",
+                                        fontFamily = TelemetryMonoFont,
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (cloudUser.isSignedIn) MintSuccessDark else TrophyGoldDark,
+                                        letterSpacing = 0.4.sp,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                             Text(
-                                text = "${grade.animalName} · G${grade.gradeIndex}",
+                                text = if (cloudUser.isSignedIn) {
+                                    "${grade.animalName} · G${grade.gradeIndex}"
+                                } else {
+                                    "Practice Mode · ${grade.animalName}"
+                                },
                                 fontFamily = BodyFont,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
@@ -783,6 +1005,78 @@ private fun ArenaHomeTab(
                                 contentDescription = "Settings",
                                 tint = InkPrimary,
                                 modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Sleek Guest Mode Practice Strip (Only shown in Guest Mode for unmistakable mode clarity + 1-tap upgrade)
+            if (!cloudUser.isSignedIn) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .shadow(5.dp, RoundedCornerShape(18.dp), ambientColor = TrophyGold.copy(alpha = 0.16f))
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(StudioSurfaceWhite)
+                            .border(1.2.dp, Color(0xFFF3D999), RoundedCornerShape(18.dp))
+                            .clickable(enabled = !cloudUser.isSyncing) {
+                                GameSoundEngine.playButtonClick()
+                                onQuickSignIn()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("dashboard_guest_signin_strip"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFFF8E6))
+                                .border(1.dp, Color(0xFFF3D999), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            GoogleGMarkIcon(modifier = Modifier.size(17.dp))
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            Text(
+                                text = "Guest Practice Mode",
+                                fontFamily = DisplayFont,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Sign in to unlock Live 1v1 Matches & save history",
+                                fontFamily = BodyFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = InkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = CoralHero
+                        ) {
+                            Text(
+                                text = if (cloudUser.isSyncing) "..." else "Sign In",
+                                fontFamily = DisplayFont,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
                     }
@@ -887,7 +1181,9 @@ private fun ArenaHomeTab(
                         .background(CoralHeroCardBrush)
                         .clickable {
                             GameSoundEngine.playButtonClick()
-                            viewModel.startBattleSession(SessionMode.QUICK_MATCH)
+                            onRunWithPreGameAd {
+                                viewModel.startBattleSession(SessionMode.QUICK_MATCH)
+                            }
                         }
                         .padding(18.dp)
                         .testTag("ranked_battle_cta")
@@ -928,7 +1224,7 @@ private fun ArenaHomeTab(
                                             .background(CoralTextDark)
                                     )
                                     Text(
-                                        text = "3-ROUND CHALLENGE",
+                                        text = if (cloudUser.isSignedIn) "3-ROUND CHALLENGE" else "PRACTICE · 3 ROUNDS",
                                         fontFamily = BodyFont,
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold,
@@ -991,6 +1287,120 @@ private fun ArenaHomeTab(
                 }
             }
 
+            // Live 1v1 Multiplayer Match Card (Signed-In = Live Ready, Guest = Sign-In Gate)
+            item {
+                val isLiveUnlocked = cloudUser.isSignedIn
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .defaultMinSize(minHeight = 82.dp)
+                        .shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = MemoryViolet.copy(alpha = 0.18f))
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(InkPrimary)
+                        .border(
+                            width = if (isLiveUnlocked) 0.dp else 1.dp,
+                            color = if (isLiveUnlocked) Color.Transparent else Color.White.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(22.dp)
+                        )
+                        .clickable {
+                            GameSoundEngine.playButtonClick()
+                            onRequestLiveMatch()
+                        }
+                        .padding(horizontal = 15.dp, vertical = 13.dp)
+                        .testTag("live_match_arena_cta"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isLiveUnlocked) Icons.Filled.Public else Icons.Filled.Lock,
+                            contentDescription = "Live Match",
+                            tint = if (isLiveUnlocked) LimeVolt else TrophyGold,
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isLiveUnlocked) LimeVolt else TrophyGold)
+                            )
+                            Text(
+                                text = if (isLiveUnlocked) "LIVE ARENA" else "SIGN IN REQUIRED",
+                                fontFamily = TelemetryMonoFont,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isLiveUnlocked) LimeVolt else TrophyGold,
+                                letterSpacing = 0.7.sp
+                            )
+                        }
+                        Text(
+                            text = "1v1 Live Match",
+                            fontFamily = DisplayFont,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isLiveUnlocked) {
+                                "3-round head-to-head battle · Earn RP"
+                            } else {
+                                "Sign in with Google to compete live"
+                            },
+                            fontFamily = BodyFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White.copy(alpha = 0.74f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isLiveUnlocked) CoralHero else Color.White.copy(alpha = 0.16f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isLiveUnlocked) Icons.Filled.Bolt else Icons.Filled.Lock,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = if (isLiveUnlocked) "Play" else "Sign In",
+                                fontFamily = BodyFont,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+
             // Daily Workout Card (honest local-day completion ring & +150 Bonus XP)
             item {
                 Row(
@@ -1004,7 +1414,9 @@ private fun ArenaHomeTab(
                         .border(1.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
                         .clickable {
                             GameSoundEngine.playButtonClick()
-                            viewModel.startBattleSession(SessionMode.DAILY_WORKOUT)
+                            onRunWithPreGameAd {
+                                viewModel.startBattleSession(SessionMode.DAILY_WORKOUT)
+                            }
                         }
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                         .testTag("daily_seed_cta"),
@@ -1172,6 +1584,7 @@ private fun ArenaHomeTab(
                         val game = pickAGameList[index]
                         val (cardBg, skillColor) = cardPalettes[index % cardPalettes.size]
                         val best = gameRecords[game.originalId]?.bestScore ?: 0
+                        val isUnlocked = game.originalId in unlockedGameIds
 
                         Column(
                             modifier = Modifier
@@ -1205,7 +1618,32 @@ private fun ArenaHomeTab(
                                     )
                                 }
 
-                                if (best > 0) {
+                                if (!isUnlocked) {
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = Color(0xFFFFF4D6)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Lock,
+                                                contentDescription = "Locked",
+                                                tint = TrophyGoldDark,
+                                                modifier = Modifier.size(10.dp)
+                                            )
+                                            Text(
+                                                text = "AD",
+                                                fontFamily = TelemetryMonoFont,
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = TrophyGoldDark
+                                            )
+                                        }
+                                    }
+                                } else if (best > 0) {
                                     Surface(
                                         shape = RoundedCornerShape(50),
                                         color = StudioSurfaceWhite.copy(alpha = 0.85f)
@@ -1318,10 +1756,13 @@ private fun HomeQuickChipTile(
 private fun ExploreAllGamesTab(
     profile: PlayerProfileEntity,
     gameRecords: Map<Int, GameRecordEntity>,
+    unlockedGameIds: Set<Int>,
     viewModel: MindRushViewModel,
     initialAxisFilter: CognitiveAxis?,
     onConsumeInitialAxisFilter: () -> Unit,
-    onOpenBriefing: (Int) -> Unit
+    onOpenBriefing: (Int) -> Unit,
+    onRunWithPreGameAd: (() -> Unit) -> Unit,
+    onUnlockGameWithAd: (MiniGameType) -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var activeFilter by rememberSaveable { mutableStateOf(ExploreFilter.ALL) }
@@ -1411,7 +1852,7 @@ private fun ExploreAllGamesTab(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Header Row: "Training" + "30 games" pill
+            // Header Row: "Training" + Unlocked count pill
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1432,11 +1873,11 @@ private fun ExploreAllGamesTab(
                         shadowElevation = 3.dp
                     ) {
                         Text(
-                            text = "Tap to play",
+                            text = "${unlockedGameIds.size} / ${MiniGameType.entries.size} Unlocked",
                             fontFamily = BodyFont,
                             fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = InkSecondary,
+                            fontWeight = FontWeight.Bold,
+                            color = CoralHero,
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                         )
                     }
@@ -1643,11 +2084,13 @@ private fun ExploreAllGamesTab(
             } else {
                 items(filtered, key = { it.gameType?.originalId ?: -1 }) { entry ->
                     val rec = entry.gameType?.let { gameRecords[it.originalId] }
+                    val isUnlocked = entry.gameType == null || (entry.gameType.originalId in unlockedGameIds)
                     TrainingLibraryGameRow(
                         entry = entry,
                         bestScore = rec?.bestScore ?: 0,
                         timesPlayed = rec?.timesPlayed ?: 0,
                         isFavorite = rec?.isFavorite == true,
+                        isUnlocked = isUnlocked,
                         onToggleFavorite = {
                             entry.gameType?.let { viewModel.toggleFavorite(it.originalId) }
                         },
@@ -1656,10 +2099,16 @@ private fun ExploreAllGamesTab(
                         },
                         onQuickPlay = {
                             val g = entry.gameType
-                            if (g != null) {
-                                viewModel.startSoloTraining(gameType = g, skipHowTo = false)
+                            if (g != null && !isUnlocked) {
+                                onUnlockGameWithAd(g)
                             } else {
-                                viewModel.startForceGradeUpExam()
+                                onRunWithPreGameAd {
+                                    if (g != null) {
+                                        viewModel.startSoloTraining(gameType = g, skipHowTo = false)
+                                    } else {
+                                        viewModel.startForceGradeUpExam()
+                                    }
+                                }
                             }
                         }
                     )
@@ -1670,7 +2119,7 @@ private fun ExploreAllGamesTab(
 }
 
 /**
- * Clean, responsive Game Library Row (zero star ratings, generous title space, crisp typography).
+ * Clean, responsive Game Library Row with Locked / Watch Ad to Unlock support.
  */
 @Composable
 private fun TrainingLibraryGameRow(
@@ -1678,6 +2127,7 @@ private fun TrainingLibraryGameRow(
     bestScore: Int,
     timesPlayed: Int,
     isFavorite: Boolean,
+    isUnlocked: Boolean,
     onToggleFavorite: () -> Unit,
     onOpenDetail: () -> Unit,
     onQuickPlay: () -> Unit
@@ -1699,7 +2149,11 @@ private fun TrainingLibraryGameRow(
             .shadow(4.dp, RoundedCornerShape(20.dp), ambientColor = InkPrimary.copy(alpha = 0.04f))
             .clip(RoundedCornerShape(20.dp))
             .background(StudioSurfaceWhite)
-            .border(1.dp, StudioBorderSoft, RoundedCornerShape(20.dp))
+            .border(
+                width = 1.dp,
+                color = if (isUnlocked) StudioBorderSoft else Color(0xFFF3D999),
+                shape = RoundedCornerShape(20.dp)
+            )
             .clickable {
                 GameSoundEngine.playButtonClick()
                 onOpenDetail()
@@ -1720,33 +2174,87 @@ private fun TrainingLibraryGameRow(
                 gameType = entry.gameType,
                 modifier = Modifier.fillMaxSize()
             )
+            if (!isUnlocked) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(InkPrimary.copy(alpha = 0.34f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = "Locked",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
         }
 
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = entry.title,
+                    fontFamily = DisplayFont,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (!isUnlocked) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFFFF4D6)
+                    ) {
+                        Text(
+                            text = "WATCH AD",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TrophyGoldDark,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                } else if (entry.gameType != null && !entry.gameType.isDefaultUnlocked && timesPlayed == 0) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MintSoftTint
+                    ) {
+                        Text(
+                            text = "UNLOCKED",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MintSuccessDark,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
             Text(
-                text = entry.title,
-                fontFamily = DisplayFont,
-                fontSize = 14.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = InkPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = if (bestScore > 0) {
+                text = if (!isUnlocked) {
+                    "${entry.gameType?.primaryAxis?.label ?: "Skill"} · Watch ad to unlock"
+                } else if (bestScore > 0) {
                     "${entry.gameType?.primaryAxis?.label ?: "Exam"} · Best $bestScore"
                 } else if (timesPlayed > 0) {
                     "${entry.gameType?.primaryAxis?.label ?: "Exam"} · Played ${timesPlayed}×"
+                } else if (entry.gameType != null && !entry.gameType.isDefaultUnlocked) {
+                    "${entry.gameType.primaryAxis.label} · Unlocked"
                 } else {
                     entry.subtitle
                 },
                 fontFamily = BodyFont,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
-                color = InkMuted,
+                color = if (!isUnlocked) TrophyGoldDark else InkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1778,11 +2286,11 @@ private fun TrainingLibraryGameRow(
                 .shadow(
                     elevation = 6.dp,
                     shape = CircleShape,
-                    ambientColor = CoralHero.copy(alpha = 0.30f),
-                    spotColor = CoralHero.copy(alpha = 0.30f)
+                    ambientColor = (if (isUnlocked) CoralHero else TrophyGoldDark).copy(alpha = 0.30f),
+                    spotColor = (if (isUnlocked) CoralHero else TrophyGoldDark).copy(alpha = 0.30f)
                 )
                 .clip(CircleShape)
-                .background(CoralHero)
+                .background(if (isUnlocked) CoralHero else TrophyGoldDark)
                 .clickable {
                     GameSoundEngine.playButtonClick()
                     onQuickPlay()
@@ -1790,11 +2298,205 @@ private fun TrainingLibraryGameRow(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Filled.PlayArrow,
-                contentDescription = "Play ${entry.title}",
+                imageVector = if (isUnlocked) Icons.Filled.PlayArrow else Icons.Filled.Lock,
+                contentDescription = if (isUnlocked) "Play ${entry.title}" else "Unlock ${entry.title}",
                 tint = Color.White,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
         }
     }
 }
+
+/**
+ * Lightweight loading overlay shown while fetching an on-demand Google AdMob Rewarded Ad.
+ */
+@Composable
+private fun RewardedAdLoadingDialog() {
+    Dialog(onDismissRequest = {}) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = StudioSurfaceWhite,
+            shadowElevation = 18.dp,
+            modifier = Modifier.fillMaxWidth(0.86f)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(28.dp),
+                    strokeWidth = 3.dp,
+                    color = CoralHero
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Loading Ad...",
+                        fontFamily = DisplayFont,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkPrimary
+                    )
+                    Text(
+                        text = "Preparing rewarded video",
+                        fontFamily = BodyFont,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = InkSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Clean studio-grade gate shown when a Guest player taps 1v1 Live Match.
+ * Offers one-tap Google Sign-In and immediately launches Live Match once authenticated.
+ */
+@Composable
+private fun LiveMatchSignInRequiredDialog(
+    isSigningIn: Boolean,
+    onDismiss: () -> Unit,
+    onSignInWithGoogle: () -> Unit
+) {
+    Dialog(onDismissRequest = { if (!isSigningIn) onDismiss() }) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = StudioSurfaceWhite,
+            shadowElevation = 22.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(InkPrimary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Public,
+                        contentDescription = null,
+                        tint = LimeVolt,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFFFF4D6)
+                    ) {
+                        Text(
+                            text = "GUEST PRACTICE MODE",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TrophyGoldDark,
+                            letterSpacing = 0.6.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    Text(
+                        text = "Sign in for Live Matches",
+                        fontFamily = DisplayFont,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = InkPrimary,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Text(
+                        text = "Live 1v1 Matches require a Google account. Sign in now to challenge real opponents and save your match history.",
+                        fontFamily = BodyFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = InkSecondary,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 19.sp
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = StudioSurfaceWhite,
+                    shadowElevation = 5.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .border(1.5.dp, Color(0xFFE2DCEB), RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(28.dp))
+                        .clickable(enabled = !isSigningIn) {
+                            GameSoundEngine.playButtonClick()
+                            onSignInWithGoogle()
+                        }
+                        .testTag("live_match_signin_google_btn")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 18.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isSigningIn) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.4.dp,
+                                color = CoralHero
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Signing in...",
+                                fontFamily = DisplayFont,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary
+                            )
+                        } else {
+                            GoogleGMarkIcon(modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Continue with Google",
+                                fontFamily = DisplayFont,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary
+                            )
+                        }
+                    }
+                }
+
+                TextButton(
+                    onClick = {
+                        GameSoundEngine.playButtonClick()
+                        onDismiss()
+                    },
+                    enabled = !isSigningIn,
+                    modifier = Modifier.testTag("live_match_keep_practicing_btn")
+                ) {
+                    Text(
+                        text = "Keep Practicing",
+                        fontFamily = BodyFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+

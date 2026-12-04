@@ -103,6 +103,8 @@ import me.mindrush.ui.theme.TopHeaderWashBrush
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.avatarBrushForIndex
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 
 /**
@@ -110,9 +112,9 @@ import kotlin.math.roundToInt
  * Top warm cream-to-lavender header wash, "Profile" title + top-right 48dp rounded-square
  * Settings button, centered 96dp purple gradient avatar circle, Player Name (26sp Black),
  * "<Country> · <Animal> · Grade <N>" subtitle, Gold gradient League & Rating banner (72dp),
+ * Cloud Account & Google Sign-In Sync Card,
  * 3 pastel stat tiles in a row (Matches in #F1ECFC, Win rate in #EEF6C2, Best streak in #FFF0E9),
- * and navigation link cards (60dp height, 22dp radius) to Brain radar (#10), Animal grades (#11),
- * Insights & weekly goal (#6), Training records (#9), and Shop (#14).
+ * and navigation link cards (60dp height, 22dp radius).
  */
 @Composable
 fun ProfileAndGradesTab(
@@ -129,6 +131,9 @@ fun ProfileAndGradesTab(
     onOpenSettings: () -> Unit = {}
 ) {
     var showEditIdentityDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val cloudUser by viewModel.cloudUserState.collectAsStateWithLifecycle()
+    val unlockedIds by viewModel.unlockedGameIdsState.collectAsStateWithLifecycle()
 
     val currentGrade = AnimalGrade.fromIndex(profile.gradeIndex)
     val nextGrade = AnimalGrade.entries.getOrNull(currentGrade.gradeIndex + 1)
@@ -143,6 +148,7 @@ fun ProfileAndGradesTab(
     )
     val avgRadar100 = if (radar.averageScore() <= 0) 0 else (radar.averageScore() / 10f).roundToInt().coerceIn(1, 100)
     val playedGamesCount = gameRecords.values.count { it.timesPlayed > 0 }
+    val unlockedGamesCount = unlockedIds.size.coerceIn(12, MiniGameType.entries.size)
 
     // Top 3 mastered games by bestScore
     val topMasteredGames = remember(gameRecords) {
@@ -277,6 +283,31 @@ fun ProfileAndGradesTab(
                         fontWeight = FontWeight.SemiBold,
                         color = InkSecondary
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (cloudUser.isSignedIn) LimeSoftPill else Color(0xFFFFF4D6)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (cloudUser.isSignedIn) LimeTextDark else TrophyGoldDark)
+                            )
+                            Text(
+                                text = if (cloudUser.isSignedIn) "Signed In · Live Ready" else "Guest · Practice Mode",
+                                fontFamily = BodyFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (cloudUser.isSignedIn) LimeTextDark else TrophyGoldDark
+                            )
+                        }
+                    }
                 }
             }
 
@@ -355,6 +386,149 @@ fun ProfileAndGradesTab(
                 }
             }
 
+            // Cloud Account & Google Sign-In Sync Card
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (cloudUser.isSignedIn) LimeSoftPill else StudioSurfaceWhite)
+                        .border(
+                            width = 1.5.dp,
+                            color = if (cloudUser.isSignedIn) Color(0xFFB5D66B) else StudioBorderSoft,
+                            shape = RoundedCornerShape(22.dp)
+                        )
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(StudioSurfaceWhite)
+                                    .border(1.dp, StudioBorderSoft, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                GoogleGMarkIcon(modifier = Modifier.size(20.dp))
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (cloudUser.isSignedIn) {
+                                        "Google Account"
+                                    } else {
+                                        "Guest Account"
+                                    },
+                                    fontFamily = DisplayFont,
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary
+                                )
+                                Text(
+                                    text = if (cloudUser.isSignedIn) {
+                                        cloudUser.email ?: cloudUser.displayName ?: "Progress synced"
+                                    } else {
+                                        "Practice Mode · Sign in for Live 1v1 Matches"
+                                    },
+                                    fontFamily = BodyFont,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (cloudUser.isSignedIn) LimeTextDark else InkSecondary
+                                )
+                            }
+                        }
+
+                        if (!cloudUser.isSignedIn) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = CoralHero,
+                                shadowElevation = 4.dp,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        viewModel.signInWithGoogle(context)
+                                    }
+                                    .testTag("profile_google_signin_button")
+                            ) {
+                                Text(
+                                    text = if (cloudUser.isSyncing) "Signing in..." else "Sign In",
+                                    fontFamily = DisplayFont,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (cloudUser.isSignedIn) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = StudioSurfaceWhite,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        viewModel.syncCloudNow()
+                                    }
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (cloudUser.isSyncing) "Syncing..." else "Sync Now",
+                                        fontFamily = BodyFont,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = InkPrimary
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = CoralSoftTint,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        viewModel.signOutGoogle(context)
+                                    }
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Sign Out",
+                                        fontFamily = BodyFont,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = CoralHero
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // 3 Pastel Stat Tiles in a Row (Matches in #F1ECFC, Win rate in #EEF6C2, Best streak in #FFF0E9)
             item {
                 Row(
@@ -422,8 +596,8 @@ fun ProfileAndGradesTab(
                         iconBg = PastelLimeBg,
                         iconTint = LimeTextDark,
                         icon = Icons.Filled.SportsEsports,
-                        title = "Training records",
-                        subtitle = "$playedGamesCount games tried · ${profile.wins}W-${profile.losses}L",
+                        title = "Mini-Games Library",
+                        subtitle = "$unlockedGamesCount / ${MiniGameType.entries.size} unlocked · $playedGamesCount played",
                         onClick = onOpenTrainingRecords
                     )
 
@@ -431,8 +605,8 @@ fun ProfileAndGradesTab(
                         iconBg = PastelLemonBg,
                         iconTint = TrophyGoldDark,
                         icon = Icons.Filled.History,
-                        title = "Match history",
-                        subtitle = "${profile.wins}W · ${profile.losses}L · ${profile.draws}D · Recent 3-round duels",
+                        title = "Match History",
+                        subtitle = "${profile.wins}W · ${profile.losses}L · ${profile.draws}D · ${profile.rating} RP",
                         onClick = onOpenMatchHistory
                     )
                 }
