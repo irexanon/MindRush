@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -216,10 +217,18 @@ fun MindRushApp(
     val hapticsEnabled by viewModel.hapticsEnabledState.collectAsStateWithLifecycle()
     val autoSkipHowTo by viewModel.autoSkipHowToState.collectAsStateWithLifecycle()
     val cloudUser by viewModel.cloudUserState.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnlineState.collectAsStateWithLifecycle()
     val unlockedGameIds by viewModel.unlockedGameIdsState.collectAsStateWithLifecycle()
     val playUpdateState by PlayUpdateManager.uiState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+
+    LaunchedEffect(isOnline) {
+        if (isOnline) {
+            AdMobManager.preloadInterstitial(context)
+            AdMobManager.preloadRewarded(context)
+        }
+    }
 
     var splashDone by rememberSaveable { mutableStateOf(false) }
     var replayOnboarding by rememberSaveable { mutableStateOf(false) }
@@ -240,6 +249,10 @@ fun MindRushApp(
     }
 
     fun requestLiveMatch(featuredGame: MiniGameType? = null) {
+        if (!isOnline) {
+            viewModel.showBannerMessage("You're offline. Connect to the internet for Live 1v1 Matches.")
+            return
+        }
         if (cloudUser.isSignedIn) {
             runWithPreGameAd {
                 viewModel.startLiveMatchSession(featuredGame)
@@ -251,6 +264,10 @@ fun MindRushApp(
     }
 
     fun triggerRewardedUnlock(game: MiniGameType) {
+        if (!isOnline) {
+            viewModel.showBannerMessage("You're offline. Connect to the internet to watch an ad.")
+            return
+        }
         AdMobManager.showRewardedUnlockAd(
             context = context,
             onLoadingChanged = { loading -> isLoadingRewardedAd = loading },
@@ -327,6 +344,7 @@ fun MindRushApp(
                     record = gameType?.let { gameRecords[it.originalId] },
                     isUnlocked = isGameUnlocked,
                     isSignedIn = cloudUser.isSignedIn,
+                    isOnline = isOnline,
                     onToggleFavorite = { viewModel.toggleFavorite(it) },
                     onBack = { inspectedBriefingGameId = null },
                     onUnlockWithRewardedAd = {
@@ -404,6 +422,8 @@ fun MindRushApp(
                     )
                     HubSubScreen.SETTINGS -> SettingsDetailScreen(
                         profile = profile,
+                        cloudUser = cloudUser,
+                        isOnline = isOnline,
                         soundEnabled = !soundMuted,
                         musicEnabled = musicEnabled,
                         hapticsEnabled = hapticsEnabled,
@@ -415,6 +435,8 @@ fun MindRushApp(
                         onToggleAutoSkipHowTo = { viewModel.toggleAutoSkipHowTo() },
                         onToggleColorblind = { viewModel.toggleColorblindMode() },
                         onEditProfile = { showEditIdentityFromSettings = true },
+                        onGoogleSignIn = { viewModel.signInWithGoogle(context) },
+                        onGoogleSignOut = { viewModel.signOutGoogle(context) },
                         onReplayTutorial = {
                             activeSubScreen = HubSubScreen.NONE
                             replayOnboarding = true
@@ -466,6 +488,7 @@ fun MindRushApp(
                                 currentTab = currentTab,
                                 profile = profile,
                                 cloudUser = cloudUser,
+                                isOnline = isOnline,
                                 gameRecords = gameRecords,
                                 dailyActivity = dailyActivity,
                                 history = history,
@@ -503,6 +526,7 @@ fun MindRushApp(
                                 currentTab = currentTab,
                                 profile = profile,
                                 cloudUser = cloudUser,
+                                isOnline = isOnline,
                                 gameRecords = gameRecords,
                                 dailyActivity = dailyActivity,
                                 history = history,
@@ -627,6 +651,7 @@ private fun HubContentArea(
     currentTab: HubTab,
     profile: PlayerProfileEntity,
     cloudUser: CloudUserState,
+    isOnline: Boolean,
     gameRecords: Map<Int, GameRecordEntity>,
     dailyActivity: List<DailyActivityEntity>,
     history: List<BattleHistoryEntity>,
@@ -658,6 +683,7 @@ private fun HubContentArea(
                 HubTab.HOME -> ArenaHomeTab(
                     profile = profile,
                     cloudUser = cloudUser,
+                    isOnline = isOnline,
                     gameRecords = gameRecords,
                     unlockedGameIds = unlockedGameIds,
                     viewModel = viewModel,
@@ -686,6 +712,7 @@ private fun HubContentArea(
                 HubTab.PROFILE -> ProfileAndGradesTab(
                     profile = profile,
                     gameRecords = gameRecords,
+                    dailyActivity = dailyActivity,
                     viewModel = viewModel,
                     onOpenBriefing = onOpenBriefing,
                     onReplayOnboarding = onReplayOnboarding,
@@ -794,6 +821,7 @@ private fun RedesignFloatingBottomNavBar(
 private fun ArenaHomeTab(
     profile: PlayerProfileEntity,
     cloudUser: CloudUserState,
+    isOnline: Boolean,
     gameRecords: Map<Int, GameRecordEntity>,
     unlockedGameIds: Set<Int>,
     viewModel: MindRushViewModel,
@@ -896,13 +924,19 @@ private fun ArenaHomeTab(
                             ) {
                                 AnimalGradeCrest(grade = grade, size = 30.dp)
                             }
-                            // Account Mode Status Indicator Dot (Green = Signed In, Amber = Guest)
+                            // Network & Account Mode Status Indicator Dot
                             Box(
                                 modifier = Modifier
                                     .size(13.dp)
                                     .align(Alignment.BottomEnd)
                                     .clip(CircleShape)
-                                    .background(if (cloudUser.isSignedIn) MintSuccess else TrophyGold)
+                                    .background(
+                                        when {
+                                            !isOnline -> CoralHero
+                                            cloudUser.isSignedIn -> MintSuccess
+                                            else -> TrophyGold
+                                        }
+                                    )
                                     .border(2.dp, StudioSurfaceWhite, CircleShape)
                             )
                         }
@@ -923,29 +957,54 @@ private fun ArenaHomeTab(
                                 )
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = if (cloudUser.isSignedIn) MintSoftTint else Color(0xFFFFF4D6)
+                                    color = when {
+                                        !isOnline -> CoralSoftTint
+                                        cloudUser.isSignedIn -> MintSoftTint
+                                        else -> Color(0xFFFFF4D6)
+                                    }
                                 ) {
-                                    Text(
-                                        text = if (cloudUser.isSignedIn) "ONLINE" else "GUEST",
-                                        fontFamily = TelemetryMonoFont,
-                                        fontSize = 8.5.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = if (cloudUser.isSignedIn) MintSuccessDark else TrophyGoldDark,
-                                        letterSpacing = 0.4.sp,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        if (!isOnline) {
+                                            Icon(
+                                                imageVector = Icons.Filled.WifiOff,
+                                                contentDescription = "Offline",
+                                                tint = CoralTextDark,
+                                                modifier = Modifier.size(9.5.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = when {
+                                                !isOnline -> "OFFLINE"
+                                                cloudUser.isSignedIn -> "ONLINE"
+                                                else -> "GUEST"
+                                            },
+                                            fontFamily = TelemetryMonoFont,
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = when {
+                                                !isOnline -> CoralTextDark
+                                                cloudUser.isSignedIn -> MintSuccessDark
+                                                else -> TrophyGoldDark
+                                            },
+                                            letterSpacing = 0.4.sp
+                                        )
+                                    }
                                 }
                             }
                             Text(
-                                text = if (cloudUser.isSignedIn) {
-                                    "${grade.animalName} · G${grade.gradeIndex}"
-                                } else {
-                                    "Practice Mode · ${grade.animalName}"
+                                text = when {
+                                    !isOnline -> "Offline · Practice Mode"
+                                    cloudUser.isSignedIn -> "${grade.animalName} · G${grade.gradeIndex}"
+                                    else -> "Practice Mode · ${grade.animalName}"
                                 },
                                 fontFamily = BodyFont,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = InkSecondary,
+                                color = if (!isOnline) CoralTextDark else InkSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1056,7 +1115,11 @@ private fun ArenaHomeTab(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Sign in to unlock Live 1v1 Matches & save history",
+                                text = if (isOnline) {
+                                    "Sign in to unlock Live 1v1 Matches & save history"
+                                } else {
+                                    "Offline · Connect to sign in & play Live 1v1"
+                                },
                                 fontFamily = BodyFont,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
@@ -1068,14 +1131,18 @@ private fun ArenaHomeTab(
 
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = CoralHero
+                            color = if (isOnline) CoralHero else StudioSurfaceSoft
                         ) {
                             Text(
-                                text = if (cloudUser.isSyncing) "..." else "Sign In",
+                                text = when {
+                                    !isOnline -> "Offline"
+                                    cloudUser.isSyncing -> "..."
+                                    else -> "Sign In"
+                                },
                                 fontFamily = DisplayFont,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = if (isOnline) Color.White else InkMuted,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
@@ -1163,13 +1230,13 @@ private fun ArenaHomeTab(
                 }
             }
 
-            // Hero Quick Match Card (instant 3-round offline challenge)
+            // Unified Hero Arena Card: Quick Match (Primary) + Live 1v1 (Integrated Action)
             item {
+                val isLiveReady = isOnline && cloudUser.isSignedIn
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .defaultMinSize(minHeight = 148.dp)
                         .wrapContentHeight()
                         .shadow(
                             elevation = 16.dp,
@@ -1186,7 +1253,6 @@ private fun ArenaHomeTab(
                             }
                         }
                         .padding(18.dp)
-                        .testTag("ranked_battle_cta")
                 ) {
                     Box(
                         modifier = Modifier
@@ -1197,205 +1263,160 @@ private fun ArenaHomeTab(
                             .background(Color.White.copy(alpha = 0.22f))
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = Color.White.copy(alpha = 0.38f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(CoralTextDark)
+                                        )
+                                        Text(
+                                            text = when {
+                                                !isOnline -> "OFFLINE · 3 ROUNDS"
+                                                cloudUser.isSignedIn -> "3-ROUND ARENA"
+                                                else -> "PRACTICE · 3 ROUNDS"
+                                            },
+                                            fontFamily = BodyFont,
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = InkPrimary,
+                                            letterSpacing = 0.5.sp
+                                        )
+                                    }
+                                }
+
+                                Text(
+                                    text = "Quick Match",
+                                    fontFamily = DisplayFont,
+                                    fontSize = 23.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = InkPrimary,
+                                    letterSpacing = (-0.4).sp
+                                )
+                                Text(
+                                    text = "3 diverse games · ~60s",
+                                    fontFamily = BodyFont,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF4B2118)
+                                )
+                            }
+
+                            CoralBrainHeroIllustration(
+                                compact = true,
+                                modifier = Modifier.size(80.dp)
+                            )
+                        }
+
+                        // Integrated Mode Action Bar inside the Single Hero Card
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = Color.White.copy(alpha = 0.38f)
+                                color = InkPrimary,
+                                shadowElevation = 6.dp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        onRunWithPreGameAd {
+                                            viewModel.startBattleSession(SessionMode.QUICK_MATCH)
+                                        }
+                                    }
+                                    .testTag("ranked_battle_cta")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    horizontalArrangement = Arrangement.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(CoralTextDark)
-                                    )
-                                    Text(
-                                        text = if (cloudUser.isSignedIn) "3-ROUND CHALLENGE" else "PRACTICE · 3 ROUNDS",
-                                        fontFamily = BodyFont,
-                                        fontSize = 9.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = InkPrimary,
-                                        letterSpacing = 0.5.sp
-                                    )
-                                }
-                            }
-
-                            Text(
-                                text = "Quick Match",
-                                fontFamily = DisplayFont,
-                                fontSize = 23.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = InkPrimary,
-                                letterSpacing = (-0.4).sp
-                            )
-                            Text(
-                                text = "3 diverse games · ~60s",
-                                fontFamily = BodyFont,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF4B2118)
-                            )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = InkPrimary,
-                                shadowElevation = 6.dp
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Text(
-                                        text = "Play now",
-                                        fontFamily = BodyFont,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        maxLines = 1
-                                    )
                                     Icon(
                                         imageVector = Icons.Filled.PlayArrow,
                                         contentDescription = null,
                                         tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "Play Now",
+                                        fontFamily = DisplayFont,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        maxLines = 1
                                     )
                                 }
                             }
-                        }
 
-                        CoralBrainHeroIllustration(
-                            compact = true,
-                            modifier = Modifier.size(86.dp)
-                        )
-                    }
-                }
-            }
-
-            // Live 1v1 Multiplayer Match Card (Signed-In = Live Ready, Guest = Sign-In Gate)
-            item {
-                val isLiveUnlocked = cloudUser.isSignedIn
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .defaultMinSize(minHeight = 82.dp)
-                        .shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = MemoryViolet.copy(alpha = 0.18f))
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(InkPrimary)
-                        .border(
-                            width = if (isLiveUnlocked) 0.dp else 1.dp,
-                            color = if (isLiveUnlocked) Color.Transparent else Color.White.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(22.dp)
-                        )
-                        .clickable {
-                            GameSoundEngine.playButtonClick()
-                            onRequestLiveMatch()
-                        }
-                        .padding(horizontal = 15.dp, vertical = 13.dp)
-                        .testTag("live_match_arena_cta"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isLiveUnlocked) Icons.Filled.Public else Icons.Filled.Lock,
-                            contentDescription = "Live Match",
-                            tint = if (isLiveUnlocked) LimeVolt else TrophyGold,
-                            modifier = Modifier.size(23.dp)
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = StudioSurfaceWhite.copy(alpha = if (isOnline) 0.94f else 0.72f),
+                                shadowElevation = 4.dp,
                                 modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isLiveUnlocked) LimeVolt else TrophyGold)
-                            )
-                            Text(
-                                text = if (isLiveUnlocked) "LIVE ARENA" else "SIGN IN REQUIRED",
-                                fontFamily = TelemetryMonoFont,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isLiveUnlocked) LimeVolt else TrophyGold,
-                                letterSpacing = 0.7.sp
-                            )
-                        }
-                        Text(
-                            text = "1v1 Live Match",
-                            fontFamily = DisplayFont,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (isLiveUnlocked) {
-                                "3-round head-to-head battle · Earn RP"
-                            } else {
-                                "Sign in with Google to compete live"
-                            },
-                            fontFamily = BodyFont,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.74f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isLiveUnlocked) CoralHero else Color.White.copy(alpha = 0.16f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isLiveUnlocked) Icons.Filled.Bolt else Icons.Filled.Lock,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = if (isLiveUnlocked) "Play" else "Sign In",
-                                fontFamily = BodyFont,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        onRequestLiveMatch()
+                                    }
+                                    .testTag("live_match_arena_cta")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = when {
+                                            !isOnline -> Icons.Filled.WifiOff
+                                            !cloudUser.isSignedIn -> Icons.Filled.Lock
+                                            else -> Icons.Filled.Public
+                                        },
+                                        contentDescription = "Live 1v1",
+                                        tint = when {
+                                            !isOnline -> InkSecondary
+                                            isLiveReady -> CoralHero
+                                            else -> InkPrimary
+                                        },
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = if (!isOnline) "Live · Offline" else "Live 1v1",
+                                        fontFamily = DisplayFont,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (!isOnline) InkSecondary else InkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
                 }

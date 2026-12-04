@@ -34,13 +34,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -63,11 +67,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.mindrush.data.MindRushRepository
+import me.mindrush.data.cloud.CloudUserState
 import me.mindrush.data.local.BattleHistoryEntity
 import me.mindrush.data.local.DailyActivityEntity
 import me.mindrush.data.local.PlayerProfileEntity
@@ -96,6 +102,8 @@ import me.mindrush.ui.theme.LimeVolt
 import me.mindrush.ui.theme.MemoryViolet
 import me.mindrush.ui.theme.MemoryVioletDark
 import me.mindrush.ui.theme.MemoryVioletTint
+import me.mindrush.ui.theme.MintSoftTint
+import me.mindrush.ui.theme.MintSuccessDark
 import me.mindrush.ui.theme.PastelLavenderBg
 import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.PastelLimeBg
@@ -1521,6 +1529,8 @@ private fun HistorySummaryPill(
 @Composable
 fun SettingsDetailScreen(
     profile: PlayerProfileEntity,
+    cloudUser: CloudUserState,
+    isOnline: Boolean,
     soundEnabled: Boolean,
     musicEnabled: Boolean,
     hapticsEnabled: Boolean,
@@ -1532,12 +1542,15 @@ fun SettingsDetailScreen(
     onToggleAutoSkipHowTo: () -> Unit,
     onToggleColorblind: () -> Unit,
     onEditProfile: () -> Unit,
+    onGoogleSignIn: () -> Unit,
+    onGoogleSignOut: () -> Unit,
     onReplayTutorial: () -> Unit,
     onResetProgress: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBack)
     var showResetConfirm by remember { mutableStateOf(false) }
+    var showSignOutConfirm by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -1690,7 +1703,189 @@ fun SettingsDetailScreen(
                 }
             }
 
-            // Section 3: PROFILE & PROGRESS
+            // Section 3: ACCOUNT & CLOUD SAVE
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "ACCOUNT",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkMuted,
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = StudioSurfaceWhite,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(22.dp))
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(if (cloudUser.isSignedIn) MintSoftTint else Color(0xFFFFF8E6))
+                                        .border(
+                                            1.dp,
+                                            if (cloudUser.isSignedIn) Color(0xFFB3E8D4) else Color(0xFFF3D999),
+                                            CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    GoogleGMarkIcon(modifier = Modifier.size(20.dp))
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = if (cloudUser.isSignedIn) {
+                                            cloudUser.displayName ?: "Google Account"
+                                        } else {
+                                            "Guest Mode"
+                                        },
+                                        fontFamily = DisplayFont,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = InkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = when {
+                                                !isOnline -> Icons.Filled.WifiOff
+                                                cloudUser.isSignedIn -> Icons.Filled.CloudDone
+                                                else -> Icons.Filled.Lock
+                                            },
+                                            contentDescription = null,
+                                            tint = when {
+                                                !isOnline -> CoralTextDark
+                                                cloudUser.isSignedIn -> MintSuccessDark
+                                                else -> InkMuted
+                                            },
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = when {
+                                                cloudUser.isSignedIn && !isOnline -> "${cloudUser.email ?: "Signed in"} · Offline (auto-sync paused)"
+                                                cloudUser.isSignedIn -> cloudUser.email?.let { "$it · Auto-sync active" } ?: "Auto-sync active"
+                                                !isOnline -> "Offline · Local progress only"
+                                                else -> "Local only · Sign in for Live 1v1 & cloud backup"
+                                            },
+                                            fontFamily = BodyFont,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (cloudUser.isSignedIn && isOnline) MintSuccessDark else InkMuted,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(Color(0xFFF2EFFA))
+                            )
+
+                            if (cloudUser.isSignedIn) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 52.dp)
+                                        .clickable {
+                                            GameSoundEngine.playButtonClick()
+                                            showSignOutConfirm = true
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        .testTag("settings_signout_button"),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                                            contentDescription = "Sign Out",
+                                            tint = CoralHero,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "Sign out",
+                                            fontFamily = DisplayFont,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = CoralHero
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = CoralHero,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 52.dp)
+                                        .clickable(enabled = !cloudUser.isSyncing) {
+                                            GameSoundEngine.playButtonClick()
+                                            onGoogleSignIn()
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        .testTag("settings_google_signin_button"),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = if (cloudUser.isSyncing) "Signing in..." else "Sign in with Google",
+                                        fontFamily = DisplayFont,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isOnline) CoralHero else InkMuted
+                                    )
+                                    if (cloudUser.isSyncing) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                            color = CoralHero
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = if (isOnline) CoralHero else InkMuted,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Section 4: PROFILE & PROGRESS
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -1728,6 +1923,37 @@ fun SettingsDetailScreen(
                 }
             }
         }
+    }
+
+    if (showSignOutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirm = false },
+            containerColor = StudioSurfaceWhite,
+            title = {
+                Text("Sign Out?", fontWeight = FontWeight.Black, color = InkPrimary)
+            },
+            text = {
+                Text(
+                    "Your cloud stats stay safely saved to your Google account, and you'll switch back to Guest Practice Mode on this device.",
+                    color = InkSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showSignOutConfirm = false
+                        onGoogleSignOut()
+                    }
+                ) {
+                    Text("Sign Out", color = CoralHero, fontWeight = FontWeight.Black)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutConfirm = false }) {
+                    Text("Cancel", color = InkSecondary, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 
     if (showResetConfirm) {

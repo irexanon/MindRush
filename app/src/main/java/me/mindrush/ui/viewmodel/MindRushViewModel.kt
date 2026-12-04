@@ -22,6 +22,7 @@ import me.mindrush.data.SoloSettlementResult
 import me.mindrush.data.cloud.CloudUserState
 import me.mindrush.data.cloud.LiveMatchmakingJoinResult
 import me.mindrush.data.cloud.MindRushCloudManager
+import me.mindrush.data.network.NetworkMonitor
 import me.mindrush.data.local.BattleHistoryEntity
 import me.mindrush.data.local.DailyActivityEntity
 import me.mindrush.data.local.GameRecordEntity
@@ -124,11 +125,15 @@ data class ActiveSessionState(
 class MindRushViewModel(
     private val repository: MindRushRepository,
     private val cloudManager: MindRushCloudManager? = null,
-    private val prefs: SharedPreferences? = null
+    private val prefs: SharedPreferences? = null,
+    private val networkMonitor: NetworkMonitor? = null
 ) : ViewModel() {
 
     private val _isProfileLoaded = MutableStateFlow(false)
     val isProfileLoaded: StateFlow<Boolean> = _isProfileLoaded.asStateFlow()
+
+    val isOnlineState: StateFlow<Boolean> =
+        networkMonitor?.isOnline ?: MutableStateFlow(true).asStateFlow()
 
     val cloudUserState: StateFlow<CloudUserState> =
         cloudManager?.cloudUserState ?: MutableStateFlow(CloudUserState()).asStateFlow()
@@ -220,8 +225,24 @@ class MindRushViewModel(
         viewModelScope.launch {
             repository.ensureInitialized()
             _isProfileLoaded.value = true
-            cloudManager?.syncWithCloud(repository)
+            if (isOnlineState.value) {
+                cloudManager?.syncWithCloud(repository)
+            }
         }
+        viewModelScope.launch {
+            var wasOnline = isOnlineState.value
+            isOnlineState.collect { online ->
+                if (online && !wasOnline && cloudUserState.value.isSignedIn) {
+                    cloudManager?.syncWithCloud(repository)
+                }
+                wasOnline = online
+            }
+        }
+    }
+
+    override fun onCleared() {
+        networkMonitor?.unregister()
+        super.onCleared()
     }
 
     fun isGameUnlocked(gameType: MiniGameType): Boolean {
@@ -245,6 +266,12 @@ class MindRushViewModel(
         completeOnboardingOnSuccess: Boolean = false,
         onComplete: ((Boolean) -> Unit)? = null
     ) {
+        val onlineNow = networkMonitor?.refreshNow() ?: isOnlineState.value
+        if (!onlineNow) {
+            _statusBannerMessage.value = "You're offline. Connect to the internet to sign in."
+            onComplete?.invoke(false)
+            return
+        }
         val manager = cloudManager ?: run {
             _statusBannerMessage.value = "Unable to sign in right now"
             onComplete?.invoke(false)
@@ -283,15 +310,6 @@ class MindRushViewModel(
         viewModelScope.launch {
             cloudManager?.signOut(activityContext)
             _statusBannerMessage.value = "Signed out"
-        }
-    }
-
-    fun syncCloudNow() {
-        viewModelScope.launch {
-            if (cloudUserState.value.isSignedIn) {
-                cloudManager?.syncWithCloud(repository)
-                _statusBannerMessage.value = "Progress synced"
-            }
         }
     }
 
@@ -395,6 +413,11 @@ class MindRushViewModel(
      * otherwise seamlessly transitions to an adaptive rival so matchmaking never dead-ends.
      */
     fun startLiveMatchSession(featuredFirstGame: MiniGameType? = null) {
+        val onlineNow = networkMonitor?.refreshNow() ?: isOnlineState.value
+        if (!onlineNow) {
+            _statusBannerMessage.value = "You're offline. Connect to the internet for Live Matches."
+            return
+        }
         if (!cloudUserState.value.isSignedIn) {
             _statusBannerMessage.value = "Sign in with Google to play Live Matches"
             return
@@ -1130,7 +1153,8 @@ class MindRushViewModel(
             val repo = MindRushRepository(db.mindRushDao())
             val cloudMgr = MindRushCloudManager(appCtx)
             val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            return MindRushViewModel(repo, cloudMgr, prefs) as T
+            val networkMon = NetworkMonitor(appCtx)
+            return MindRushViewModel(repo, cloudMgr, prefs, networkMon) as T
         }
     }
 }
