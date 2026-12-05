@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
@@ -41,6 +44,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,7 +59,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import me.mindrush.data.local.GameRecordEntity
 import me.mindrush.data.local.PlayerProfileEntity
 import me.mindrush.model.AnimalGrade
@@ -59,9 +69,11 @@ import me.mindrush.model.MiniGameType
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.components.MiniGameArtworkCanvas
 import me.mindrush.ui.components.Tactile3DButton
+import me.mindrush.ui.screens.games.MiniGameHowToDemo
 import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroDark
+import me.mindrush.ui.theme.CoralSoftTint
 import me.mindrush.ui.theme.CoralTextDark
 import me.mindrush.ui.theme.DarkStageSurfaceBg
 import me.mindrush.ui.theme.DisplayFont
@@ -82,6 +94,7 @@ import me.mindrush.ui.theme.PastelSkyBg
 import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioCanvasBg
+import me.mindrush.ui.theme.StudioSurfaceSoft
 import me.mindrush.ui.theme.StudioSurfaceWhite
 import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGold
@@ -90,14 +103,14 @@ import me.mindrush.ui.theme.TrophyGoldTint
 import me.mindrush.ui.theme.VioletText
 
 /**
- * Screen #3 · Game Detail from Brain Wars Redesign HTML:
- * - Top 250dp warm gradient (#F5E9B0 -> #F9D3C6 -> #DCCBF7) with 48dp circular white Back & Favorite buttons,
- *   and 3 tilted overlapping white rounded-square artwork cards (-9deg, +8deg, center -2deg).
- * - Overlapping 32dp top-rounded white sheet with Title (30sp Black), "<Primary> · <Secondary> · 20s rounds",
- *   3 pastel stat boxes in a row (Best in #FFF6D1, Rank in #EEF6C2, Played in #F1ECFC),
- *   purple Level progress banner (#F1ECFC), TRAINS colored skill pills, rule description,
- *   and bottom actions: 2 outlined purple pill buttons ("How to play", "Practice solo")
- *   above a full-width 60dp Coral 3D "Battle live" CTA (or Rewarded Ad Unlock CTA when locked).
+ * Screen #3 · Game Detail Briefing Screen:
+ * Fully adaptive across compact phones, tall 20:9 / 19.5:9 displays, and tablets.
+ * - Top hero banner with 3 tilted cards spread cleanly so side badges ("10 PTS", "20s TIME")
+ *   are never obscured by the center artwork card.
+ * - Adaptive middle sheet with stat tiles, mastery progress bar, skill pills, and an embedded
+ *   live interactive rule preview card (`MiniGameHowToDemo` + rule + strategy tip) that fills
+ *   tall screens proportionally without leaving an empty dark gap.
+ * - Bottom pinned action bar with tall, unclipped two-line 3D buttons ("Play Solo" & "Live Match").
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -123,6 +136,14 @@ fun GameDetailBriefingScreen(
     val highScore = if (isExam) nextGrade.examTargetTotalScore else bestScore
     val isFavorite = record?.isFavorite ?: false
     val timesPlayed = record?.timesPlayed ?: 0
+
+    var previewDemoStep by remember(gameType) { mutableIntStateOf(0) }
+    LaunchedEffect(gameType) {
+        while (true) {
+            delay(1200L)
+            previewDemoStep = (previewDemoStep + 1) % 6
+        }
+    }
 
     // Mastery Level (1..5)
     val (levelNumber, _, nextTargetScore) = when {
@@ -165,12 +186,17 @@ fun GameDetailBriefingScreen(
             .navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
-        val isShortScreen = maxHeight < 540.dp
-        val headerHeight = if (isShortScreen) 152.dp else 196.dp
-        val sideCardWidth = if (isShortScreen) 64.dp else 76.dp
-        val sideCardHeight = if (isShortScreen) 76.dp else 90.dp
-        val centerCardWidth = if (isShortScreen) 82.dp else 98.dp
-        val centerCardHeight = if (isShortScreen) 94.dp else 110.dp
+        val isShortScreen = maxHeight < 620.dp
+        val isTallScreen = maxHeight >= 760.dp
+        val headerHeight = (maxHeight * 0.23f).coerceIn(154.dp, 206.dp)
+        val sideCardWidth = if (isShortScreen) 66.dp else 78.dp
+        val sideCardHeight = if (isShortScreen) 76.dp else 88.dp
+        val centerCardWidth = if (isShortScreen) 82.dp else 96.dp
+        val centerCardHeight = if (isShortScreen) 92.dp else 108.dp
+        val sideCardOffsetX = if (isShortScreen) 76.dp else 90.dp
+        val liveDemoHeight = (maxHeight * 0.165f).coerceIn(96.dp, 152.dp)
+        val bottomButtonHeight = (maxHeight * 0.082f).coerceIn(58.dp, 66.dp)
+        val sectionSpacing = (maxHeight * 0.015f).coerceIn(9.dp, 14.dp)
 
         Column(
             modifier = Modifier
@@ -180,9 +206,10 @@ fun GameDetailBriefingScreen(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Top Warm Header with 3 Tilted Overlapping Cards
+                // Top Warm Header with 3 Tilted Cards (spread cleanly so numbers never clip)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -243,73 +270,118 @@ fun GameDetailBriefingScreen(
                         }
                     }
 
-                    // 3 Tilted Overlapping White Artwork Cards (HTML Screen #3 hero visual)
+                    // 3 Tilted Artwork Cards — side cards positioned at ±90dp so "10" and "20s" are 100% visible
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = if (isShortScreen) 18.dp else 26.dp),
+                            .padding(bottom = if (isShortScreen) 18.dp else 24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        // Left tilted card (-9 deg)
+                        // Left tilted card (-10 deg)
                         Surface(
-                            shape = RoundedCornerShape(if (isShortScreen) 20.dp else 26.dp),
-                            color = StudioSurfaceWhite.copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(if (isShortScreen) 20.dp else 24.dp),
+                            color = StudioSurfaceWhite.copy(alpha = 0.94f),
                             shadowElevation = 10.dp,
                             modifier = Modifier
-                                .offset(x = if (isShortScreen) (-52).dp else (-64).dp, y = 8.dp)
-                                .rotate(-9f)
+                                .offset(x = -sideCardOffsetX, y = 6.dp)
+                                .rotate(-10f)
                                 .size(width = sideCardWidth, height = sideCardHeight)
+                                .border(
+                                    1.dp,
+                                    StudioBorderSoft,
+                                    RoundedCornerShape(if (isShortScreen) 20.dp else 24.dp)
+                                )
                         ) {
-                            Box(
-                                modifier = Modifier.padding(8.dp),
-                                contentAlignment = Alignment.Center
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
-                                    text = "${gameType?.factor?.basePoint ?: 10}",
-                                    fontSize = if (isShortScreen) 20.sp else 26.sp,
+                                    text = "+${gameType?.factor?.basePoint ?: 10}",
+                                    fontFamily = TelemetryMonoFont,
+                                    fontSize = if (isShortScreen) 18.sp else 21.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = MemoryViolet
+                                    color = MemoryViolet,
+                                    lineHeight = 1.1.em,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "PTS",
+                                    fontFamily = BodyFont,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkMuted,
+                                    lineHeight = 1.1.em,
+                                    maxLines = 1
                                 )
                             }
                         }
 
-                        // Right tilted card (+8 deg)
+                        // Right tilted card (+10 deg)
                         Surface(
-                            shape = RoundedCornerShape(if (isShortScreen) 20.dp else 26.dp),
-                            color = StudioSurfaceWhite.copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(if (isShortScreen) 20.dp else 24.dp),
+                            color = StudioSurfaceWhite.copy(alpha = 0.94f),
                             shadowElevation = 10.dp,
                             modifier = Modifier
-                                .offset(x = if (isShortScreen) 52.dp else 64.dp, y = 10.dp)
-                                .rotate(8f)
+                                .offset(x = sideCardOffsetX, y = 8.dp)
+                                .rotate(10f)
                                 .size(width = sideCardWidth, height = sideCardHeight)
+                                .border(
+                                    1.dp,
+                                    StudioBorderSoft,
+                                    RoundedCornerShape(if (isShortScreen) 20.dp else 24.dp)
+                                )
                         ) {
-                            Box(
-                                modifier = Modifier.padding(8.dp),
-                                contentAlignment = Alignment.Center
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
                                     text = "20s",
-                                    fontSize = if (isShortScreen) 19.sp else 24.sp,
+                                    fontFamily = TelemetryMonoFont,
+                                    fontSize = if (isShortScreen) 18.sp else 21.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = CoralHero
+                                    color = CoralHero,
+                                    lineHeight = 1.1.em,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "BLITZ",
+                                    fontFamily = BodyFont,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkMuted,
+                                    lineHeight = 1.1.em,
+                                    maxLines = 1
                                 )
                             }
                         }
 
                         // Center featured artwork card (-2 deg)
                         Surface(
-                            shape = RoundedCornerShape(if (isShortScreen) 22.dp else 28.dp),
+                            shape = RoundedCornerShape(if (isShortScreen) 22.dp else 26.dp),
                             color = StudioSurfaceWhite,
                             shadowElevation = 18.dp,
                             modifier = Modifier
                                 .rotate(-2f)
                                 .size(width = centerCardWidth, height = centerCardHeight)
+                                .border(
+                                    1.5.dp,
+                                    StudioBorderSoft,
+                                    RoundedCornerShape(if (isShortScreen) 22.dp else 26.dp)
+                                )
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(if (isShortScreen) 8.dp else 10.dp)
-                                    .clip(RoundedCornerShape(if (isShortScreen) 16.dp else 20.dp)),
+                                    .clip(RoundedCornerShape(if (isShortScreen) 16.dp else 19.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 MiniGameArtworkCanvas(
@@ -327,19 +399,24 @@ fun GameDetailBriefingScreen(
                     color = StudioCanvasBg,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = (-14).dp)
+                        .offset(y = (-12).dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = if (isTallScreen) 18.dp else 14.dp,
+                                bottom = 6.dp
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(sectionSpacing)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = title,
                                 fontFamily = DisplayFont,
-                                fontSize = 21.sp,
+                                fontSize = if (isTallScreen) 24.sp else 21.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = InkPrimary,
                                 letterSpacing = (-0.4).sp
@@ -347,7 +424,7 @@ fun GameDetailBriefingScreen(
                             Text(
                                 text = subtitle,
                                 fontFamily = BodyFont,
-                                fontSize = 12.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = InkMuted
                             )
@@ -356,7 +433,7 @@ fun GameDetailBriefingScreen(
                         // 3 Pastel Stat Tiles in a Row (Best, Level, Played)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             DetailStatBox(
                                 label = if (isExam) "TARGET" else "BEST",
@@ -455,8 +532,8 @@ fun GameDetailBriefingScreen(
                             }
                         }
 
-                        // TRAINS Section with Colored Domain Chips (wraps cleanly on compact screens)
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // SKILLS IN PLAY Section with Colored Domain Chips
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text(
                                 text = "SKILLS IN PLAY",
                                 fontFamily = BodyFont,
@@ -487,15 +564,92 @@ fun GameDetailBriefingScreen(
                             }
                         }
 
-                        // Rule Description
-                        Text(
-                            text = description,
-                            fontFamily = BodyFont,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = InkBody,
-                            lineHeight = 20.sp
-                        )
+                        // Live Interactive Rule & Gameplay Preview Card (fills tall screens cleanly)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(StudioSurfaceWhite)
+                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(20.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "RULE & LIVE PREVIEW",
+                                    fontFamily = BodyFont,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CoralHero,
+                                    letterSpacing = 0.8.sp
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = CoralSoftTint
+                                ) {
+                                    Text(
+                                        text = if (isExam) "3 ROUNDS" else "+${gameType?.factor?.basePoint ?: 10} PTS / HIT",
+                                        fontFamily = TelemetryMonoFont,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = CoralHero,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = description,
+                                fontFamily = BodyFont,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = InkBody,
+                                lineHeight = 1.38.em
+                            )
+
+                            if (gameType != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(liveDemoHeight)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(StudioSurfaceSoft)
+                                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(16.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    MiniGameHowToDemo(
+                                        gameType = gameType,
+                                        demoStep = previewDemoStep
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Bolt,
+                                        contentDescription = null,
+                                        tint = TrophyGold,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = "Tip: ${gameType.tipText}",
+                                        fontFamily = BodyFont,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = InkSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
 
                         if (!isUnlocked && !isExam) {
                             Row(
@@ -551,295 +705,301 @@ fun GameDetailBriefingScreen(
                     .fillMaxWidth()
                     .background(StudioCanvasBg)
                     .padding(
-                        start = 14.dp,
-                        end = 14.dp,
-                        top = if (isShortScreen) 5.dp else 7.dp,
-                        bottom = if (isShortScreen) 7.dp else 12.dp
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = if (isShortScreen) 4.dp else 6.dp,
+                        bottom = if (isShortScreen) 8.dp else 12.dp
                     ),
-                verticalArrangement = Arrangement.spacedBy(if (isShortScreen) 7.dp else 8.dp)
+                verticalArrangement = Arrangement.spacedBy(if (isShortScreen) 7.dp else 9.dp)
             ) {
-                        if (!isUnlocked && !isExam) {
-                            Tactile3DButton(
-                                onClick = {
-                                    GameSoundEngine.playButtonClick()
-                                    onUnlockWithRewardedAd()
-                                },
-                                faceColor = TrophyGold,
-                                lipColor = TrophyGoldDark,
-                                cornerRadius = 24.dp,
-                                depth = 4.dp,
-                                pulseIdle = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(if (isShortScreen) 48.dp else 54.dp)
-                                    .testTag("detail_watch_ad_unlock_button")
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isOnline) Icons.Filled.PlayCircle else Icons.Filled.WifiOff,
-                                        contentDescription = null,
-                                        tint = Color(0xFF1E1B2E),
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Text(
-                                        text = if (isOnline) "Watch Ad to Unlock" else "Connect Online to Unlock",
-                                        fontSize = if (isShortScreen) 14.5.sp else 15.5.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = Color(0xFF1E1B2E)
-                                    )
-                                }
+                if (!isUnlocked && !isExam) {
+                    Tactile3DButton(
+                        onClick = {
+                            GameSoundEngine.playButtonClick()
+                            onUnlockWithRewardedAd()
+                        },
+                        faceColor = TrophyGold,
+                        lipColor = TrophyGoldDark,
+                        cornerRadius = 24.dp,
+                        depth = 4.dp,
+                        pulseIdle = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(bottomButtonHeight)
+                            .testTag("detail_watch_ad_unlock_button")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isOnline) Icons.Filled.PlayCircle else Icons.Filled.WifiOff,
+                                contentDescription = null,
+                                tint = Color(0xFF1E1B2E),
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                text = if (isOnline) "Watch Ad to Unlock" else "Connect Online to Unlock",
+                                fontSize = if (isShortScreen) 14.5.sp else 15.5.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color(0xFF1E1B2E)
+                            )
+                        }
+                    }
+                } else if (isExam) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(PastelLavenderBg)
+                            .border(1.dp, MemoryViolet.copy(alpha = 0.30f), RoundedCornerShape(15.dp))
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                onStartGame(true)
                             }
-                        } else if (isExam) {
+                            .padding(horizontal = 12.dp, vertical = 9.dp)
+                            .testTag("detail_guide_button"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(MemoryViolet),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                contentDescription = "How to Play",
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "How to Play",
+                                fontFamily = DisplayFont,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary
+                            )
+                            Text(
+                                text = "Review exam rules & target score",
+                                fontFamily = BodyFont,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = VioletText
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = VioletText,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+
+                    Tactile3DButton(
+                        onClick = { onStartGame(true) },
+                        faceColor = CoralHero,
+                        lipColor = CoralHeroDark,
+                        cornerRadius = 24.dp,
+                        depth = 4.dp,
+                        pulseIdle = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(bottomButtonHeight)
+                            .testTag("detail_battle_live_button")
+                    ) {
+                        Text(
+                            text = "Start Promotion Exam",
+                            fontSize = if (isShortScreen) 15.sp else 16.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White
+                        )
+                    }
+                } else {
+                    // Clear "How to Play" guide bar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(PastelLavenderBg)
+                            .border(1.dp, MemoryViolet.copy(alpha = 0.30f), RoundedCornerShape(15.dp))
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                onStartGame(true)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .testTag("detail_guide_button"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(MemoryViolet),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                contentDescription = "How to Play",
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "How to Play",
+                                fontFamily = DisplayFont,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary
+                            )
+                            Text(
+                                text = "Watch a 5s interactive rule preview",
+                                fontFamily = BodyFont,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = VioletText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = VioletText,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+
+                    // Equal-prominence Play Modes: Play Solo (Offline) vs Live Match (Online 1v1)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Tactile3DButton(
+                            onClick = {
+                                GameSoundEngine.playButtonClick()
+                                onStartGame(timesPlayed == 0)
+                            },
+                            faceColor = MemoryViolet,
+                            lipColor = MemoryVioletDark,
+                            cornerRadius = 18.dp,
+                            depth = 4.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(bottomButtonHeight)
+                                .testTag("detail_start_button")
+                        ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(15.dp))
-                                    .background(PastelLavenderBg)
-                                    .border(1.dp, MemoryViolet.copy(alpha = 0.30f), RoundedCornerShape(15.dp))
-                                    .clickable {
-                                        GameSoundEngine.playButtonClick()
-                                        onStartGame(true)
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 9.dp)
-                                    .testTag("detail_guide_button"),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(MemoryViolet),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                                        contentDescription = "How to Play",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "How to Play",
-                                        fontFamily = DisplayFont,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = InkPrimary
-                                    )
-                                    Text(
-                                        text = "Review exam rules & target score",
-                                        fontFamily = BodyFont,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = VioletText
-                                    )
-                                }
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    imageVector = Icons.Filled.PlayArrow,
                                     contentDescription = null,
-                                    tint = VioletText,
+                                    tint = Color.White,
                                     modifier = Modifier.size(19.dp)
                                 )
-                            }
-
-                            Tactile3DButton(
-                                onClick = { onStartGame(true) },
-                                faceColor = CoralHero,
-                                lipColor = CoralHeroDark,
-                                cornerRadius = 24.dp,
-                                depth = 4.dp,
-                                pulseIdle = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(if (isShortScreen) 48.dp else 54.dp)
-                                    .testTag("detail_battle_live_button")
-                            ) {
-                                Text(
-                                    text = "Start Promotion Exam",
-                                    fontSize = if (isShortScreen) 15.sp else 16.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = Color.White
-                                )
-                            }
-                        } else {
-                            // Clear "How to Play" guide bar
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(15.dp))
-                                    .background(PastelLavenderBg)
-                                    .border(1.dp, MemoryViolet.copy(alpha = 0.30f), RoundedCornerShape(15.dp))
-                                    .clickable {
-                                        GameSoundEngine.playButtonClick()
-                                        onStartGame(true)
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                                    .testTag("detail_guide_button"),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(MemoryViolet),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                                        contentDescription = "How to Play",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
-                                        text = "How to Play",
+                                        text = "Play Solo",
                                         fontFamily = DisplayFont,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = InkPrimary
+                                        fontSize = 14.sp,
+                                        lineHeight = 1.15.em,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White,
+                                        maxLines = 1
                                     )
                                     Text(
-                                        text = "Watch a 5s interactive rule preview",
+                                        text = "20s · Offline",
                                         fontFamily = BodyFont,
                                         fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = VioletText,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        lineHeight = 1.15.em,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White.copy(alpha = 0.88f),
+                                        maxLines = 1
                                     )
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = VioletText,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-
-                            // Equal-prominence Play Modes: Play Solo (Offline) vs Live Match (Online 1v1)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(9.dp)
-                            ) {
-                                Tactile3DButton(
-                                    onClick = {
-                                        GameSoundEngine.playButtonClick()
-                                        onStartGame(timesPlayed == 0)
-                                    },
-                                    faceColor = MemoryViolet,
-                                    lipColor = MemoryVioletDark,
-                                    cornerRadius = 18.dp,
-                                    depth = 4.dp,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(if (isShortScreen) 50.dp else 56.dp)
-                                        .testTag("detail_start_button")
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.PlayArrow,
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Column {
-                                            Text(
-                                                text = "Play Solo",
-                                                fontFamily = DisplayFont,
-                                                fontSize = 13.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color.White,
-                                                maxLines = 1
-                                            )
-                                            Text(
-                                                text = "20s · Offline",
-                                                fontFamily = BodyFont,
-                                                fontSize = 9.5.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = Color.White.copy(alpha = 0.85f),
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                }
-
-                                val liveFace = when {
-                                    !isOnline -> InkSecondary
-                                    !isSignedIn -> DarkStageSurfaceBg
-                                    else -> CoralHero
-                                }
-                                val liveLip = when {
-                                    !isOnline -> Color(0xFF423E54)
-                                    !isSignedIn -> Color(0xFF110F1D)
-                                    else -> CoralHeroDark
-                                }
-
-                                Tactile3DButton(
-                                    onClick = {
-                                        GameSoundEngine.playButtonClick()
-                                        onStartChallengeMatch()
-                                    },
-                                    faceColor = liveFace,
-                                    lipColor = liveLip,
-                                    cornerRadius = 18.dp,
-                                    depth = 4.dp,
-                                    pulseIdle = isOnline && isSignedIn,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(if (isShortScreen) 50.dp else 56.dp)
-                                        .testTag("detail_battle_live_button")
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = when {
-                                                !isOnline -> Icons.Filled.WifiOff
-                                                !isSignedIn -> Icons.Filled.Lock
-                                                else -> Icons.Filled.Public
-                                            },
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                        Column {
-                                            Text(
-                                                text = "Live Match",
-                                                fontFamily = DisplayFont,
-                                                fontSize = 13.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color.White,
-                                                maxLines = 1
-                                            )
-                                            Text(
-                                                text = when {
-                                                    !isOnline -> "Offline"
-                                                    !isSignedIn -> "Sign in"
-                                                    else -> "3-round 1v1"
-                                                },
-                                                fontFamily = BodyFont,
-                                                fontSize = 9.5.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = Color.White.copy(alpha = 0.85f),
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
                                 }
                             }
                         }
+
+                        val liveFace = when {
+                            !isOnline -> InkSecondary
+                            !isSignedIn -> DarkStageSurfaceBg
+                            else -> CoralHero
+                        }
+                        val liveLip = when {
+                            !isOnline -> Color(0xFF423E54)
+                            !isSignedIn -> Color(0xFF110F1D)
+                            else -> CoralHeroDark
+                        }
+
+                        Tactile3DButton(
+                            onClick = {
+                                GameSoundEngine.playButtonClick()
+                                onStartChallengeMatch()
+                            },
+                            faceColor = liveFace,
+                            lipColor = liveLip,
+                            cornerRadius = 18.dp,
+                            depth = 4.dp,
+                            pulseIdle = isOnline && isSignedIn,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(bottomButtonHeight)
+                                .testTag("detail_battle_live_button")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        !isOnline -> Icons.Filled.WifiOff
+                                        !isSignedIn -> Icons.Filled.Lock
+                                        else -> Icons.Filled.Public
+                                    },
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        text = "Live Match",
+                                        fontFamily = DisplayFont,
+                                        fontSize = 14.sp,
+                                        lineHeight = 1.15.em,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = when {
+                                            !isOnline -> "Offline"
+                                            !isSignedIn -> "Sign in"
+                                            else -> "3-round 1v1"
+                                        },
+                                        fontFamily = BodyFont,
+                                        fontSize = 10.5.sp,
+                                        lineHeight = 1.15.em,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White.copy(alpha = 0.88f),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -858,8 +1018,8 @@ private fun DetailStatBox(
         modifier = modifier
             .clip(RoundedCornerShape(15.dp))
             .background(bgColor)
-            .padding(vertical = 8.dp, horizontal = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(1.dp)
+            .padding(vertical = 9.dp, horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = label,

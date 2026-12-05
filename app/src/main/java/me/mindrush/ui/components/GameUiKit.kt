@@ -243,7 +243,7 @@ fun Tactile3DButton(
     enabled: Boolean = true,
     pulseIdle: Boolean = false,
     playClickSound: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
