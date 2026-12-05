@@ -227,8 +227,19 @@ class MindRushViewModel(
     )
     val themeModeState: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
+    private val _roundTimeRemainingSec = MutableStateFlow(ScoringEngine.TRAINING_TIME_LIMIT_SEC.toFloat())
+    val roundTimeRemainingSecState: StateFlow<Float> = _roundTimeRemainingSec.asStateFlow()
+
+    private val _activeRoundElapsedMs = MutableStateFlow(0L)
+    val activeRoundElapsedMsState: StateFlow<Long> = _activeRoundElapsedMs.asStateFlow()
+
+    private val _howToProgressFraction = MutableStateFlow(1f)
+    val howToProgressFractionState: StateFlow<Float> = _howToProgressFraction.asStateFlow()
+
     private var stageTimerJob: Job? = null
     private var liveRoomListenerJob: Job? = null
+    private var liveScoreFlushJob: Job? = null
+    private var lastLiveScoreWriteMs: Long = 0L
     private var isStartingBattleSession: Boolean = false
     private var rivalTimelineEvents: List<Pair<Int, Int>> = emptyList()
     private var lastAppliedRivalSecond: Int = -1
@@ -257,6 +268,7 @@ class MindRushViewModel(
 
     override fun onCleared() {
         networkMonitor?.unregister()
+        cloudManager?.unregister()
         super.onCleared()
     }
 
@@ -520,7 +532,7 @@ class MindRushViewModel(
             )
 
             var waitingRoomId: String? = null
-            var matchedLive = false
+            val matchedLive = MutableStateFlow(false)
 
             if (cloudManager != null && cloudUserState.value.isSignedIn) {
                 when (val joinResult = cloudManager.joinOrCreateLiveMatchRoom(profile, drawnGames)) {
@@ -528,7 +540,7 @@ class MindRushViewModel(
                         val room = joinResult.room
                         val roomGames = room.gameIds.map { MiniGameType.fromOriginalId(it) }
                         val liveRival = room.toRivalProfile(forHost = false)
-                        matchedLive = true
+                        matchedLive.value = true
                         startObservingLiveMatchRoom(room.matchId, isHost = false)
                         _sessionState.update {
                             it.copy(
@@ -555,8 +567,7 @@ class MindRushViewModel(
                         }
                         liveRoomListenerJob = viewModelScope.launch {
                             cloudManager.observeLiveMatchRoom(joinResult.matchId).collect { room ->
-                                if (room != null && room.status == "active" && room.guestUid.isNotEmpty() && !matchedLive) {
-                                    matchedLive = true
+                                if (room != null && room.status == "active" && room.guestUid.isNotEmpty() && matchedLive.compareAndSet(false, true)) {
                                     val liveRival = room.toRivalProfile(forHost = true)
                                     _sessionState.update {
                                         it.copy(
@@ -577,7 +588,7 @@ class MindRushViewModel(
             // 8-second real-time countdown loop
             for (secLeft in 8 downTo 1) {
                 if (_sessionState.value.stage != BattleStage.LIVE_MATCHMAKING) return@launch
-                if (matchedLive || _sessionState.value.isLiveRealOpponent) {
+                if (matchedLive.value || _sessionState.value.isLiveRealOpponent) {
                     delay(750L)
                     if (waitingRoomId != null) {
                         startObservingLiveMatchRoom(waitingRoomId, isHost = true)
@@ -602,7 +613,7 @@ class MindRushViewModel(
 
             if (_sessionState.value.stage != BattleStage.LIVE_MATCHMAKING) return@launch
 
-            if (matchedLive || _sessionState.value.isLiveRealOpponent) {
+            if (matchedLive.value || _sessionState.value.isLiveRealOpponent) {
                 if (waitingRoomId != null) {
                     startObservingLiveMatchRoom(waitingRoomId, isHost = true)
                 }
@@ -753,46 +764,88 @@ class MindRushViewModel(
     }
 
     fun startSoloTraining(gameType: MiniGameType, skipHowTo: Boolean = false) {
-        stageTimerJob?.cancel()
-        liveRoomListenerJob?.cancel()
-        val seed = PlatformTime.currentTimeMillis()
-        val alreadyPlayed = (gameRecordsMap.value[gameType.originalId]?.timesPlayed ?: 0) > 0
-        val shouldSkip = skipHowTo || (_autoSkipHowTo.value && alreadyPlayed)
+        if (isStartingBattleSession) return
+        isStartingBattleSession = true
+        try {
+            stageTimerJob?.cancel()
+            liveRoomListenerJob?.cancel()
+            liveScoreFlushJob?.cancel()
+            val seed = PlatformTime.currentTimeMillis()
+            val alreadyPlayed = (gameRecordsMap.value[gameType.originalId]?.timesPlayed ?: 0) > 0
+            val shouldSkip = skipHowTo || (_autoSkipHowTo.value && alreadyPlayed)
 
-        _sessionState.value = ActiveSessionState(
-            stage = BattleStage.HOW_TO,
-            mode = SessionMode.SOLO_TRAINING,
-            seed = seed,
-            rival = null,
-            roundGames = listOf(gameType),
-            currentRoundIndex = 0,
-            howToSecondsLeft = ScoringEngine.HOWTO_TIME_LIMIT_SEC,
-            isPaused = false
-        )
-        if (shouldSkip) {
-            beginActiveGameplayRound()
-        } else {
-            startHowToCountdown()
+            _howToProgressFraction.value = 1f
+            _roundTimeRemainingSec.value = ScoringEngine.TRAINING_TIME_LIMIT_SEC.toFloat()
+            _activeRoundElapsedMs.value = 0L
+
+            _sessionState.value = ActiveSessionState(
+                stage = BattleStage.HOW_TO,
+                mode = SessionMode.SOLO_TRAINING,
+                seed = seed,
+                rival = null,
+                roundGames = listOf(gameType),
+                currentRoundIndex = 0,
+                howToSecondsLeft = ScoringEngine.HOWTO_TIME_LIMIT_SEC,
+                isPaused = false
+            )
+            if (shouldSkip) {
+                beginActiveGameplayRound()
+            } else {
+                startHowToCountdown()
+            }
+        } finally {
+            isStartingBattleSession = false
         }
     }
 
+    fun restartCurrentRound() {
+        val current = _sessionState.value
+        if (current.isLiveRealOpponent) return
+        stageTimerJob?.cancel()
+        liveScoreFlushJob?.cancel()
+        GameSoundEngine.setMusicPausedByGame(false)
+        _howToProgressFraction.value = 1f
+        _roundTimeRemainingSec.value = ScoringEngine.TRAINING_TIME_LIMIT_SEC.toFloat()
+        _activeRoundElapsedMs.value = 0L
+        _sessionState.update {
+            it.copy(
+                stage = BattleStage.HOW_TO,
+                seed = PlatformTime.currentTimeMillis(),
+                isPaused = false,
+                isReadyGoOverlayVisible = false,
+                isTimesUpOverlayVisible = false
+            )
+        }
+        beginActiveGameplayRound()
+    }
+
     fun startForceGradeUpExam() {
+        if (isStartingBattleSession) return
+        isStartingBattleSession = true
         stageTimerJob?.cancel()
         liveRoomListenerJob?.cancel()
+        liveScoreFlushJob?.cancel()
         viewModelScope.launch {
-            val unlockedIds = repository.getUnlockedGameIds()
-            val seed = PlatformTime.currentTimeMillis()
-            val examGames = MiniGameType.drawDiverseBattleSet(seed, unlockedIds)
-            _sessionState.value = ActiveSessionState(
-                stage = BattleStage.HOW_TO,
-                mode = SessionMode.FORCE_GRADE_UP_EXAM,
-                seed = seed,
-                rival = null,
-                roundGames = examGames,
-                currentRoundIndex = 0,
-                howToSecondsLeft = ScoringEngine.HOWTO_TIME_LIMIT_SEC
-            )
-            launchRoundWithSmartHowTo()
+            try {
+                val unlockedIds = repository.getUnlockedGameIds()
+                val seed = PlatformTime.currentTimeMillis()
+                val examGames = MiniGameType.drawDiverseBattleSet(seed, unlockedIds)
+                _howToProgressFraction.value = 1f
+                _roundTimeRemainingSec.value = ScoringEngine.TRAINING_TIME_LIMIT_SEC.toFloat()
+                _activeRoundElapsedMs.value = 0L
+                _sessionState.value = ActiveSessionState(
+                    stage = BattleStage.HOW_TO,
+                    mode = SessionMode.FORCE_GRADE_UP_EXAM,
+                    seed = seed,
+                    rival = null,
+                    roundGames = examGames,
+                    currentRoundIndex = 0,
+                    howToSecondsLeft = ScoringEngine.HOWTO_TIME_LIMIT_SEC
+                )
+                launchRoundWithSmartHowTo()
+            } finally {
+                isStartingBattleSession = false
+            }
         }
     }
 
@@ -800,6 +853,7 @@ class MindRushViewModel(
         val st = _sessionState.value.stage
         if (st != BattleStage.MATCH_BRIEFING && st != BattleStage.ROUND_INTERVAL) return
         stageTimerJob?.cancel()
+        _howToProgressFraction.value = 1f
         _sessionState.update {
             it.copy(
                 stage = BattleStage.HOW_TO,
@@ -825,6 +879,7 @@ class MindRushViewModel(
 
     private fun startHowToCountdown() {
         stageTimerJob?.cancel()
+        _howToProgressFraction.value = 1f
         stageTimerJob = viewModelScope.launch {
             val totalMs = ScoringEngine.HOWTO_TIME_LIMIT_SEC * 1000L
             var elapsedMs = 0L
@@ -836,6 +891,8 @@ class MindRushViewModel(
                 if (!_sessionState.value.isPaused) {
                     val delta = (nowMs - lastSampleMs).coerceIn(0L, 250L)
                     elapsedMs = (elapsedMs + delta).coerceAtMost(totalMs)
+                    val remainingFraction = ((totalMs - elapsedMs).coerceAtLeast(0L).toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+                    _howToProgressFraction.value = remainingFraction
                     val secLeft = ceil(((totalMs - elapsedMs).coerceAtLeast(0L)) / 1000.0).toInt().coerceAtLeast(1)
                     if (secLeft != _sessionState.value.howToSecondsLeft) {
                         _sessionState.update { it.copy(howToSecondsLeft = secLeft) }
@@ -852,6 +909,8 @@ class MindRushViewModel(
     fun beginActiveGameplayRound() {
         if (_sessionState.value.stage != BattleStage.HOW_TO) return
         stageTimerJob?.cancel()
+        liveScoreFlushJob?.cancel()
+        lastLiveScoreWriteMs = 0L
         val state = _sessionState.value
         val gameType = state.activeGameType
         val roundSeed = state.activeRoundSeed
@@ -869,6 +928,9 @@ class MindRushViewModel(
             } ?: emptyList()
         }
         lastAppliedRivalSecond = -1
+
+        _roundTimeRemainingSec.value = ScoringEngine.TRAINING_TIME_LIMIT_SEC.toFloat()
+        _activeRoundElapsedMs.value = 0L
 
         _sessionState.update {
             it.copy(
@@ -921,8 +983,12 @@ class MindRushViewModel(
 
                 val remainingMs = (totalDurationMs - activeElapsedMs).coerceAtLeast(0L)
                 val remainingSec = remainingMs / 1000f
+                _roundTimeRemainingSec.value = remainingSec
+                _activeRoundElapsedMs.value = activeElapsedMs
+
                 val wholeSecLeft = ceil(remainingSec.toDouble()).toInt()
-                if (!paused && wholeSecLeft < lastWholeSecBeeped) {
+                val shouldUpdateWholeSecond = !paused && wholeSecLeft < lastWholeSecBeeped
+                if (shouldUpdateWholeSecond) {
                     lastWholeSecBeeped = wholeSecLeft
                     if (wholeSecLeft in 1..5) {
                         GameSoundEngine.playCountdownTick(isFinalGo = false)
@@ -938,20 +1004,24 @@ class MindRushViewModel(
                         .sumOf { it.second }
                 } else 0
 
-                _sessionState.update { s ->
-                    s.copy(
-                        roundTimeRemainingSec = remainingSec,
-                        activeRoundElapsedMs = activeElapsedMs,
-                        rivalRoundScore = if (rivalDelta != 0) {
-                            (s.rivalRoundScore + rivalDelta).coerceAtLeast(0)
-                        } else {
-                            s.rivalRoundScore
-                        }
-                    )
+                if (rivalDelta != 0 || shouldUpdateWholeSecond) {
+                    _sessionState.update { s ->
+                        s.copy(
+                            roundTimeRemainingSec = remainingSec,
+                            activeRoundElapsedMs = activeElapsedMs,
+                            rivalRoundScore = if (rivalDelta != 0) {
+                                (s.rivalRoundScore + rivalDelta).coerceAtLeast(0)
+                            } else {
+                                s.rivalRoundScore
+                            }
+                        )
+                    }
                 }
             }
 
-            _sessionState.update { it.copy(isTimesUpOverlayVisible = true, roundTimeRemainingSec = 0f) }
+            _roundTimeRemainingSec.value = 0f
+            _activeRoundElapsedMs.value = totalDurationMs
+            _sessionState.update { it.copy(isTimesUpOverlayVisible = true, roundTimeRemainingSec = 0f, activeRoundElapsedMs = totalDurationMs) }
             GameSoundEngine.playTimesUpChime()
             delay(680L)
             _sessionState.update { it.copy(isTimesUpOverlayVisible = false) }
@@ -1013,22 +1083,51 @@ class MindRushViewModel(
 
         val latest = _sessionState.value
         if (latest.isLiveRealOpponent && latest.liveMatchId != null && syncedScoreToPush != null) {
+            val nowMs = PlatformTime.currentTimeMillis()
+            val elapsedSinceLastPush = nowMs - lastLiveScoreWriteMs
             val completedScores = latest.completedRounds.map { it.playerScore }
-            viewModelScope.launch {
-                cloudManager?.updateLiveRoundScore(
-                    matchId = latest.liveMatchId,
-                    isHost = latest.isLiveMatchHost,
-                    roundIndex = latest.currentRoundIndex,
-                    currentScore = syncedScoreToPush!!,
-                    completedRoundScores = completedScores,
-                    isMatchComplete = false
-                )
+            val matchId = latest.liveMatchId
+            val isHost = latest.isLiveMatchHost
+            val roundIndex = latest.currentRoundIndex
+            val scoreToSend = syncedScoreToPush!!
+
+            liveScoreFlushJob?.cancel()
+            if (elapsedSinceLastPush >= 650L) {
+                lastLiveScoreWriteMs = nowMs
+                viewModelScope.launch {
+                    cloudManager?.updateLiveRoundScore(
+                        matchId = matchId,
+                        isHost = isHost,
+                        roundIndex = roundIndex,
+                        currentScore = scoreToSend,
+                        completedRoundScores = completedScores,
+                        isMatchComplete = false
+                    )
+                }
+            } else {
+                val waitMs = (650L - elapsedSinceLastPush).coerceIn(100L, 650L)
+                liveScoreFlushJob = viewModelScope.launch {
+                    delay(waitMs)
+                    lastLiveScoreWriteMs = PlatformTime.currentTimeMillis()
+                    val cur = _sessionState.value
+                    if (cur.isLiveRealOpponent && cur.liveMatchId == matchId) {
+                        cloudManager?.updateLiveRoundScore(
+                            matchId = matchId,
+                            isHost = isHost,
+                            roundIndex = cur.currentRoundIndex,
+                            currentScore = cur.playerRoundScore,
+                            completedRoundScores = cur.completedRounds.map { it.playerScore },
+                            isMatchComplete = false
+                        )
+                    }
+                }
             }
         }
     }
 
     private fun finishCurrentRound() {
         stageTimerJob?.cancel()
+        liveScoreFlushJob?.cancel()
         val s = _sessionState.value
         val totalAnswers = s.correctCount + s.wrongCount
         val avgReaction = if (totalAnswers > 0) s.totalReactionTimeMs / totalAnswers else 0L

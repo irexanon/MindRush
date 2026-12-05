@@ -631,6 +631,8 @@ fun AnimalGradeCrest(
     val surfaceWhite = StudioSurfaceWhite
     val trophyGoldBright = TrophyGoldBright
 
+    val scratchPath = remember { Path() }
+
     Box(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center
@@ -640,25 +642,25 @@ fun AnimalGradeCrest(
             val cy = this.size.height / 2f
             val rOuter = this.size.minDimension * 0.47f
 
-            fun hexPath(radius: Float): Path {
-                val p = Path()
+            fun buildHexPath(radius: Float): Path {
+                scratchPath.reset()
                 for (i in 0 until 6) {
                     val angle = (-90.0 + i * 60.0) * (PI / 180.0)
                     val x = cx + (radius * cos(angle)).toFloat()
                     val y = cy + (radius * sin(angle)).toFloat()
-                    if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+                    if (i == 0) scratchPath.moveTo(x, y) else scratchPath.lineTo(x, y)
                 }
-                p.close()
-                return p
+                scratchPath.close()
+                return scratchPath
             }
 
-            drawPath(path = hexPath(rOuter), color = tierSoftBg)
+            drawPath(path = buildHexPath(rOuter), color = tierSoftBg)
             drawPath(
-                path = hexPath(rOuter * 0.87f),
+                path = buildHexPath(rOuter * 0.87f),
                 color = surfaceWhite.copy(alpha = 0.72f)
             )
             drawPath(
-                path = hexPath(rOuter),
+                path = buildHexPath(rOuter),
                 color = tierAccent,
                 style = Stroke(width = 2.2.dp.toPx(), join = StrokeJoin.Round)
             )
@@ -666,20 +668,21 @@ fun AnimalGradeCrest(
             // Geometric Animal Tier Vector Emblem in upper half of medallion
             val ey = cy - rOuter * 0.24f
             val er = rOuter * 0.26f
+            scratchPath.reset()
             when (tierIdx) {
                 0 -> { // Starter (Chicken..Fox): Geometric crest + beak diamond
-                    val crest = Path().apply {
+                    scratchPath.apply {
                         moveTo(cx, ey - er * 1.05f)
                         lineTo(cx + er * 0.85f, ey + er * 0.35f)
                         lineTo(cx, ey + er * 0.85f)
                         lineTo(cx - er * 0.85f, ey + er * 0.35f)
                         close()
                     }
-                    drawPath(crest, tierAccent)
+                    drawPath(scratchPath, tierAccent)
                     drawCircle(surfaceWhite, er * 0.24f, Offset(cx, ey - er * 0.1f))
                 }
                 1 -> { // Sky (Owl..Eagle): Swept Falcon Wings
-                    val wings = Path().apply {
+                    scratchPath.apply {
                         moveTo(cx, ey + er * 0.45f)
                         lineTo(cx - er * 1.45f, ey - er * 0.65f)
                         lineTo(cx - er * 0.45f, ey - er * 0.15f)
@@ -688,10 +691,10 @@ fun AnimalGradeCrest(
                         lineTo(cx + er * 1.45f, ey - er * 0.65f)
                         close()
                     }
-                    drawPath(wings, tierAccent)
+                    drawPath(scratchPath, tierAccent)
                 }
                 2 -> { // Titan (Wolf..Lion): Royal 3-Point Crown
-                    val crown = Path().apply {
+                    scratchPath.apply {
                         moveTo(cx - er * 1.15f, ey + er * 0.55f)
                         lineTo(cx - er * 1.25f, ey - er * 0.55f)
                         lineTo(cx - er * 0.45f, ey + er * 0.05f)
@@ -701,10 +704,10 @@ fun AnimalGradeCrest(
                         lineTo(cx + er * 1.15f, ey + er * 0.55f)
                         close()
                     }
-                    drawPath(crown, tierAccent)
+                    drawPath(scratchPath, tierAccent)
                 }
                 3 -> { // Abyss (Dolphin..Kraken): Trident Crest
-                    val trident = Path().apply {
+                    scratchPath.apply {
                         moveTo(cx, ey - er * 1.15f)
                         lineTo(cx + er * 0.45f, ey - er * 0.15f)
                         lineTo(cx + er * 1.2f, ey - er * 0.65f)
@@ -714,10 +717,10 @@ fun AnimalGradeCrest(
                         lineTo(cx - er * 0.45f, ey - er * 0.15f)
                         close()
                     }
-                    drawPath(trident, tierAccent)
+                    drawPath(scratchPath, tierAccent)
                 }
                 else -> { // Mythic (Mammoth..Phoenix): Rising Flame Crest
-                    val flame = Path().apply {
+                    scratchPath.apply {
                         moveTo(cx, ey - er * 1.25f)
                         lineTo(cx + er * 0.65f, ey - er * 0.15f)
                         lineTo(cx + er * 1.15f, ey - er * 0.45f)
@@ -728,7 +731,7 @@ fun AnimalGradeCrest(
                         lineTo(cx - er * 0.65f, ey - er * 0.15f)
                         close()
                     }
-                    drawPath(flame, tierAccent)
+                    drawPath(scratchPath, tierAccent)
                     drawCircle(trophyGoldBright, er * 0.30f, Offset(cx, ey + er * 0.12f))
                 }
             }
@@ -1176,32 +1179,38 @@ fun RotatingSunburstRays(
     Canvas(modifier = modifier.fillMaxSize()) {
         val center = Offset(size.width / 2f, size.height * 0.22f)
         val radius = size.maxDimension * 0.72f
+        val coreRadius = (size.minDimension * 0.58f).coerceAtLeast(1f)
+        val rayRadius = radius.coerceAtLeast(1f)
+        val coreBrush = Brush.radialGradient(
+            colors = listOf(rayColor.copy(alpha = rayAlpha * 1.4f), Color.Transparent),
+            center = center,
+            radius = coreRadius
+        )
+        val rayBrush = Brush.radialGradient(
+            colors = listOf(rayColor.copy(alpha = rayAlpha), Color.Transparent),
+            center = center,
+            radius = rayRadius
+        )
 
         drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(rayColor.copy(alpha = rayAlpha * 1.4f), Color.Transparent),
-                center = center,
-                radius = size.minDimension * 0.58f
-            ),
-            radius = size.minDimension * 0.58f,
+            brush = coreBrush,
+            radius = coreRadius,
             center = center
         )
 
         rotate(degrees = angle, pivot = center) {
             val rayCount = 12
             val sweep = 13f
+            val arcTopLeft = Offset(center.x - rayRadius, center.y - rayRadius)
+            val arcSize = Size(rayRadius * 2f, rayRadius * 2f)
             for (i in 0 until rayCount) {
                 drawArc(
-                    brush = Brush.radialGradient(
-                        colors = listOf(rayColor.copy(alpha = rayAlpha), Color.Transparent),
-                        center = center,
-                        radius = radius
-                    ),
+                    brush = rayBrush,
                     startAngle = i * (360f / rayCount),
                     sweepAngle = sweep,
                     useCenter = true,
-                    topLeft = Offset(center.x - radius, center.y - radius),
-                    size = Size(radius * 2f, radius * 2f)
+                    topLeft = arcTopLeft,
+                    size = arcSize
                 )
             }
         }
@@ -1252,6 +1261,8 @@ fun CelebrationConfettiOverlay(modifier: Modifier = Modifier) {
         label = "confetti_clock"
     )
 
+    val diamondPath = remember { Path() }
+
     Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -1273,14 +1284,15 @@ fun CelebrationConfettiOverlay(modifier: Modifier = Modifier) {
                     0 -> drawRect(col, topLeft = Offset(x - sz * 0.65f, y - sz * 0.35f), size = Size(sz * 1.3f, sz * 0.7f))
                     1 -> drawCircle(col, radius = sz * 0.45f, center = Offset(x, y))
                     else -> {
-                        val diamond = Path().apply {
+                        diamondPath.reset()
+                        diamondPath.apply {
                             moveTo(x, y - sz * 0.6f)
                             lineTo(x + sz * 0.5f, y)
                             lineTo(x, y + sz * 0.6f)
                             lineTo(x - sz * 0.5f, y)
                             close()
                         }
-                        drawPath(diamond, col)
+                        drawPath(diamondPath, col)
                     }
                 }
             }

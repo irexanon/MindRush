@@ -29,9 +29,30 @@ import me.mindrush.ui.audio.GameSoundEngine
 object AdMobManager {
     private const val TAG = "MindRushAdMob"
 
-    // Official Google AdMob Test Ad Unit IDs (Swap with live Ad Unit IDs for Play Store release)
-    const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"
-    const val REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
+    // Default Google AdMob Test Ad Unit IDs (automatically overridden when ADMOB_INTERSTITIAL_UNIT_ID / ADMOB_REWARDED_UNIT_ID are set in Secrets / .env)
+    private const val TEST_INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"
+    private const val TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
+
+    val INTERSTITIAL_AD_UNIT_ID: String
+        get() = resolveUnitId(
+            configured = runCatching { me.mindrush.BuildConfig.ADMOB_INTERSTITIAL_UNIT_ID }.getOrDefault(""),
+            fallbackTestId = TEST_INTERSTITIAL_AD_UNIT_ID
+        )
+
+    val REWARDED_AD_UNIT_ID: String
+        get() = resolveUnitId(
+            configured = runCatching { me.mindrush.BuildConfig.ADMOB_REWARDED_UNIT_ID }.getOrDefault(""),
+            fallbackTestId = TEST_REWARDED_AD_UNIT_ID
+        )
+
+    private fun resolveUnitId(configured: String, fallbackTestId: String): String {
+        val trimmed = configured.trim()
+        return if (trimmed.startsWith("ca-app-pub-") && trimmed.contains("/")) {
+            trimmed
+        } else {
+            fallbackTestId
+        }
+    }
 
     private var isInitialized = false
     private var interstitialAd: InterstitialAd? = null

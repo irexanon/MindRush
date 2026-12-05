@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -14,10 +16,24 @@ android {
     applicationId = "com.mindrush"
     minSdk = 24
     targetSdk = 36
-    versionCode = 3
-    versionName = "2.1"
+    versionCode = 4
+    versionName = "2.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    val envProps = Properties().apply {
+      val envFile = rootProject.file(".env")
+      if (envFile.exists()) {
+        envFile.inputStream().use { load(it) }
+      }
+    }
+    val rawAdMobAppId = (envProps.getProperty("ADMOB_APP_ID") ?: System.getenv("ADMOB_APP_ID") ?: "").trim()
+    val resolvedAdMobAppId = if (rawAdMobAppId.startsWith("ca-app-pub-") && rawAdMobAppId.contains("~")) {
+      rawAdMobAppId
+    } else {
+      "ca-app-pub-3940256099942544~3347511713"
+    }
+    manifestPlaceholders["ADMOB_APP_ID"] = resolvedAdMobAppId
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

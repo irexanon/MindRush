@@ -235,6 +235,7 @@ fun SequenceLeaderGameCanvas(
 @Composable
 fun ConcentrationGameCanvas(
     roundSeed: Long,
+    colorblindMode: Boolean,
     onAnswer: (Boolean, Long) -> Unit
 ) {
     val stage = LocalAdaptiveStageMetrics.current
@@ -251,7 +252,11 @@ fun ConcentrationGameCanvas(
 
     val board = boards[bIndex % boards.size]
     val glyphs = listOf("★", "▲", "◆", "●", "✚", "⚡")
-    val cardColors = listOf(CoralHero, SkyPrimary, MintSuccess, MemoryViolet, TrophyGold, CoralHeroDark)
+    val cardColors = if (colorblindMode) {
+        listOf(SkyPrimary, ColorblindAmber, MemoryViolet, Color(0xFF00796B), Color(0xFFD84315), SkyPrimaryDark)
+    } else {
+        listOf(CoralHero, SkyPrimary, MintSuccess, MemoryViolet, TrophyGold, CoralHeroDark)
+    }
 
     LaunchedEffect(roundSeed, bIndex) {
         isPeeking = true

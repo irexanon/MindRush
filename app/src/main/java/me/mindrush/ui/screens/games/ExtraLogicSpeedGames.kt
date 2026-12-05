@@ -760,6 +760,7 @@ fun StopTheBarGameCanvas(
 @Composable
 fun WhackTheSignalGameCanvas(
     roundSeed: Long,
+    colorblindMode: Boolean,
     onAnswer: (Boolean, Long) -> Unit
 ) {
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
@@ -776,6 +777,10 @@ fun WhackTheSignalGameCanvas(
 
     val stage = LocalAdaptiveStageMetrics.current
     val gridWidth = stage.boardSizeWithHeader
+    val targetFill = if (colorblindMode) SkyPrimary else MintSuccess
+    val targetBorder = if (colorblindMode) SkyPrimaryDark else MintSuccessDark
+    val trapFill = if (colorblindMode) TrophyGoldDark else CoralHero
+    val trapBorder = if (colorblindMode) GoldText else CoralHeroDark
 
     Column(
         modifier = Modifier
@@ -785,9 +790,9 @@ fun WhackTheSignalGameCanvas(
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Text(
-            text = "TAP GREEN · AVOID RED",
+            text = if (colorblindMode) "TAP BOLT (⚡) · AVOID CROSS (✕)" else "TAP GREEN (⚡) · AVOID RED (✕)",
             style = MaterialTheme.typography.labelLarge,
-            color = MintText,
+            color = if (colorblindMode) SkyText else MintText,
             letterSpacing = 1.1.sp
         )
         Column(
@@ -804,8 +809,8 @@ fun WhackTheSignalGameCanvas(
                         val isTarget = idx == targetCell
                         val isTrap = idx in trapCells
                         val bg = when {
-                            isTarget -> MintSuccess
-                            isTrap -> CoralHero
+                            isTarget -> targetFill
+                            isTrap -> trapFill
                             else -> StudioSurfaceSoft
                         }
                         Box(
@@ -816,7 +821,7 @@ fun WhackTheSignalGameCanvas(
                                 .background(bg)
                                 .border(
                                     2.dp,
-                                    if (isTarget) MintSuccessDark else if (isTrap) CoralHeroDark else StudioBorderSoft,
+                                    if (isTarget) targetBorder else if (isTrap) trapBorder else StudioBorderSoft,
                                     RoundedCornerShape(18.dp)
                                 )
                                 .clickable {
@@ -845,6 +850,7 @@ fun WhackTheSignalGameCanvas(
 @Composable
 fun QuickReflexGameCanvas(
     roundSeed: Long,
+    colorblindMode: Boolean,
     onAnswer: (Boolean, Long) -> Unit
 ) {
     val isPaused by rememberUpdatedState(LocalRoundPaused.current)
@@ -865,6 +871,8 @@ fun QuickReflexGameCanvas(
     }
 
     val stage = LocalAdaptiveStageMetrics.current
+    val goColor = if (colorblindMode) SkyPrimary else MintSuccess
+    val goLipColor = if (colorblindMode) SkyPrimaryDark else MintSuccessDark
 
     Column(
         modifier = Modifier
@@ -881,7 +889,7 @@ fun QuickReflexGameCanvas(
                 else -> "TAP GO NOW!"
             },
             style = MaterialTheme.typography.labelLarge,
-            color = if (lightStage == 2) MintText else CoralHero,
+            color = if (lightStage == 2) (if (colorblindMode) SkyText else MintText) else CoralHero,
             letterSpacing = 1.2.sp
         )
 
@@ -894,18 +902,27 @@ fun QuickReflexGameCanvas(
             verticalAlignment = Alignment.CenterVertically
         ) {
             listOf(
-                Triple(0, CoralHero, "RED"),
-                Triple(1, TrophyGold, "AMBER"),
-                Triple(2, MintSuccess, "GREEN")
-            ).forEach { (s, color, _) ->
+                Triple(0, CoralHero, "STOP"),
+                Triple(1, TrophyGold, "SET"),
+                Triple(2, goColor, "GO!")
+            ).forEach { (s, color, label) ->
                 val active = lightStage == s
                 Box(
                     modifier = Modifier
-                        .size(if (stage.isShort) 52.dp else 64.dp)
+                        .size(if (stage.isShort) 54.dp else 64.dp)
                         .clip(CircleShape)
                         .background(if (active) color else color.copy(alpha = 0.22f))
-                        .border(2.dp, if (active) Color.White else Color.Transparent, CircleShape)
-                )
+                        .border(2.dp, if (active) Color.White else Color.Transparent, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        fontFamily = TelemetryMonoFont,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (active) Color.White else Color.White.copy(alpha = 0.35f)
+                    )
+                }
             }
         }
 
@@ -919,8 +936,8 @@ fun QuickReflexGameCanvas(
                 }
                 qIndex += 1
             },
-            faceColor = if (lightStage == 2) MintSuccess else StudioSurfaceSoft,
-            lipColor = if (lightStage == 2) MintSuccessDark else StudioShadowLip,
+            faceColor = if (lightStage == 2) goColor else StudioSurfaceSoft,
+            lipColor = if (lightStage == 2) goLipColor else StudioShadowLip,
             cornerRadius = 28.dp,
             depth = 5.dp,
             modifier = Modifier

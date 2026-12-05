@@ -109,10 +109,12 @@ jobs:
           name: mindrush-ios-kmp-xcode-build
           path: iosApp/artifacts/
 
-      - name: Publish iOS Release Assets on tag push
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish iOS Release Assets
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.2.0' }}
+          name: "MindRush ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.2.0' }} (Android & iOS Release)"
           files: |
             iosApp/artifacts/MindRush-iPhone-unsigned.ipa
             iosApp/artifacts/MindRush-Simulator.app.zip

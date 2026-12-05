@@ -118,9 +118,18 @@ class MindRushCloudManager(private val appContext: Context) {
     private val _cloudUserState = MutableStateFlow(buildUserState(auth?.currentUser))
     val cloudUserState: StateFlow<CloudUserState> = _cloudUserState.asStateFlow()
 
+    private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+        _cloudUserState.value = buildUserState(firebaseAuth.currentUser)
+    }
+
     init {
-        auth?.addAuthStateListener { firebaseAuth ->
-            _cloudUserState.value = buildUserState(firebaseAuth.currentUser)
+        auth?.addAuthStateListener(authStateListener)
+    }
+
+    fun unregister() {
+        try {
+            auth?.removeAuthStateListener(authStateListener)
+        } catch (_: Exception) {
         }
     }
 

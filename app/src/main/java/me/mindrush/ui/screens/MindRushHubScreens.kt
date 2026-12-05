@@ -1,9 +1,13 @@
 package me.mindrush.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -251,14 +255,40 @@ fun MindRushApp(
     var replayOnboarding by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var activeSubScreen by rememberSaveable { mutableStateOf(HubSubScreen.NONE) }
+    var previousSubScreen by rememberSaveable { mutableStateOf(HubSubScreen.NONE) }
     var trainingInitialAxisFilter by rememberSaveable { mutableStateOf<CognitiveAxis?>(null) }
     var inspectedBriefingGameId by rememberSaveable { mutableStateOf<Int?>(null) } // -1 = Grade Exam
     var showEditIdentityFromSettings by remember { mutableStateOf(false) }
     var isLoadingRewardedAd by remember { mutableStateOf(false) }
     var showLiveMatchSignInDialog by remember { mutableStateOf(false) }
     var pendingLiveMatchGameAfterSignIn by remember { mutableStateOf<MiniGameType?>(null) }
+    var lastPreGameAdTriggerMs by remember { mutableStateOf(0L) }
+
+    fun navigateToSubScreen(target: HubSubScreen) {
+        if (target == HubSubScreen.NONE) {
+            activeSubScreen = HubSubScreen.NONE
+            previousSubScreen = HubSubScreen.NONE
+        } else {
+            if (activeSubScreen != HubSubScreen.NONE && activeSubScreen != target) {
+                previousSubScreen = activeSubScreen
+            }
+            activeSubScreen = target
+        }
+    }
+
+    fun popSubScreen() {
+        if (previousSubScreen != HubSubScreen.NONE) {
+            activeSubScreen = previousSubScreen
+            previousSubScreen = HubSubScreen.NONE
+        } else {
+            activeSubScreen = HubSubScreen.NONE
+        }
+    }
 
     fun runWithPreGameAd(onProceed: () -> Unit) {
+        val now = me.mindrush.model.PlatformTime.nanoTime() / 1_000_000L
+        if (now - lastPreGameAdTriggerMs < 600L) return
+        lastPreGameAdTriggerMs = now
         AdMobManager.showPreGameInterstitial(
             context = context,
             onProceed = onProceed
@@ -400,79 +430,86 @@ fun MindRushApp(
                 )
             }
             activeSubScreen != HubSubScreen.NONE -> {
-                when (activeSubScreen) {
-                    HubSubScreen.BRAIN_RADAR -> BrainRadarDetailScreen(
-                        profile = profile,
-                        onBack = { activeSubScreen = HubSubScreen.NONE },
-                        onTrainAxis = { axis ->
-                            activeSubScreen = HubSubScreen.NONE
-                            trainingInitialAxisFilter = axis
-                            selectedTab = HubTab.TRAINING.ordinal
-                        }
-                    )
-                    HubSubScreen.ANIMAL_GRADES -> AnimalGradesDetailScreen(
-                        profile = profile,
-                        onBack = { activeSubScreen = HubSubScreen.NONE },
-                        onStartRankUpExam = {
-                            activeSubScreen = HubSubScreen.NONE
-                            inspectedBriefingGameId = -1
-                        }
-                    )
-                    HubSubScreen.INSIGHTS -> InsightsDetailScreen(
-                        profile = profile,
-                        dailyActivity = dailyActivity,
-                        onBack = { activeSubScreen = HubSubScreen.NONE },
-                        onOpenBrainRadar = { activeSubScreen = HubSubScreen.BRAIN_RADAR }
-                    )
-                    HubSubScreen.MATCH_HISTORY -> MatchHistoryDetailScreen(
-                        profile = profile,
-                        recentMatches = history,
-                        onBack = { activeSubScreen = HubSubScreen.NONE },
-                        onStartQuickMatch = {
-                            if (cloudUser.isSignedIn) {
-                                activeSubScreen = HubSubScreen.NONE
-                                requestLiveMatch(null)
-                            } else {
-                                requestLiveMatch(null)
+                AnimatedContent(
+                    targetState = activeSubScreen,
+                    transitionSpec = {
+                        (fadeIn(tween(190)) + scaleIn(initialScale = 0.98f, animationSpec = tween(190))) togetherWith
+                            fadeOut(tween(130))
+                    },
+                    label = "hub_subscreen_transition"
+                ) { subScreen ->
+                    when (subScreen) {
+                        HubSubScreen.BRAIN_RADAR -> BrainRadarDetailScreen(
+                            profile = profile,
+                            onBack = { popSubScreen() },
+                            onTrainAxis = { axis ->
+                                navigateToSubScreen(HubSubScreen.NONE)
+                                trainingInitialAxisFilter = axis
+                                selectedTab = HubTab.TRAINING.ordinal
                             }
-                        }
-                    )
-                    HubSubScreen.SETTINGS -> SettingsDetailScreen(
-                        profile = profile,
-                        cloudUser = cloudUser,
-                        isOnline = isOnline,
-                        themeMode = themeMode,
-                        soundEnabled = !soundMuted,
-                        musicEnabled = musicEnabled,
-                        hapticsEnabled = hapticsEnabled,
-                        autoSkipHowTo = autoSkipHowTo,
-                        onBack = { activeSubScreen = HubSubScreen.NONE },
-                        onSelectThemeMode = { viewModel.setThemeMode(it) },
-                        onToggleSound = { viewModel.toggleSoundMuted() },
-                        onToggleMusic = { viewModel.toggleMusicEnabled() },
-                        onToggleHaptics = { viewModel.toggleHapticsEnabled() },
-                        onToggleAutoSkipHowTo = { viewModel.toggleAutoSkipHowTo() },
-                        onToggleColorblind = { viewModel.toggleColorblindMode() },
-                        onEditProfile = { showEditIdentityFromSettings = true },
-                        onGoogleSignIn = { viewModel.signInWithGoogle(context) },
-                        onGoogleSignOut = { viewModel.signOutGoogle(context) },
-                        onReplayTutorial = {
-                            activeSubScreen = HubSubScreen.NONE
-                            replayOnboarding = true
-                        },
-                        onResetProgress = { viewModel.resetLocalProgress() }
-                    )
-                    HubSubScreen.CUSTOM_MIX -> CustomMixScreen(
-                        profile = profile,
-                        onBack = { activeSubScreen = HubSubScreen.NONE },
-                        onStartCustomMix = { axis, pace ->
-                            activeSubScreen = HubSubScreen.NONE
-                            runWithPreGameAd {
-                                viewModel.startCustomBattle(focusAxis = axis, pace = pace)
+                        )
+                        HubSubScreen.ANIMAL_GRADES -> AnimalGradesDetailScreen(
+                            profile = profile,
+                            onBack = { popSubScreen() },
+                            onStartRankUpExam = {
+                                navigateToSubScreen(HubSubScreen.NONE)
+                                inspectedBriefingGameId = -1
                             }
-                        }
-                    )
-                    HubSubScreen.NONE -> Unit
+                        )
+                        HubSubScreen.INSIGHTS -> InsightsDetailScreen(
+                            profile = profile,
+                            dailyActivity = dailyActivity,
+                            onBack = { popSubScreen() },
+                            onOpenBrainRadar = { navigateToSubScreen(HubSubScreen.BRAIN_RADAR) }
+                        )
+                        HubSubScreen.MATCH_HISTORY -> MatchHistoryDetailScreen(
+                            profile = profile,
+                            recentMatches = history,
+                            onBack = { popSubScreen() },
+                            onStartQuickMatch = {
+                                navigateToSubScreen(HubSubScreen.NONE)
+                                runWithPreGameAd {
+                                    viewModel.startBattleSession(SessionMode.QUICK_MATCH)
+                                }
+                            }
+                        )
+                        HubSubScreen.SETTINGS -> SettingsDetailScreen(
+                            profile = profile,
+                            cloudUser = cloudUser,
+                            isOnline = isOnline,
+                            themeMode = themeMode,
+                            soundEnabled = !soundMuted,
+                            musicEnabled = musicEnabled,
+                            hapticsEnabled = hapticsEnabled,
+                            autoSkipHowTo = autoSkipHowTo,
+                            onBack = { popSubScreen() },
+                            onSelectThemeMode = { viewModel.setThemeMode(it) },
+                            onToggleSound = { viewModel.toggleSoundMuted() },
+                            onToggleMusic = { viewModel.toggleMusicEnabled() },
+                            onToggleHaptics = { viewModel.toggleHapticsEnabled() },
+                            onToggleAutoSkipHowTo = { viewModel.toggleAutoSkipHowTo() },
+                            onToggleColorblind = { viewModel.toggleColorblindMode() },
+                            onEditProfile = { showEditIdentityFromSettings = true },
+                            onGoogleSignIn = { viewModel.signInWithGoogle(context) },
+                            onGoogleSignOut = { viewModel.signOutGoogle(context) },
+                            onReplayTutorial = {
+                                navigateToSubScreen(HubSubScreen.NONE)
+                                replayOnboarding = true
+                            },
+                            onResetProgress = { viewModel.resetLocalProgress() }
+                        )
+                        HubSubScreen.CUSTOM_MIX -> CustomMixScreen(
+                            profile = profile,
+                            onBack = { popSubScreen() },
+                            onStartCustomMix = { axis, pace ->
+                                navigateToSubScreen(HubSubScreen.NONE)
+                                runWithPreGameAd {
+                                    viewModel.startCustomBattle(focusAxis = axis, pace = pace)
+                                }
+                            }
+                        )
+                        HubSubScreen.NONE -> Unit
+                    }
                 }
             }
             else -> {
@@ -517,7 +554,7 @@ fun MindRushApp(
                                 onOpenBriefing = { inspectedBriefingGameId = it },
                                 onReplayOnboarding = { replayOnboarding = true },
                                 onSelectTab = { selectedTab = it.ordinal },
-                                onOpenSubScreen = { activeSubScreen = it },
+                                onOpenSubScreen = { navigateToSubScreen(it) },
                                 onRequestLiveMatch = { requestLiveMatch(null) },
                                 onQuickSignIn = { viewModel.signInWithGoogle(context) },
                                 onTriggerRewardedUnlock = ::triggerRewardedUnlock,
@@ -555,7 +592,7 @@ fun MindRushApp(
                                 onOpenBriefing = { inspectedBriefingGameId = it },
                                 onReplayOnboarding = { replayOnboarding = true },
                                 onSelectTab = { selectedTab = it.ordinal },
-                                onOpenSubScreen = { activeSubScreen = it },
+                                onOpenSubScreen = { navigateToSubScreen(it) },
                                 onRequestLiveMatch = { requestLiveMatch(null) },
                                 onQuickSignIn = { viewModel.signInWithGoogle(context) },
                                 onTriggerRewardedUnlock = ::triggerRewardedUnlock,
@@ -776,25 +813,26 @@ private fun RedesignFloatingBottomNavBar(
             HubTab.entries.forEachIndexed { idx, tab ->
                 val selected = idx == selectedIndex
                 if (selected) {
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .defaultMinSize(minWidth = 56.dp, minHeight = 48.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelect(idx) }
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
                             .testTag("nav_tab_${tab.name.lowercase()}"),
-                        contentAlignment = Alignment.Center
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Box(
                             modifier = Modifier
-                                .offset(y = (-2).dp)
-                                .size(44.dp)
+                                .size(38.dp)
                                 .shadow(
-                                    elevation = 8.dp,
-                                    shape = RoundedCornerShape(14.dp),
+                                    elevation = 7.dp,
+                                    shape = RoundedCornerShape(12.dp),
                                     ambientColor = CoralHero.copy(alpha = 0.36f),
                                     spotColor = CoralHero.copy(alpha = 0.36f)
                                 )
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(CoralHero),
                             contentAlignment = Alignment.Center
                         ) {
@@ -802,14 +840,23 @@ private fun RedesignFloatingBottomNavBar(
                                 imageVector = tab.icon,
                                 contentDescription = tab.label,
                                 tint = Color.White,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = tab.label,
+                            fontFamily = BodyFont,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = CoralHero,
+                            maxLines = 1
+                        )
                     }
                 } else {
                     Column(
                         modifier = Modifier
-                            .defaultMinSize(minWidth = 54.dp, minHeight = 48.dp)
+                            .defaultMinSize(minWidth = 56.dp, minHeight = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { onSelect(idx) }
                             .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -827,7 +874,7 @@ private fun RedesignFloatingBottomNavBar(
                         Text(
                             text = tab.label,
                             fontFamily = BodyFont,
-                            fontSize = 10.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = InkSecondary,
                             maxLines = 1
@@ -866,10 +913,11 @@ private fun ArenaHomeTab(
     val nextGrade = AnimalGrade.entries.getOrNull(grade.gradeIndex + 1)
     val currentMinExp = grade.requiredExp
     val nextMinExp = nextGrade?.requiredExp ?: (currentMinExp + 2000)
-    val gradeProgress = if (nextGrade == null) 1f else {
-        ((profile.experience - currentMinExp).toFloat() / (nextMinExp - currentMinExp).coerceAtLeast(1)).coerceIn(0.06f, 1f)
+    val rawGradeProgress = if (nextGrade == null) 1f else {
+        ((profile.experience - currentMinExp).toFloat() / (nextMinExp - currentMinExp).coerceAtLeast(1)).coerceIn(0f, 1f)
     }
-    val gradePct = (gradeProgress * 100).roundToInt()
+    val gradeProgress = if (rawGradeProgress > 0f) rawGradeProgress.coerceIn(0.06f, 1f) else 0f
+    val gradePct = (rawGradeProgress * 100).roundToInt()
 
     val (todayEpoch, _) = remember { MindRushRepository.currentLocalDayEpochAndWeekday() }
     val dailyDoneToday = profile.lastDailySeedDay == todayEpoch
@@ -886,17 +934,17 @@ private fun ArenaHomeTab(
         axes.minByOrNull { it.second }?.first ?: CognitiveAxis.OBSERVATION
     }
 
-    val pickAGameList = remember {
+    val pickAGameList = remember(unlockedGameIds) {
         listOf(
-            MiniGameType.HIGH_OR_LOW,
             MiniGameType.FLICK_MASTER,
             MiniGameType.SIMPLICITY,
-            MiniGameType.BIRD_WATCHING,
-            MiniGameType.CONCENTRATION,
             MiniGameType.TOUCH_THE_NUMBER,
             MiniGameType.COLOR_OF_DECEPTION,
-            MiniGameType.OPERATIONS
-        )
+            MiniGameType.OPERATIONS,
+            MiniGameType.HIGH_OR_LOW,
+            MiniGameType.BIRD_WATCHING,
+            MiniGameType.CONCENTRATION
+        ).sortedByDescending { it.originalId in unlockedGameIds }
     }
 
     Box(
@@ -1009,7 +1057,7 @@ private fun ArenaHomeTab(
                                                 else -> "GUEST"
                                             },
                                             fontFamily = TelemetryMonoFont,
-                                            fontSize = 8.sp,
+                                            fontSize = 9.5.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = when {
                                                 !isOnline -> CoralTextDark
@@ -1077,11 +1125,11 @@ private fun ArenaHomeTab(
 
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .shadow(3.dp, RoundedCornerShape(11.dp))
-                                .clip(RoundedCornerShape(11.dp))
+                                .size(48.dp)
+                                .shadow(3.dp, RoundedCornerShape(13.dp))
+                                .clip(RoundedCornerShape(13.dp))
                                 .background(StudioSurfaceWhite)
-                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(11.dp))
+                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(13.dp))
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     onOpenSettings()
@@ -1092,7 +1140,7 @@ private fun ArenaHomeTab(
                                 imageVector = Icons.Filled.Settings,
                                 contentDescription = "Settings",
                                 tint = InkPrimary,
-                                modifier = Modifier.size(17.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
@@ -1333,7 +1381,7 @@ private fun ArenaHomeTab(
                                                 else -> "PRACTICE · 3 ROUNDS"
                                             },
                                             fontFamily = BodyFont,
-                                            fontSize = 9.sp,
+                                            fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = HeroCardInk,
                                             letterSpacing = 0.4.sp
@@ -1375,7 +1423,7 @@ private fun ArenaHomeTab(
                                 shadowElevation = 4.dp,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .defaultMinSize(minHeight = 42.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(RoundedCornerShape(50))
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
@@ -1414,7 +1462,7 @@ private fun ArenaHomeTab(
                                 shadowElevation = 3.dp,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .defaultMinSize(minHeight = 42.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(RoundedCornerShape(50))
                                     .clickable {
                                         GameSoundEngine.playButtonClick()

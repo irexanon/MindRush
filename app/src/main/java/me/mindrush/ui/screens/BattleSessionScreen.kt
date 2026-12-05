@@ -174,13 +174,19 @@ fun BattleSessionScreen(
     val haptic = LocalHapticFeedback.current
     val shakeOffset = remember { Animatable(0f) }
 
-    // Gentle haptic feedback on wrong answers (no heavy canvas shake)
+    // Distinct haptic feedback + quick micro-shake on wrong answers
     LaunchedEffect(session.answerEventCounter) {
         if (session.stage == BattleStage.ACTIVE_ROUND && session.answerEventCounter > 0) {
             if (session.lastAnswerWasCorrect == false) {
                 if (GameSoundEngine.isHapticsEnabled) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
+                shakeOffset.snapTo(0f)
+                shakeOffset.animateTo(-12f, tween(45))
+                shakeOffset.animateTo(10f, tween(50))
+                shakeOffset.animateTo(-7f, tween(45))
+                shakeOffset.animateTo(4f, tween(45))
+                shakeOffset.animateTo(0f, tween(55))
             } else if (session.lastAnswerWasCorrect == true) {
                 if (GameSoundEngine.isHapticsEnabled) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -320,7 +326,7 @@ private fun LiveMatchmakingStage(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(StudioSurfaceWhite)
                     .border(1.dp, StudioBorderSoft, CircleShape)
@@ -353,7 +359,7 @@ private fun LiveMatchmakingStage(
                 )
             }
 
-            Spacer(modifier = Modifier.size(44.dp))
+            Spacer(modifier = Modifier.size(48.dp))
         }
 
         Column(
@@ -450,7 +456,7 @@ private fun LiveMatchmakingStage(
                         Text(
                             text = profile.name,
                             fontFamily = DisplayFont,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkPrimary,
                             maxLines = 1,
@@ -501,13 +507,14 @@ private fun LiveMatchmakingStage(
                             Text(
                                 text = session.rival.name,
                                 fontFamily = DisplayFont,
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkPrimary,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "LIVE CHALLENGER",
+                                text = "CHALLENGER",
                                 fontFamily = TelemetryMonoFont,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
@@ -531,7 +538,7 @@ private fun LiveMatchmakingStage(
                                 )
                             }
                             Text(
-                                text = "Finding Opponent",
+                                text = "Searching...",
                                 fontFamily = DisplayFont,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
@@ -541,11 +548,12 @@ private fun LiveMatchmakingStage(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Matching now...",
+                                text = "Matching skill...",
                                 fontFamily = BodyFont,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = CoralTextDark
+                                color = CoralTextDark,
+                                maxLines = 1
                             )
                         }
                     }
@@ -589,7 +597,7 @@ private fun MatchBriefingStage(
     val playerGrade = AnimalGrade.fromIndex(profile.gradeIndex)
     val rival = session.rival
     val modeLabel = when (session.mode) {
-        SessionMode.LIVE_MATCH -> if (session.isLiveRealOpponent) "LIVE 1v1 · ONLINE RIVAL" else "LIVE ARENA · ADAPTIVE RIVAL"
+        SessionMode.LIVE_MATCH -> "LIVE 1v1 ARENA"
         SessionMode.DAILY_WORKOUT -> "DAILY WORKOUT"
         SessionMode.CUSTOM_MIX -> session.focusAxis?.let { "CUSTOM · ${it.label.uppercase()}" } ?: "CUSTOM MIX"
         else -> "QUICK MATCH"
@@ -611,7 +619,7 @@ private fun MatchBriefingStage(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(StudioSurfaceWhite)
                     .border(1.dp, StudioBorderSoft, CircleShape)
@@ -644,7 +652,7 @@ private fun MatchBriefingStage(
                 )
             }
 
-            Spacer(modifier = Modifier.size(44.dp))
+            Spacer(modifier = Modifier.size(48.dp))
         }
 
         // Compact You vs Challenger matchup strip
@@ -822,7 +830,7 @@ private fun MatchBriefingStage(
                                     Text(
                                         text = "R${idx + 1}",
                                         fontFamily = TelemetryMonoFont,
-                                        fontSize = 8.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isFirst) Color.White else InverseSurfaceContent
                                     )
@@ -995,8 +1003,7 @@ private fun HowToBriefingStage(
     } else null
 
     var demoStep by remember(session.seed, session.currentRoundIndex, game) { mutableIntStateOf(0) }
-    var elapsedHowToMs by remember(session.seed, session.currentRoundIndex, game) { mutableIntStateOf(0) }
-    val totalHowToMs = ScoringEngine.HOWTO_TIME_LIMIT_SEC * 1000
+    val smoothBarFraction by viewModel.howToProgressFractionState.collectAsStateWithLifecycle()
 
     LaunchedEffect(session.seed, session.currentRoundIndex, game, session.isPaused) {
         if (session.isPaused) return@LaunchedEffect
@@ -1005,8 +1012,6 @@ private fun HowToBriefingStage(
             demoStep = (demoStep + 1) % 6
         }
     }
-
-    val smoothBarFraction = 1f
 
     // Brain Wars BattleGameLayer: Top HUD is already mounted while the 5.0s How-To overlay sits over the arena stage
     Column(modifier = Modifier.fillMaxSize()) {
@@ -1160,12 +1165,24 @@ private fun ActiveRoundStage(
     val isSoundMuted by viewModel.soundMutedState.collectAsStateWithLifecycle()
     val isMusicEnabled by viewModel.musicEnabledState.collectAsStateWithLifecycle()
     val isHapticsEnabled by viewModel.hapticsEnabledState.collectAsStateWithLifecycle()
-    val isFinalCountdownUrgent = session.roundTimeRemainingSec in 0.05f..3.0f &&
+    val liveTimeRemainingSec by viewModel.roundTimeRemainingSecState.collectAsStateWithLifecycle()
+    val liveElapsedMs by viewModel.activeRoundElapsedMsState.collectAsStateWithLifecycle()
+    val isFinalCountdownUrgent = liveTimeRemainingSec in 0.05f..3.0f &&
         !session.isPaused &&
         !session.isReadyGoOverlayVisible &&
         !session.isTimesUpOverlayVisible
 
-    val urgentGlowAlpha = 0f
+    val urgentPulseTransition = rememberInfiniteTransition(label = "urgent_border_glow")
+    val pulsingAlpha by urgentPulseTransition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 0.78f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(260, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "urgent_border_alpha"
+    )
+    val urgentGlowAlpha = if (isFinalCountdownUrgent) pulsingAlpha else 0f
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -1174,7 +1191,7 @@ private fun ActiveRoundStage(
                 playerScore = session.playerRoundScore,
                 rivalName = session.rival?.name,
                 rivalScore = session.rivalRoundScore,
-                timeRemainingSec = session.roundTimeRemainingSec,
+                timeRemainingSec = liveTimeRemainingSec,
                 totalDurationSec = ScoringEngine.TRAINING_TIME_LIMIT_SEC.toFloat(),
                 comboCount = session.currentCombo,
                 speedBonusTotal = session.speedBonusAccum,
@@ -1198,7 +1215,7 @@ private fun ActiveRoundStage(
             ) {
                 CompositionLocalProvider(
                     LocalRoundPaused provides (session.isPaused || session.isReadyGoOverlayVisible || session.isTimesUpOverlayVisible),
-                    LocalRoundElapsedMs provides session.activeRoundElapsedMs
+                    LocalRoundElapsedMs provides liveElapsedMs
                 ) {
                     MiniGameStageDispatcher(
                         gameType = session.activeGameType,
@@ -1385,6 +1402,29 @@ private fun ActiveRoundStage(
                             }
                         }
 
+                        if (!session.isLiveRealOpponent) {
+                            Tactile3DButton(
+                                onClick = { viewModel.restartCurrentRound() },
+                                faceColor = StudioSurfaceWhite,
+                                lipColor = StudioShadowLip,
+                                borderColor = StudioBorderSoft,
+                                cornerRadius = 16.dp,
+                                depth = 3.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("pause_restart_round_button")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(Icons.Filled.Refresh, contentDescription = null, tint = CoralHero, modifier = Modifier.size(19.dp))
+                                    Text("Restart Round", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                                }
+                            }
+                        }
+
                         Tactile3DButton(
                             onClick = { viewModel.toggleSoundMuted() },
                             faceColor = StudioSurfaceSoft,
@@ -1546,7 +1586,7 @@ private fun BattleResultStage(
                 performanceFraction = ((result?.playerTotalScore ?: 0) / 520f).coerceIn(0.06f, 0.96f),
                 minLabel = "0",
                 maxLabel = "520+",
-                calloutHeadline = if (isWin) "You beat ${session.rival?.name ?: "Rival"} (AI Bot)!" else "Great effort against ${session.rival?.name ?: "Bot"}!",
+                calloutHeadline = if (isWin) "You beat ${session.rival?.name ?: "Challenger"}!" else "Great effort against ${session.rival?.name ?: "Challenger"}!",
                 calloutSubtitle = if (isWin) {
                     "Score: ${result?.playerTotalScore ?: 0} vs ${result?.rivalTotalScore ?: 0}  •  Speed $reactionLabel"
                 } else {
@@ -1713,128 +1753,133 @@ private fun SoloResultStage(
     }
     val reactionLabel = round?.avgReactionTimeMs?.takeIf { it > 0L }?.let { "${it}ms" } ?: "—"
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Header Badge with Favorite Pin Toggle
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (result?.isNewRecord == true) {
+            CelebrationConfettiOverlay()
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            MiniGameArtworkCanvas(
-                gameType = game,
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(14.dp))
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(game.title, style = MaterialTheme.typography.titleLarge, color = InkPrimary)
-                Text("${game.primaryAxis.label} · Solo Sprint", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
-            }
-            if (result?.isNewRecord == true) {
+            // Header Badge with Favorite Pin Toggle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MiniGameArtworkCanvas(
+                    gameType = game,
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(game.title, style = MaterialTheme.typography.titleLarge, color = InkPrimary)
+                    Text("${game.primaryAxis.label} · Solo Sprint", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
+                }
+                if (result?.isNewRecord == true) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(TrophyGoldTint)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text("NEW BEST!", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = GoldText)
+                    }
+                }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(TrophyGoldTint)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(if (isFavorite) CoralSoftTint else StudioSurfaceWhite)
+                        .border(1.dp, if (isFavorite) CoralHero else StudioBorderSoft, CircleShape)
+                        .clickable {
+                            GameSoundEngine.playButtonClick()
+                            viewModel.toggleFavorite(game.originalId)
+                        }
+                        .testTag("solo_result_favorite_button"),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("NEW BEST!", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = GoldText)
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = "Favorite game",
+                        tint = if (isFavorite) CoralHero else InkMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (isFavorite) CoralSoftTint else StudioSurfaceWhite)
-                    .border(1.dp, if (isFavorite) CoralHero else StudioBorderSoft, CircleShape)
-                    .clickable {
-                        GameSoundEngine.playButtonClick()
-                        viewModel.toggleFavorite(game.originalId)
-                    }
-                    .testTag("solo_result_favorite_button"),
-                contentAlignment = Alignment.Center
+
+            PerformanceGaugeMeter(
+                performanceFraction = (score / 260f).coerceIn(0.05f, 0.96f),
+                minLabel = "0",
+                maxLabel = "260+",
+                calloutHeadline = when {
+                    score >= 220 -> "Amazing score!"
+                    score >= 150 -> "Super sharp and fast!"
+                    score >= 90 -> "Nice steady pace!"
+                    else -> "Good warm-up!"
+                },
+                calloutSubtitle = "Score: $score  •  ${round?.accuracyPercent ?: 0}% Correct  •  Speed $reactionLabel"
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = "Favorite game",
-                    tint = if (isFavorite) CoralHero else InkMuted,
-                    modifier = Modifier.size(20.dp)
-                )
+                ResultRewardPill("EXP", "+${result?.expEarned ?: 0}", VioletText, MemoryVioletTint, Modifier.weight(1f))
+                ResultRewardPill("ACCURACY", "${round?.accuracyPercent ?: 0}%", SkyText, SkySoftTint, Modifier.weight(1f))
+                ResultRewardPill("MAX COMBO", "${round?.maxCombo ?: 0}x", MintText, MintSoftTint, Modifier.weight(1f))
             }
-        }
 
-        PerformanceGaugeMeter(
-            performanceFraction = (score / 260f).coerceIn(0.05f, 0.96f),
-            minLabel = "0",
-            maxLabel = "260+",
-            calloutHeadline = when {
-                score >= 220 -> "Amazing score!"
-                score >= 150 -> "Super sharp and fast!"
-                score >= 90 -> "Nice steady pace!"
-                else -> "Good warm-up!"
-            },
-            calloutSubtitle = "Score: $score  •  ${round?.accuracyPercent ?: 0}% Correct  •  Speed $reactionLabel"
-        )
+            ScoreTrendLineChart(
+                points = recentScores,
+                highlightScore = recentScores.maxOrNull() ?: score
+            )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ResultRewardPill("EXP", "+${result?.expEarned ?: 0}", VioletText, MemoryVioletTint, Modifier.weight(1f))
-            ResultRewardPill("ACCURACY", "${round?.accuracyPercent ?: 0}%", SkyText, SkySoftTint, Modifier.weight(1f))
-            ResultRewardPill("MAX COMBO", "${round?.maxCombo ?: 0}x", MintText, MintSoftTint, Modifier.weight(1f))
-        }
+            PersonalMasteryComparisonCard(
+                accuracyPercent = round?.accuracyPercent ?: 0,
+                avgReactionMs = round?.avgReactionTimeMs ?: 0L,
+                summaryCaption = if (result?.isNewRecord == true) {
+                    "New personal best! Previous best: ${result.previousBest}"
+                } else {
+                    "Personal best for ${game.title}: ${maxOf(result?.previousBest ?: 0, score)}"
+                }
+            )
 
-        ScoreTrendLineChart(
-            points = recentScores,
-            highlightScore = recentScores.maxOrNull() ?: score
-        )
-
-        PersonalMasteryComparisonCard(
-            accuracyPercent = round?.accuracyPercent ?: 0,
-            avgReactionMs = round?.avgReactionTimeMs ?: 0L,
-            summaryCaption = if (result?.isNewRecord == true) {
-                "New personal best! Previous best: ${result.previousBest}"
-            } else {
-                "Personal best for ${game.title}: ${maxOf(result?.previousBest ?: 0, score)}"
-            }
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Tactile3DButton(
-                onClick = { viewModel.startSoloTraining(game, skipHowTo = true) },
-                faceColor = StudioSurfaceWhite,
-                lipColor = StudioShadowLip,
-                borderColor = StudioBorderSoft,
-                cornerRadius = 18.dp,
-                depth = 3.dp,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(54.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Play Again", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
-            }
-            Tactile3DButton(
-                onClick = { viewModel.exitSessionToHub() },
-                faceColor = CoralHero,
-                lipColor = CoralHeroDark,
-                cornerRadius = 18.dp,
-                depth = 4.dp,
-                modifier = Modifier
-                    .weight(1.2f)
-                    .height(54.dp)
-                    .testTag("solo_result_continue_button")
-            ) {
-                Text("Continue", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Tactile3DButton(
+                    onClick = { viewModel.startSoloTraining(game, skipHowTo = true) },
+                    faceColor = StudioSurfaceWhite,
+                    lipColor = StudioShadowLip,
+                    borderColor = StudioBorderSoft,
+                    cornerRadius = 18.dp,
+                    depth = 3.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(54.dp)
+                ) {
+                    Text("Play Again", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                }
+                Tactile3DButton(
+                    onClick = { viewModel.exitSessionToHub() },
+                    faceColor = CoralHero,
+                    lipColor = CoralHeroDark,
+                    cornerRadius = 18.dp,
+                    depth = 4.dp,
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .height(54.dp)
+                        .testTag("solo_result_continue_button")
+                ) {
+                    Text("Continue", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                }
             }
         }
     }

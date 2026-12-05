@@ -554,6 +554,7 @@ private data class OddTileProblem(
 @Composable
 fun OddOneOutGameCanvas(
     roundSeed: Long,
+    colorblindMode: Boolean,
     onAnswer: (Boolean, Long) -> Unit
 ) {
     val roundElapsedMs by rememberUpdatedState(LocalRoundElapsedMs.current)
@@ -565,7 +566,7 @@ fun OddOneOutGameCanvas(
     val violetCol = MemoryViolet
     val mintCol = MintSuccess
     val goldCol = TrophyGold
-    val problem = remember(roundSeed, qIndex, coralCol, skyCol, violetCol, mintCol, goldCol) {
+    val problem = remember(roundSeed, qIndex, colorblindMode, coralCol, skyCol, violetCol, mintCol, goldCol) {
         val rng = Random(roundSeed + qIndex * 2909L)
         val gridSize = if (qIndex >= 3) 4 else 3
         val total = gridSize * gridSize
@@ -579,7 +580,11 @@ fun OddOneOutGameCanvas(
             Icons.Filled.WbSunny,
             Icons.Filled.ChangeHistory
         )
-        val colors = listOf(coralCol, skyCol, violetCol, mintCol, goldCol)
+        val colors = if (colorblindMode) {
+            listOf(skyCol, goldCol, violetCol, Color(0xFFD84315))
+        } else {
+            listOf(coralCol, skyCol, violetCol, mintCol, goldCol)
+        }
         val baseIcon = icons[rng.nextInt(icons.size)]
         val baseColor = colors[rng.nextInt(colors.size)]
         val mode = rng.nextInt(2)
@@ -590,7 +595,15 @@ fun OddOneOutGameCanvas(
         } else {
             var oddColor = colors[rng.nextInt(colors.size)]
             while (oddColor == baseColor) oddColor = colors[rng.nextInt(colors.size)]
-            OddTileProblem(gridSize, oddIdx, baseIcon, baseIcon, baseColor, oddColor, 0f)
+            OddTileProblem(
+                gridSize = gridSize,
+                oddIndex = oddIdx,
+                baseIcon = baseIcon,
+                oddIcon = baseIcon,
+                baseColor = baseColor,
+                oddColor = oddColor,
+                oddRotation = if (colorblindMode) 45f else 0f
+            )
         }
     }
 

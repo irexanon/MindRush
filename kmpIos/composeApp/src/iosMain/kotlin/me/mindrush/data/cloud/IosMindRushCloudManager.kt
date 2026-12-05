@@ -140,6 +140,8 @@ class MindRushCloudManager(private val appContext: Context = Context()) {
 
     suspend fun cancelWaitingLiveMatch(matchId: String) = Unit
 
+    fun unregister() = Unit
+
     private fun loadPersistedCloudState(): CloudUserState {
         val isSignedIn = defaults.boolForKey("mindrush_ios_cloud_signed_in")
         if (!isSignedIn) return CloudUserState()
