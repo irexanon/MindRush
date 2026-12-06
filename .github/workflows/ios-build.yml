@@ -42,15 +42,29 @@ jobs:
         run: |
           gradle :composeApp:linkReleaseFrameworkIosArm64 :composeApp:linkReleaseFrameworkIosSimulatorArm64 --no-daemon
 
-      - name: Install XcodeGen & generate MindRush.xcodeproj
+      - name: Install XcodeGen, configure iOS AdMob IDs & generate MindRush.xcodeproj
         working-directory: iosApp
+        env:
+          ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+          ADMOB_IOS_INTERSTITIAL_UNIT_ID: ${{ secrets.ADMOB_IOS_INTERSTITIAL_UNIT_ID }}
+          ADMOB_IOS_REWARDED_UNIT_ID: ${{ secrets.ADMOB_IOS_REWARDED_UNIT_ID }}
         run: |
           if ! command -v xcodegen &> /dev/null; then
             brew install xcodegen
           fi
+          if [ -n "$ADMOB_IOS_APP_ID" ]; then
+            /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_IOS_APP_ID" MindRush/Info.plist
+          fi
+          if [ -n "$ADMOB_IOS_INTERSTITIAL_UNIT_ID" ]; then
+            /usr/libexec/PlistBuddy -c "Set :MindRushInterstitialAdUnitID $ADMOB_IOS_INTERSTITIAL_UNIT_ID" MindRush/Info.plist
+          fi
+          if [ -n "$ADMOB_IOS_REWARDED_UNIT_ID" ]; then
+            /usr/libexec/PlistBuddy -c "Set :MindRushRewardedAdUnitID $ADMOB_IOS_REWARDED_UNIT_ID" MindRush/Info.plist
+          fi
           mkdir -p Frameworks
           cp -R ../kmpIos/composeApp/build/bin/iosArm64/releaseFramework/ComposeApp.framework Frameworks/ComposeApp.framework
           xcodegen generate
+          xcodebuild -resolvePackageDependencies -project MindRush.xcodeproj -scheme MindRush
 
       - name: Build KMP Compose Multiplatform iOS App for Physical iPhone (iphoneos arm64)
         working-directory: iosApp
@@ -113,8 +127,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.2.0' }}
-          name: "MindRush ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.2.0' }} (Android & iOS Release)"
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.3.0' }}
+          name: "MindRush ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.3.0' }} (Android & iOS Release)"
           files: |
             iosApp/artifacts/MindRush-iPhone-unsigned.ipa
             iosApp/artifacts/MindRush-Simulator.app.zip

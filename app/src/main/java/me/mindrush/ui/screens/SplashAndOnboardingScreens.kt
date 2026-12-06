@@ -1,6 +1,5 @@
 package me.mindrush.ui.screens
 
-import me.mindrush.model.MiniGameType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -717,7 +716,7 @@ private fun WelcomeBrainOrbitHero() {
                             .background(CoralHero)
                     )
                     Text(
-                        text = "${MiniGameType.entries.size} Brain Games · 20s Rounds",
+                        text = "6 Brain Skills · 20s Rounds",
                         fontFamily = BodyFont,
                         fontSize = (11.5f * ratio.coerceAtLeast(0.85f)).sp,
                         fontWeight = FontWeight.Bold,

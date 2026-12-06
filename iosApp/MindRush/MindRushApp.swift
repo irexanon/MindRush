@@ -19,6 +19,10 @@ struct ComposeMultiplatformContainerView: UIViewControllerRepresentable {
 
 @main
 struct MindRushIOSApp: App {
+    init() {
+        AdMobManager.shared.registerBridge(iosBridge: IosAdMobBridgeImpl.shared)
+    }
+
     var body: some Scene {
         WindowGroup {
             ComposeMultiplatformContainerView()

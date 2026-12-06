@@ -5,6 +5,11 @@ options:
     iOS: "16.0"
   xcodeVersion: "16.0"
 
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    exactVersion: 11.13.0
+
 targets:
   MindRush:
     type: application
@@ -20,6 +25,8 @@ targets:
     dependencies:
       - framework: Frameworks/ComposeApp.framework
         embed: false
+      - package: GoogleMobileAds
+        product: GoogleMobileAds
       - sdk: UIKit.framework
       - sdk: Foundation.framework
       - sdk: QuartzCore.framework
@@ -35,8 +42,8 @@ targets:
         PRODUCT_NAME: MindRush
         INFOPLIST_FILE: MindRush/Info.plist
         CODE_SIGN_ENTITLEMENTS: MindRush/Entitlements.plist
-        MARKETING_VERSION: "2.2"
-        CURRENT_PROJECT_VERSION: "4"
+        MARKETING_VERSION: "2.3"
+        CURRENT_PROJECT_VERSION: "5"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
