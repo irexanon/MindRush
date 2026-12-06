@@ -101,8 +101,12 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Package Physical iPhone .ipa & Simulator .app.zip
+      - name: Sign & Package Physical iPhone .ipa & Simulator .app.zip
         working-directory: iosApp
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
         run: |
           mkdir -p artifacts/Payload
           DEVICE_APP_PATH=$(find build-device/Build/Products -name "MindRush.app" | head -n 1)
@@ -111,8 +115,49 @@ jobs:
           echo "Simulator app: $SIM_APP_PATH"
           cp -R "$DEVICE_APP_PATH" artifacts/Payload/MindRush.app
           cp -R "$SIM_APP_PATH" artifacts/MindRush-Simulator.app
+
+          if [ -n "$IOS_CERTIFICATE_BASE64" ] && [ -n "$IOS_PROVISION_PROFILE_BASE64" ]; then
+            echo "Signing MindRush.app with Apple Developer Certificate & Provisioning Profile..."
+            KEYCHAIN_PATH="$RUNNER_TEMP/mindrush-signing.keychain-db"
+            KEYCHAIN_PASS="mindrush_temp_keychain_pass"
+            echo "$IOS_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+            echo "$IOS_PROVISION_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security import "$RUNNER_TEMP/certificate.p12" -P "$IOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+            security list-keychain -d user -s "$KEYCHAIN_PATH"
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+            cp "$RUNNER_TEMP/profile.mobileprovision" "artifacts/Payload/MindRush.app/embedded.mobileprovision"
+            security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+            /usr/libexec/PlistBuddy -x -c 'Print :Entitlements' "$RUNNER_TEMP/profile.plist" > "$RUNNER_TEMP/entitlements.plist"
+
+            SIGN_IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | head -n 1 | awk -F '"' '{print $2}')
+            if [ -d "artifacts/Payload/MindRush.app/Frameworks" ]; then
+              find "artifacts/Payload/MindRush.app/Frameworks" \( -name "*.framework" -o -name "*.dylib" \) -exec codesign --force --sign "$SIGN_IDENTITY" --timestamp=none {} \;
+            fi
+            codesign --force --sign "$SIGN_IDENTITY" --entitlements "$RUNNER_TEMP/entitlements.plist" --timestamp=none "artifacts/Payload/MindRush.app"
+          else
+            echo "Signing MindRush.app with Ad-Hoc Cryptographic Signature & Entitlements..."
+            if ! command -v ldid &> /dev/null; then
+              brew install ldid || true
+            fi
+            if command -v ldid &> /dev/null; then
+              ldid -SMindRush/Entitlements.plist "artifacts/Payload/MindRush.app/MindRush" || true
+            fi
+            if [ -d "artifacts/Payload/MindRush.app/Frameworks" ]; then
+              find "artifacts/Payload/MindRush.app/Frameworks" \( -name "*.framework" -o -name "*.dylib" \) -exec codesign --force --sign - --timestamp=none {} \;
+            fi
+            codesign --force --deep --sign - --entitlements MindRush/Entitlements.plist --timestamp=none "artifacts/Payload/MindRush.app"
+          fi
+
+          codesign --verify --deep --strict --verbose=2 "artifacts/Payload/MindRush.app"
+          codesign --force --deep --sign - --timestamp=none "artifacts/MindRush-Simulator.app"
+
           cd artifacts
-          zip -r MindRush-iPhone-unsigned.ipa Payload
+          zip -r MindRush-iPhone.ipa Payload
           zip -r MindRush-Simulator.app.zip MindRush-Simulator.app
           rm -rf Payload MindRush-Simulator.app
           ls -lh
@@ -130,6 +175,6 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.3.0' }}
           name: "MindRush ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.3.0' }} (Android & iOS Release)"
           files: |
-            iosApp/artifacts/MindRush-iPhone-unsigned.ipa
+            iosApp/artifacts/MindRush-iPhone.ipa
             iosApp/artifacts/MindRush-Simulator.app.zip
           generate_release_notes: true
