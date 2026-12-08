@@ -134,12 +134,12 @@ object GameSoundEngine {
                     )
                 }
 
-                val hubPath = "${baseDir}mindrush_bgm_hub_v2.wav"
-                writeWavFile(hubPath, GameMusicSynth.buildHubAmbientLoop())
+                val hubPath = "${baseDir}mindrush_bgm_hub_v3_synthwave.wav"
+                writeWavFile(hubPath, GameMusicSynth.buildHubAmbientLoop(), channels = GameMusicSynth.MUSIC_CHANNELS)
                 hubMusicPath = hubPath
 
-                val gamePath = "${baseDir}mindrush_bgm_gameplay_v2.wav"
-                writeWavFile(gamePath, GameMusicSynth.buildGameplayFlowLoop())
+                val gamePath = "${baseDir}mindrush_bgm_gameplay_v3_synthwave.wav"
+                writeWavFile(gamePath, GameMusicSynth.buildGameplayFlowLoop(), channels = GameMusicSynth.MUSIC_CHANNELS)
                 gameplayMusicPath = gamePath
 
                 syncMusicPlayback()
@@ -340,9 +340,9 @@ object GameSoundEngine {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun writeWavFile(filePath: String, pcm: ShortArray) {
+    private fun writeWavFile(filePath: String, pcm: ShortArray, channels: Int = 1) {
         val dataSize = pcm.size * 2
-        val byteRate = SAMPLE_RATE * 2
+        val byteRate = SAMPLE_RATE * channels * 2
         val totalSize = 44 + dataSize
         val bytes = ByteArray(totalSize)
 
@@ -368,10 +368,10 @@ object GameSoundEngine {
         putAscii(12, "fmt ")
         putIntLE(16, 16)
         putShortLE(20, 1)
-        putShortLE(22, 1)
+        putShortLE(22, channels)
         putIntLE(24, SAMPLE_RATE)
         putIntLE(28, byteRate)
-        putShortLE(32, 2)
+        putShortLE(32, channels * 2)
         putShortLE(34, 16)
         putAscii(36, "data")
         putIntLE(40, dataSize)

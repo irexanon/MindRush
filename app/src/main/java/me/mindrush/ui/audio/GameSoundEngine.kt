@@ -149,19 +149,21 @@ object GameSoundEngine {
 
                 soundPool = pool
 
-                // Pre-synthesize seamless adaptive flow music tracks in cache (v2 full instrumentation)
+                // Pre-synthesize seamless stereo Cosmic Synthwave music tracks in cache (v3)
                 File(dir, "bgm_hub_v1.wav").delete()
                 File(dir, "bgm_gameplay_v1.wav").delete()
+                File(dir, "bgm_hub_v2.wav").delete()
+                File(dir, "bgm_gameplay_v2.wav").delete()
 
-                val hubFile = File(dir, "bgm_hub_v2.wav")
+                val hubFile = File(dir, "bgm_hub_v3_synthwave.wav")
                 if (!hubFile.exists() || hubFile.length() < 1024L) {
-                    writeWavFile(hubFile, GameMusicSynth.buildHubAmbientLoop())
+                    writeWavFile(hubFile, GameMusicSynth.buildHubAmbientLoop(), channels = GameMusicSynth.MUSIC_CHANNELS)
                 }
                 hubMusicFile = hubFile
 
-                val gameFile = File(dir, "bgm_gameplay_v2.wav")
+                val gameFile = File(dir, "bgm_gameplay_v3_synthwave.wav")
                 if (!gameFile.exists() || gameFile.length() < 1024L) {
-                    writeWavFile(gameFile, GameMusicSynth.buildGameplayFlowLoop())
+                    writeWavFile(gameFile, GameMusicSynth.buildGameplayFlowLoop(), channels = GameMusicSynth.MUSIC_CHANNELS)
                 }
                 gameplayMusicFile = gameFile
 
@@ -229,8 +231,8 @@ object GameSoundEngine {
                 } ?: return@execute
 
                 val targetVol = when (desiredMusicScene) {
-                    MusicScene.HUB -> 0.34f
-                    MusicScene.GAMEPLAY -> 0.40f
+                    MusicScene.HUB -> 0.44f
+                    MusicScene.GAMEPLAY -> 0.48f
                     MusicScene.NONE -> 0f
                 }
 
@@ -387,9 +389,10 @@ object GameSoundEngine {
         return result
     }
 
-    private fun writeWavFile(file: File, pcm: ShortArray) {
+    private fun writeWavFile(file: File, pcm: ShortArray, channels: Int = 1) {
         val dataSize = pcm.size * 2
-        val byteRate = SAMPLE_RATE * 2
+        val blockAlign = (channels * 2).toShort()
+        val byteRate = SAMPLE_RATE * channels * 2
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
             put("RIFF".toByteArray(Charsets.US_ASCII))
             putInt(36 + dataSize)
@@ -397,10 +400,10 @@ object GameSoundEngine {
             put("fmt ".toByteArray(Charsets.US_ASCII))
             putInt(16) // PCM chunk size
             putShort(1) // PCM format
-            putShort(1) // Mono
+            putShort(channels.toShort()) // Mono (SFX) or Stereo (Music)
             putInt(SAMPLE_RATE)
             putInt(byteRate)
-            putShort(2) // Block align
+            putShort(blockAlign)
             putShort(16) // Bits per sample
             put("data".toByteArray(Charsets.US_ASCII))
             putInt(dataSize)

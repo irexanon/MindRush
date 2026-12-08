@@ -14,6 +14,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
@@ -277,6 +278,79 @@ class MindRushCloudManager(private val appContext: Context) {
             Log.w(TAG, "Sign out warning: ${e.message}")
         } finally {
             _cloudUserState.value = buildUserState(null)
+        }
+    }
+
+    /**
+     * Permanently deletes the signed-in user's Firestore cloud profile, match history,
+     * Firebase Auth account, and resets local progress (Google Play Data Safety compliance).
+     */
+    suspend fun deleteAccount(
+        activityContext: Context,
+        repository: MindRushRepository
+    ): Result<Unit> {
+        val firebaseAuth = auth ?: return Result.failure(IllegalStateException("Firebase Auth not initialized"))
+        val user = firebaseAuth.currentUser
+            ?: return Result.failure(IllegalStateException("No signed-in account to delete"))
+        val uid = user.uid
+        val db = firestore
+
+        return try {
+            _cloudUserState.value = _cloudUserState.value.copy(isSyncing = true)
+
+            // 1. Delete cloud profile & history documents in Firestore first while authenticated
+            if (db != null) {
+                val userDocRef = db.collection("users").document(uid)
+                val historyDocs = userDocRef.collection("history").get().await().documents
+                if (historyDocs.isNotEmpty()) {
+                    val batch = db.batch()
+                    historyDocs.forEach { doc -> batch.delete(doc.reference) }
+                    batch.commit().await()
+                }
+                userDocRef.delete().await()
+            }
+
+            // 2. Delete Firebase Authentication account (re-authenticate via Google if session is stale)
+            try {
+                user.delete().await()
+            } catch (_: FirebaseAuthRecentLoginRequiredException) {
+                val webClientId = resolveWebClientId(activityContext)
+                    ?: throw IllegalStateException("Please sign in again to confirm account deletion.")
+                val credentialManager = CredentialManager.create(activityContext)
+                val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+                val request = GetCredentialRequest.Builder()
+                    .addCredentialOption(signInWithGoogleOption)
+                    .build()
+                val credResult = credentialManager.getCredential(request = request, context = activityContext)
+                val credential = credResult.credential
+                if (credential is CustomCredential &&
+                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) {
+                    val googleToken = GoogleIdTokenCredential.createFrom(credential.data)
+                    val firebaseCred = GoogleAuthProvider.getCredential(googleToken.idToken, null)
+                    user.reauthenticate(firebaseCred).await()
+                    user.delete().await()
+                } else {
+                    throw IllegalStateException("Re-authentication cancelled.")
+                }
+            }
+
+            // 3. Clear local progress & cached credentials
+            repository.resetAllProgress()
+            try {
+                firebaseAuth.signOut()
+                CredentialManager.create(activityContext).clearCredentialState(ClearCredentialStateRequest())
+            } catch (_: Exception) {
+            }
+            _cloudUserState.value = buildUserState(null)
+            Result.success(Unit)
+        } catch (e: GetCredentialCancellationException) {
+            _cloudUserState.value = _cloudUserState.value.copy(isSyncing = false)
+            Result.failure(IllegalStateException("Account deletion cancelled."))
+        } catch (e: Exception) {
+            Log.e(TAG, "Account deletion failed: ${e.message}", e)
+            _cloudUserState.value = _cloudUserState.value.copy(isSyncing = false)
+            Result.failure(IllegalStateException(e.message ?: "Could not delete account right now."))
         }
     }
 

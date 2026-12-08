@@ -340,6 +340,33 @@ class MindRushViewModel(
         }
     }
 
+    fun deleteAccount(
+        activityContext: Context,
+        onComplete: ((Boolean) -> Unit)? = null
+    ) {
+        val onlineNow = networkMonitor?.refreshNow() ?: isOnlineState.value
+        if (!onlineNow) {
+            _statusBannerMessage.value = "Connect to the internet to delete your cloud account."
+            onComplete?.invoke(false)
+            return
+        }
+        val manager = cloudManager ?: run {
+            _statusBannerMessage.value = "Unable to delete account right now."
+            onComplete?.invoke(false)
+            return
+        }
+        viewModelScope.launch {
+            val res = manager.deleteAccount(activityContext, repository)
+            res.onSuccess {
+                _statusBannerMessage.value = "Account and cloud data permanently deleted."
+                onComplete?.invoke(true)
+            }.onFailure { err ->
+                _statusBannerMessage.value = err.message ?: "Could not delete account right now."
+                onComplete?.invoke(false)
+            }
+        }
+    }
+
     fun showStatusMessage(message: String) {
         _statusBannerMessage.value = message
     }

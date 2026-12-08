@@ -31,12 +31,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
@@ -1567,6 +1569,7 @@ fun SettingsDetailScreen(
     onEditProfile: () -> Unit,
     onGoogleSignIn: () -> Unit,
     onGoogleSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit = {},
     onReplayTutorial: () -> Unit,
     onResetProgress: () -> Unit,
     modifier: Modifier = Modifier
@@ -1574,6 +1577,8 @@ fun SettingsDetailScreen(
     BackHandler(onBack = onBack)
     var showResetConfirm by remember { mutableStateOf(false) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showDeleteAccountConfirm by remember { mutableStateOf(false) }
+    var showPrivacyPolicy by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -1747,7 +1752,7 @@ fun SettingsDetailScreen(
                             )
                             SettingsToggleRow(
                                 title = "Background music",
-                                subtitle = "Upbeat lounge groove in menus & lively arcade rhythm in rounds",
+                                subtitle = "Cosmic synthwave chill in menus & neon outrun rhythm in rounds",
                                 checked = musicEnabled,
                                 onToggle = onToggleMusic,
                                 showDivider = true
@@ -1949,6 +1954,60 @@ fun SettingsDetailScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(StudioBorderSoft)
+                                )
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clickable(enabled = !cloudUser.isSyncing) {
+                                            GameSoundEngine.playButtonClick()
+                                            showDeleteAccountConfirm = true
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                                        .testTag("settings_delete_account_button"),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.DeleteForever,
+                                            contentDescription = "Delete Account",
+                                            tint = CoralTextDark,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = if (cloudUser.isSyncing) "Deleting account..." else "Delete account & cloud data",
+                                            fontFamily = DisplayFont,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = CoralTextDark
+                                        )
+                                    }
+                                    if (cloudUser.isSyncing) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = CoralTextDark
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = CoralTextDark,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
                             } else {
                                 Row(
                                     modifier = Modifier
@@ -2028,6 +2087,44 @@ fun SettingsDetailScreen(
                     }
                 }
             }
+
+            // Section 5: PRIVACY & LEGAL
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "PRIVACY & LEGAL",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Black,
+                        color = InkMuted,
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = StudioSurfaceWhite,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
+                    ) {
+                        Column {
+                            SettingsActionRow(
+                                title = "Privacy Policy",
+                                valueText = "View",
+                                valueColor = VioletText,
+                                showDivider = true,
+                                onClick = { showPrivacyPolicy = true }
+                            )
+                            SettingsActionRow(
+                                title = "App version",
+                                valueText = "v2.3.1",
+                                valueColor = InkMuted,
+                                showDivider = false,
+                                onClick = {}
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -2089,6 +2186,95 @@ fun SettingsDetailScreen(
             dismissButton = {
                 TextButton(onClick = { showResetConfirm = false }) {
                     Text("Cancel", color = InkSecondary, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (showDeleteAccountConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountConfirm = false },
+            containerColor = StudioSurfaceWhite,
+            title = {
+                Text("Delete Account Permanently?", fontWeight = FontWeight.Black, color = CoralTextDark)
+            },
+            text = {
+                Text(
+                    "This permanently deletes your Mind Rush Firebase account, cloud profile, match history, and resets all progress on this device. This action cannot be undone.",
+                    color = InkSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteAccountConfirm = false
+                        onDeleteAccount()
+                    },
+                    modifier = Modifier.testTag("confirm_delete_account_button")
+                ) {
+                    Text("Delete Forever", color = CoralTextDark, fontWeight = FontWeight.Black)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountConfirm = false }) {
+                    Text("Cancel", color = InkSecondary, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (showPrivacyPolicy) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyPolicy = false },
+            containerColor = StudioSurfaceWhite,
+            title = {
+                Text("Mind Rush Privacy Policy", fontWeight = FontWeight.Black, color = InkPrimary)
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .height(340.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Effective Date: December 2026",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkMuted
+                    )
+                    Text(
+                        text = "1. Local & Cloud Data\nIn Guest Mode, your game progress, high scores, and preferences stay strictly on your device. If you choose to Sign in with Google, Mind Rush stores your player name, Animal Grade, cognitive radar scores, XP, and match history in Google Firebase Cloud Firestore so your progress syncs across devices and supports Live 1v1 matches.",
+                        fontSize = 12.5.sp,
+                        color = InkSecondary,
+                        lineHeight = 18.sp
+                    )
+                    Text(
+                        text = "2. Advertising (Google AdMob)\nMind Rush uses Google Mobile Ads (AdMob) to show optional rewarded ads and periodic interstitial ads between matches. Google AdMob may collect device advertising identifiers and coarse diagnostic data to deliver and measure ads in accordance with Google's Privacy Policy.",
+                        fontSize = 12.5.sp,
+                        color = InkSecondary,
+                        lineHeight = 18.sp
+                    )
+                    Text(
+                        text = "3. Account & Data Deletion\nYou can permanently delete your account and all associated cloud & local data at any time from Settings → Account → Delete account & cloud data. You may also request data deletion by emailing support.",
+                        fontSize = 12.5.sp,
+                        color = InkSecondary,
+                        lineHeight = 18.sp
+                    )
+                    Text(
+                        text = "4. Contact\nFor privacy questions or support requests, contact: itxarshman@gmail.com",
+                        fontSize = 12.5.sp,
+                        color = InkSecondary,
+                        lineHeight = 18.sp
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showPrivacyPolicy = false },
+                    modifier = Modifier.testTag("close_privacy_policy_button")
+                ) {
+                    Text("Close", color = VioletText, fontWeight = FontWeight.Black)
                 }
             }
         )

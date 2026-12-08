@@ -108,6 +108,15 @@ class MindRushCloudManager(private val appContext: Context = Context()) {
         savePersistedCloudState(signedOut)
     }
 
+    suspend fun deleteAccount(
+        activityContext: Context,
+        repository: MindRushRepository
+    ): Result<Unit> {
+        repository.resetAllProgress()
+        signOut(activityContext)
+        return Result.success(Unit)
+    }
+
     suspend fun syncWithCloud(repository: MindRushRepository) {
         if (_cloudUserState.value.isSignedIn) {
             _cloudUserState.value = _cloudUserState.value.copy(

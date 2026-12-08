@@ -492,6 +492,7 @@ fun MindRushApp(
                             onEditProfile = { showEditIdentityFromSettings = true },
                             onGoogleSignIn = { viewModel.signInWithGoogle(context) },
                             onGoogleSignOut = { viewModel.signOutGoogle(context) },
+                            onDeleteAccount = { viewModel.deleteAccount(context) },
                             onReplayTutorial = {
                                 navigateToSubScreen(HubSubScreen.NONE)
                                 replayOnboarding = true
