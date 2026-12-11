@@ -12,6 +12,7 @@ interface SharedPreferences {
     interface Editor {
         fun putBoolean(key: String, value: Boolean): Editor
         fun putString(key: String, value: String?): Editor
+        fun remove(key: String): Editor
         fun apply()
     }
 }
@@ -40,6 +41,11 @@ class IosUserDefaultsPreferences : SharedPreferences {
             } else {
                 defaults.setObject(value, forKey = key)
             }
+            return this
+        }
+
+        override fun remove(key: String): SharedPreferences.Editor {
+            defaults.removeObjectForKey(key)
             return this
         }
 

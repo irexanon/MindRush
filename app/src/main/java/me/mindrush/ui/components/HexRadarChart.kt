@@ -255,7 +255,7 @@ private fun RadarStatBadge(axis: CognitiveAxis, score: Int) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = axis.shortLabel,
+            text = "${axis.symbol} ${axis.shortLabel}",
             fontSize = 9.sp,
             fontWeight = FontWeight.SemiBold,
             color = InkSecondary,

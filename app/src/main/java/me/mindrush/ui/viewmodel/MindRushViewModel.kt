@@ -227,6 +227,11 @@ class MindRushViewModel(
     )
     val themeModeState: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
+    private val _customAvatarPath = MutableStateFlow(
+        prefs?.getString(KEY_CUSTOM_AVATAR_PATH, null)?.takeIf { it.isNotBlank() }
+    )
+    val customAvatarPathState: StateFlow<String?> = _customAvatarPath.asStateFlow()
+
     private val _roundTimeRemainingSec = MutableStateFlow(ScoringEngine.TRAINING_TIME_LIMIT_SEC.toFloat())
     val roundTimeRemainingSecState: StateFlow<Float> = _roundTimeRemainingSec.asStateFlow()
 
@@ -459,6 +464,18 @@ class MindRushViewModel(
             cloudManager?.pushLocalProfileToCloud(repository)
             _statusBannerMessage.value = "Profile saved!"
         }
+    }
+
+    fun updateCustomAvatar(photoPath: String) {
+        _customAvatarPath.value = photoPath
+        prefs?.edit()?.putString(KEY_CUSTOM_AVATAR_PATH, photoPath)?.apply()
+        _statusBannerMessage.value = "Profile photo updated!"
+    }
+
+    fun clearCustomAvatar() {
+        _customAvatarPath.value = null
+        prefs?.edit()?.remove(KEY_CUSTOM_AVATAR_PATH)?.apply()
+        _statusBannerMessage.value = "Profile photo removed."
     }
 
     fun resetLocalProgress() {
@@ -1292,5 +1309,6 @@ class MindRushViewModel(
         private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
         private const val KEY_AUTO_SKIP_HOWTO = "auto_skip_howto_played"
         private const val KEY_THEME_MODE = "app_theme_mode"
+        private const val KEY_CUSTOM_AVATAR_PATH = "custom_avatar_path"
     }
 }

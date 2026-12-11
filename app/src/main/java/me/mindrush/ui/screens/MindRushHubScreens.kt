@@ -120,6 +120,7 @@ import me.mindrush.ui.updates.PlayUpdateManager
 import me.mindrush.ui.components.AnimalGradeCrest
 import me.mindrush.ui.components.CoralBrainHeroIllustration
 import me.mindrush.ui.components.MiniGameArtworkCanvas
+import me.mindrush.ui.components.PlayerAvatarBadge
 import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.CoralHero
 import me.mindrush.ui.theme.CoralHeroCardBrush
@@ -168,8 +169,8 @@ import me.mindrush.ui.viewmodel.SessionMode
 import kotlin.math.roundToInt
 
 private enum class HubTab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Filled.Home),
-    TRAINING("Training", Icons.Filled.SportsEsports),
+    HOME("Arena", Icons.Filled.Home),
+    TRAINING("Train", Icons.Filled.SportsEsports),
     PROFILE("Profile", Icons.Filled.Person)
 }
 
@@ -185,13 +186,13 @@ private enum class HubSubScreen {
 
 private enum class ExploreFilter(val label: String) {
     ALL("All"),
-    SPEED("Speed"),
-    JUDGMENT("Judgment"),
-    CALCULATION("Calculation"),
-    ACCURACY("Accuracy"),
-    OBSERVATION("Observation"),
-    MEMORY("Memory"),
-    FAVORITES("Favorites");
+    SPEED("▲ Speed"),
+    JUDGMENT("⬡ Judgment"),
+    CALCULATION("★ Math"),
+    ACCURACY("■ Accuracy"),
+    OBSERVATION("● Spot"),
+    MEMORY("◆ Memory"),
+    FAVORITES("♥ Favorites");
 
     @Composable
     fun colors(): Pair<Color, Color> = when (this) {
@@ -240,6 +241,7 @@ fun MindRushApp(
     val cloudUser by viewModel.cloudUserState.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnlineState.collectAsStateWithLifecycle()
     val unlockedGameIds by viewModel.unlockedGameIdsState.collectAsStateWithLifecycle()
+    val customAvatarPath by viewModel.customAvatarPathState.collectAsStateWithLifecycle()
     val playUpdateState by PlayUpdateManager.uiState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
@@ -544,6 +546,7 @@ fun MindRushApp(
                             HubContentArea(
                                 currentTab = currentTab,
                                 profile = profile,
+                                customAvatarPath = customAvatarPath,
                                 cloudUser = cloudUser,
                                 isOnline = isOnline,
                                 gameRecords = gameRecords,
@@ -582,6 +585,7 @@ fun MindRushApp(
                             HubContentArea(
                                 currentTab = currentTab,
                                 profile = profile,
+                                customAvatarPath = customAvatarPath,
                                 cloudUser = cloudUser,
                                 isOnline = isOnline,
                                 gameRecords = gameRecords,
@@ -612,6 +616,15 @@ fun MindRushApp(
             EditProfileIdentityDialog(
                 initialName = profile.name,
                 initialAvatarColorIndex = profile.avatarColorIndex,
+                grade = AnimalGrade.fromIndex(profile.gradeIndex),
+                initialPhotoPath = customAvatarPath,
+                onUpdatePhoto = { newPath ->
+                    if (newPath != null) {
+                        viewModel.updateCustomAvatar(newPath)
+                    } else {
+                        viewModel.clearCustomAvatar()
+                    }
+                },
                 onDismiss = { showEditIdentityFromSettings = false },
                 onSave = { newName, newColorIndex ->
                     viewModel.updateIdentity(newName, newColorIndex, profile.colorblindMode)
@@ -707,6 +720,7 @@ fun MindRushApp(
 private fun HubContentArea(
     currentTab: HubTab,
     profile: PlayerProfileEntity,
+    customAvatarPath: String?,
     cloudUser: CloudUserState,
     isOnline: Boolean,
     gameRecords: Map<Int, GameRecordEntity>,
@@ -739,6 +753,7 @@ private fun HubContentArea(
             when (currentTab) {
                 HubTab.HOME -> ArenaHomeTab(
                     profile = profile,
+                    customAvatarPath = customAvatarPath,
                     cloudUser = cloudUser,
                     isOnline = isOnline,
                     gameRecords = gameRecords,
@@ -894,6 +909,7 @@ private fun RedesignFloatingBottomNavBar(
 @Composable
 private fun ArenaHomeTab(
     profile: PlayerProfileEntity,
+    customAvatarPath: String?,
     cloudUser: CloudUserState,
     isOnline: Boolean,
     gameRecords: Map<Int, GameRecordEntity>,
@@ -987,18 +1003,18 @@ private fun ArenaHomeTab(
                             }
                     ) {
                         Box(modifier = Modifier.size(40.dp)) {
-                            Box(
+                            PlayerAvatarBadge(
+                                photoPath = customAvatarPath,
+                                grade = grade,
+                                avatarColorIndex = profile.avatarColorIndex,
+                                size = 38.dp,
+                                borderColor = StudioCanvasBg,
+                                borderWidth = 1.5.dp,
+                                contentDescription = "Your profile photo",
                                 modifier = Modifier
-                                    .size(38.dp)
                                     .align(Alignment.Center)
                                     .shadow(6.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.25f), spotColor = MemoryViolet.copy(alpha = 0.25f))
-                                    .clip(CircleShape)
-                                    .background(avatarBrushForIndex(profile.avatarColorIndex))
-                                    .border(1.5.dp, StudioCanvasBg, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                AnimalGradeCrest(grade = grade, size = 26.dp)
-                            }
+                            )
                             // Network & Account Mode Status Indicator Dot
                             Box(
                                 modifier = Modifier
@@ -1194,9 +1210,9 @@ private fun ArenaHomeTab(
                             )
                             Text(
                                 text = if (isOnline) {
-                                    "Sign in to unlock Live 1v1 Matches & save history"
+                                    "Sign in to play real 1v1 & save scores"
                                 } else {
-                                    "Offline · Connect to sign in & play Live 1v1"
+                                    "Offline · Connect to play real 1v1"
                                 },
                                 fontFamily = BodyFont,
                                 fontSize = 10.5.sp,
@@ -1272,7 +1288,7 @@ private fun ArenaHomeTab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Grade ${grade.gradeIndex} · ${grade.animalName}",
+                                text = "Rank ${grade.gradeIndex} · ${grade.animalName}",
                                 fontFamily = DisplayFont,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1281,7 +1297,7 @@ private fun ArenaHomeTab(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (nextGrade != null) "Next: ${nextGrade.animalName}" else "Max Grade",
+                                text = if (nextGrade != null) "Next: ${nextGrade.animalName}" else "Top Rank!",
                                 fontFamily = BodyFont,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1399,11 +1415,11 @@ private fun ArenaHomeTab(
                                     letterSpacing = (-0.3).sp
                                 )
                                 Text(
-                                    text = "3 diverse games · ~60s",
+                                    text = "3 fun mini-games · 1 min",
                                     fontFamily = BodyFont,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = HeroCardInk.copy(alpha = 0.78f)
+                                    color = HeroCardInk.copy(alpha = 0.80f)
                                 )
                             }
 
@@ -1570,9 +1586,9 @@ private fun ArenaHomeTab(
                         )
                         Text(
                             text = if (dailyDoneToday) {
-                                "Best today: ${profile.bestDailyChallengeScore} points · Replay"
+                                "Best today: ${profile.bestDailyChallengeScore} pts · Replay"
                             } else {
-                                "Boost ${weakestAxis.label} · +150 Bonus XP"
+                                "Boost ${weakestAxis.symbol} ${weakestAxis.label} · +150 Bonus XP"
                             },
                             fontFamily = BodyFont,
                             fontSize = 11.sp,
@@ -1700,13 +1716,7 @@ private fun ArenaHomeTab(
                                 .defaultMinSize(minHeight = 128.dp)
                                 .clip(RoundedCornerShape(17.dp))
                                 .background(cardBg)
-                                .then(
-                                    if (IsDarkTheme) {
-                                        Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(17.dp))
-                                    } else {
-                                        Modifier
-                                    }
-                                )
+                                .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(17.dp))
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     onOpenBriefing(game.originalId)
@@ -1788,7 +1798,7 @@ private fun ArenaHomeTab(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = game.primaryAxis.label,
+                                    text = "${game.primaryAxis.symbol} ${game.primaryAxis.label}",
                                     fontFamily = BodyFont,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium,
@@ -1989,7 +1999,7 @@ private fun ExploreAllGamesTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Training",
+                        text = "Brain Games",
                         fontFamily = DisplayFont,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -2003,7 +2013,7 @@ private fun ExploreAllGamesTab(
                         modifier = Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
                     ) {
                         Text(
-                            text = "${unlockedGameIds.size} / ${MiniGameType.entries.size} Unlocked",
+                            text = "${unlockedGameIds.size} / ${MiniGameType.entries.size} Open",
                             fontFamily = BodyFont,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -2023,13 +2033,7 @@ private fun ExploreAllGamesTab(
                         .defaultMinSize(minHeight = 64.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(WeakestSkillBannerBrush)
-                        .then(
-                            if (IsDarkTheme) {
-                                Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
-                            } else {
-                                Modifier
-                            }
-                        )
+                        .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                         .clickable {
                             GameSoundEngine.playButtonClick()
                             onOpenBriefing(suggestedGame.originalId)
@@ -2059,7 +2063,7 @@ private fun ExploreAllGamesTab(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "FOCUS AREA",
+                            text = "YOUR TOP FOCUS",
                             fontFamily = BodyFont,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
@@ -2067,7 +2071,7 @@ private fun ExploreAllGamesTab(
                             letterSpacing = 0.7.sp
                         )
                         Text(
-                            text = "${weakAxis.label} focus",
+                            text = "${weakAxis.symbol} ${weakAxis.label} boost",
                             fontFamily = DisplayFont,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
@@ -2429,13 +2433,13 @@ private fun TrainingLibraryGameRow(
             }
             Text(
                 text = if (!isUnlocked) {
-                    "${entry.gameType?.primaryAxis?.label ?: "Skill"} · Watch ad to unlock"
+                    "${entry.gameType?.primaryAxis?.symbol ?: ""} ${entry.gameType?.primaryAxis?.label ?: "Skill"} · Watch ad to open"
                 } else if (bestScore > 0) {
-                    "${entry.gameType?.primaryAxis?.label ?: "Exam"} · Best $bestScore"
+                    "${entry.gameType?.primaryAxis?.symbol ?: ""} ${entry.gameType?.primaryAxis?.label ?: "Exam"} · Best $bestScore"
                 } else if (timesPlayed > 0) {
-                    "${entry.gameType?.primaryAxis?.label ?: "Exam"} · Played ${timesPlayed}×"
+                    "${entry.gameType?.primaryAxis?.symbol ?: ""} ${entry.gameType?.primaryAxis?.label ?: "Exam"} · Played ${timesPlayed}×"
                 } else if (entry.gameType != null && !entry.gameType.isDefaultUnlocked) {
-                    "${entry.gameType.primaryAxis.label} · Unlocked"
+                    "${entry.gameType.primaryAxis.symbol} ${entry.gameType.primaryAxis.label} · Open"
                 } else {
                     entry.subtitle
                 },
@@ -2601,7 +2605,7 @@ private fun LiveMatchSignInRequiredDialog(
                     }
 
                     Text(
-                        text = "Sign in for Live Matches",
+                        text = "Sign in for Live 1v1",
                         fontFamily = DisplayFont,
                         fontSize = 18.5.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -2610,7 +2614,7 @@ private fun LiveMatchSignInRequiredDialog(
                     )
 
                     Text(
-                        text = "Live 1v1 Matches require a Google account. Sign in now to challenge real opponents and save your match history.",
+                        text = "Sign in with Google to play real 1v1 battles and save your match scores.",
                         fontFamily = BodyFont,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium,

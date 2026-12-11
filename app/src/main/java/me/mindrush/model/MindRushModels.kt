@@ -7,13 +7,13 @@ import kotlin.random.Random
 /**
  * Six cognitive axes (`UserData.scores`).
  */
-enum class CognitiveAxis(val label: String, val shortLabel: String) {
-    SPEED("Speed", "SPD"),
-    JUDGMENT("Judgment", "JDG"),
-    CALCULATION("Calculation", "CALC"),
-    ACCURACY("Accuracy", "ACC"),
-    OBSERVATION("Observation", "OBS"),
-    MEMORY("Memory", "MEM")
+enum class CognitiveAxis(val label: String, val shortLabel: String, val symbol: String) {
+    SPEED("Speed", "SPD", "▲"),
+    JUDGMENT("Judgment", "JDG", "⬡"),
+    CALCULATION("Calculation", "CALC", "★"),
+    ACCURACY("Accuracy", "ACC", "■"),
+    OBSERVATION("Observation", "OBS", "●"),
+    MEMORY("Memory", "MEM", "◆")
 }
 
 /**

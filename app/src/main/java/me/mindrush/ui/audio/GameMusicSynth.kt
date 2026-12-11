@@ -7,19 +7,18 @@ import kotlin.math.sin
 import kotlin.math.tanh
 
 /**
- * Stereo Cosmic Synthwave / Chillwave Procedural Soundtrack Synthesizer (100% offline PCM WAV).
- *
- * Inspired by atmospheric space-synthwave mixes (warm analog Juno pads, pulsing 80s Moog
- * basslines, shimmering FM glass arpeggios, gated-reverb retro drums, and stereo ping-pong
- * tape delay).
+ * High-Energy Stereo Arcade / Electro-Rush Procedural Soundtrack Synthesizer (100% offline PCM WAV).
  *
  * Outputs interleaved 16-bit Stereo PCM (L, R, L, R...) at 22050 Hz with seamless circular
  * loop wrapping for gapless MediaPlayer / AVAudioPlayer looping.
  *
  * Tracks:
- * 1. Hub Track ("Galactic Drift", 96 BPM, D Minor, 8 bars): Lush, dreamy space-synthwave chill.
- * 2. Gameplay Track ("Neon Hyperdrive", 116 BPM, A Minor, 8 bars): Driving, hypnotic outrun
- *    synthwave built to keep players locked in high-speed cognitive flow.
+ * 1. Hub Track ("Arena Sparks", 124 BPM, F# Minor / A Major, 8 bars):
+ *    Upbeat, bouncy electro-arcade groove with catchy bell-synth hooks, octave funk bass,
+ *    pumping supersaw stabs, crisp claps, and turnaround fills.
+ * 2. Gameplay Track ("Turbo Rush Overdrive", 134 BPM, E Minor, 8 bars):
+ *    High-adrenaline esports/arcade rush with 4-on-the-floor power kick, rolling 16th-note
+ *    octave bass, sidechained supersaw chords, snare roll risers, and a blazing heroic lead.
  */
 internal object GameMusicSynth {
 
@@ -27,7 +26,7 @@ internal object GameMusicSynth {
     const val MUSIC_CHANNELS = 2
     private const val NYQUIST_SAFE = 9400.0
 
-    // Deterministic PRNG for snare/hat/reverb noise without allocations
+    // Deterministic PRNG for snare/hat/clap noise without allocations
     private var noiseState = 0x5DEECE66DL
     private fun nextNoise(): Double {
         noiseState = (noiseState * 0x5DEECE66DL + 0xBL) and ((1L shl 48) - 1L)
@@ -35,11 +34,11 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Hub / Menu Track: "Galactic Drift" — 96 BPM, D Minor, 8-bar Cosmic Chillwave / Synthwave.
+     * Hub / Menu Track: "Arena Sparks" — 124 BPM, F# Minor / A Major, 8-bar Upbeat Electro-Arcade.
      * Returns interleaved Stereo 16-bit PCM.
      */
     fun buildHubAmbientLoop(): ShortArray {
-        val bpm = 96.0
+        val bpm = 124.0
         val beatsPerBar = 4
         val bars = 8
         val beatSec = 60.0 / bpm
@@ -52,234 +51,102 @@ internal object GameMusicSynth {
         val fxL = DoubleArray(frames)
         val fxR = DoubleArray(frames)
 
-        // 8-bar cosmic synthwave progression in D minor:
-        // Dm9 -> Bbmaj7 -> Fmaj7 -> Cadd9 -> Gm9 -> Dm9 -> Bbmaj7 -> A7sus4
-        val bassRoots = doubleArrayOf(73.42, 58.27, 87.31, 65.41, 98.00, 73.42, 58.27, 55.00)
+        // Uplifting festival / esports arena progression:
+        // Bar 0..3: F#m7 -> Dmaj7 -> A -> E
+        // Bar 4..7: F#m7 -> Dmaj7 -> Bm7 -> E7
+        val bassRoots = doubleArrayOf(
+            92.50, 73.42, 110.00, 82.41, // F#2, D2, A2, E2
+            92.50, 73.42, 61.74, 82.41   // F#2, D2, B1, E2
+        )
         val chords = arrayOf(
-            doubleArrayOf(146.83, 174.61, 220.00, 261.63, 329.63), // Dm9
-            doubleArrayOf(116.54, 174.61, 220.00, 261.63, 293.66), // Bbmaj9
-            doubleArrayOf(174.61, 220.00, 261.63, 329.63),         // Fmaj7
-            doubleArrayOf(130.81, 196.00, 246.94, 293.66, 329.63), // Cadd9
-            doubleArrayOf(196.00, 233.08, 293.66, 349.23, 440.00), // Gm9
-            doubleArrayOf(146.83, 174.61, 220.00, 261.63, 329.63), // Dm9
-            doubleArrayOf(116.54, 146.83, 174.61, 220.00, 261.63), // Bbmaj7
-            doubleArrayOf(110.00, 164.81, 196.00, 293.66, 329.63)  // A7sus4
+            doubleArrayOf(185.00, 220.00, 277.18, 329.63), // F#m7
+            doubleArrayOf(146.83, 185.00, 220.00, 277.18), // Dmaj7
+            doubleArrayOf(220.00, 277.18, 329.63, 440.00), // A
+            doubleArrayOf(164.81, 207.65, 246.94, 329.63), // E
+            doubleArrayOf(185.00, 220.00, 277.18, 329.63), // F#m7
+            doubleArrayOf(146.83, 185.00, 220.00, 277.18), // Dmaj7
+            doubleArrayOf(123.47, 146.83, 185.00, 220.00), // Bm7
+            doubleArrayOf(164.81, 207.65, 246.94, 293.66)  // E7
         )
 
-        // Shimmering 8-note arp tone sets (high glassy octave)
+        // Crisp 16th-note sparkle arpeggios
         val arpSets = arrayOf(
-            doubleArrayOf(293.66, 349.23, 440.00, 523.25, 659.25, 523.25, 440.00, 349.23), // Dm9
-            doubleArrayOf(233.08, 293.66, 349.23, 440.00, 587.33, 440.00, 349.23, 293.66), // Bbmaj7
-            doubleArrayOf(261.63, 349.23, 440.00, 523.25, 659.25, 523.25, 440.00, 349.23), // Fmaj7
-            doubleArrayOf(261.63, 329.63, 392.00, 523.25, 587.33, 523.25, 392.00, 329.63), // Cadd9
-            doubleArrayOf(293.66, 349.23, 392.00, 466.16, 587.33, 466.16, 392.00, 349.23), // Gm9
-            doubleArrayOf(293.66, 349.23, 440.00, 523.25, 659.25, 523.25, 440.00, 349.23), // Dm9
-            doubleArrayOf(233.08, 293.66, 349.23, 440.00, 523.25, 440.00, 349.23, 293.66), // Bbmaj7
-            doubleArrayOf(220.00, 293.66, 329.63, 392.00, 587.33, 523.25, 440.00, 329.63)  // A7sus4
+            doubleArrayOf(369.99, 440.00, 554.37, 659.25, 739.99, 659.25, 554.37, 440.00),
+            doubleArrayOf(293.66, 369.99, 440.00, 554.37, 587.33, 554.37, 440.00, 369.99),
+            doubleArrayOf(440.00, 554.37, 659.25, 880.00, 659.25, 554.37, 440.00, 554.37),
+            doubleArrayOf(329.63, 415.30, 493.88, 659.25, 493.88, 415.30, 329.63, 493.88),
+            doubleArrayOf(369.99, 440.00, 554.37, 659.25, 739.99, 659.25, 554.37, 440.00),
+            doubleArrayOf(293.66, 369.99, 440.00, 554.37, 587.33, 554.37, 440.00, 369.99),
+            doubleArrayOf(246.94, 293.66, 369.99, 440.00, 493.88, 440.00, 369.99, 293.66),
+            doubleArrayOf(329.63, 415.30, 493.88, 587.33, 659.25, 587.33, 493.88, 415.30)
         )
 
-        // Nostalgic soaring cosmic synth lead (beatOffset, freqHz, durBeats)
+        // Catchy bouncy synth-pop / arcade hook melody (beatOffset, freqHz, durBeats)
         val leadByBar: Array<List<Triple<Double, Double, Double>>> = arrayOf(
-            // Bar 1 (Dm9): A4 -> C5 -> D5 (warm rise)
-            listOf(Triple(0.0, 440.00, 1.4), Triple(1.5, 523.25, 0.9), Triple(2.5, 587.33, 1.4)),
-            // Bar 2 (Bbmaj7): F5 -> E5 -> D5
-            listOf(Triple(0.0, 698.46, 1.4), Triple(1.5, 659.25, 0.9), Triple(2.5, 587.33, 1.4)),
-            // Bar 3 (Fmaj7): C5 -> A4 -> G4 -> A4
-            listOf(Triple(0.0, 523.25, 1.6), Triple(2.0, 440.00, 0.9), Triple(3.0, 392.00, 0.9)),
-            // Bar 4 (Cadd9): E5 -> D5 -> C5 (breathe)
-            listOf(Triple(0.0, 659.25, 1.4), Triple(1.5, 587.33, 0.9), Triple(2.5, 523.25, 1.3)),
-            // Bar 5 (Gm9): G5 -> F5 -> D5
-            listOf(Triple(0.0, 783.99, 1.4), Triple(1.5, 698.46, 0.9), Triple(2.5, 587.33, 1.4)),
-            // Bar 6 (Dm9): E5 -> F5 -> A5 -> F5
-            listOf(Triple(0.0, 659.25, 0.9), Triple(1.0, 698.46, 0.9), Triple(2.0, 880.00, 1.2), Triple(3.25, 698.46, 0.7)),
-            // Bar 7 (Bbmaj7): F5 -> D5 -> C5
-            listOf(Triple(0.0, 698.46, 1.5), Triple(1.75, 587.33, 1.0), Triple(2.75, 523.25, 1.15)),
-            // Bar 8 (A7sus4): E5 -> D5 -> C#5 (resolves smoothly into Bar 1 Dm9)
-            listOf(Triple(0.0, 659.25, 1.5), Triple(1.75, 587.33, 1.0), Triple(2.75, 554.37, 1.15))
-        )
-
-        val kickTimesSec = ArrayList<Double>()
-
-        for (bar in 0 until bars) {
-            val barStartSec = bar * beatsPerBar * beatSec
-            val barStart = (barStartSec * SAMPLE_RATE).toInt()
-            val barDurSec = beatsPerBar * beatSec
-
-            // 1. Wide Stereo Analog Juno SuperSaw Pad (breathing filter cutoff across bars)
-            val sweepNorm = 0.5 - 0.5 * cos(2.0 * PI * bar / bars)
-            val padCutoff = 520.0 + 780.0 * sweepNorm
-            addJunoStereoPad(
-                outL = padL,
-                outR = padR,
-                startSample = barStart,
-                freqs = chords[bar],
-                durationSec = barDurSec * 1.04,
-                cutoffHz = padCutoff,
-                amp = 0.088
+            // Bar 0 (F#m7): C#5 -> E5 -> F#5 -> A5 -> F#5
+            listOf(
+                Triple(0.0, 554.37, 0.45), Triple(0.5, 659.25, 0.45),
+                Triple(1.0, 739.99, 0.70), Triple(1.75, 880.00, 0.65),
+                Triple(2.5, 739.99, 0.50), Triple(3.25, 659.25, 0.60)
+            ),
+            // Bar 1 (Dmaj7): F#5 -> E5 -> D5 -> A4 -> D5 -> E5
+            listOf(
+                Triple(0.0, 739.99, 0.45), Triple(0.5, 659.25, 0.45),
+                Triple(1.0, 587.33, 0.85), Triple(2.0, 440.00, 0.45),
+                Triple(2.5, 587.33, 0.60), Triple(3.25, 659.25, 0.60)
+            ),
+            // Bar 2 (A): A5 -> E5 -> C#5 -> E5 -> A5
+            listOf(
+                Triple(0.0, 880.00, 0.70), Triple(0.75, 659.25, 0.50),
+                Triple(1.5, 554.37, 0.65), Triple(2.25, 659.25, 0.65),
+                Triple(3.0, 880.00, 0.85)
+            ),
+            // Bar 3 (E): G#5 -> F#5 -> E5 -> B4 -> E5
+            listOf(
+                Triple(0.0, 830.61, 0.65), Triple(0.75, 739.99, 0.65),
+                Triple(1.5, 659.25, 0.90), Triple(2.75, 493.88, 0.45),
+                Triple(3.25, 659.25, 0.60)
+            ),
+            // Bar 4 (F#m7): A5 -> G#5 -> F#5 -> E5 -> C#5
+            listOf(
+                Triple(0.0, 880.00, 0.45), Triple(0.5, 830.61, 0.45),
+                Triple(1.0, 739.99, 0.65), Triple(1.75, 659.25, 0.65),
+                Triple(2.5, 554.37, 0.65), Triple(3.25, 659.25, 0.60)
+            ),
+            // Bar 5 (Dmaj7): F#5 -> A5 -> D6 -> A5 -> F#5
+            listOf(
+                Triple(0.0, 739.99, 0.45), Triple(0.5, 880.00, 0.45),
+                Triple(1.0, 1174.66, 0.85), Triple(2.0, 880.00, 0.65),
+                Triple(2.75, 739.99, 0.55), Triple(3.5, 659.25, 0.45)
+            ),
+            // Bar 6 (Bm7): D5 -> F#5 -> A5 -> B5 -> A5
+            listOf(
+                Triple(0.0, 587.33, 0.45), Triple(0.5, 739.99, 0.45),
+                Triple(1.0, 880.00, 0.70), Triple(2.0, 987.77, 0.75),
+                Triple(3.0, 880.00, 0.80)
+            ),
+            // Bar 7 (E7): G#5 -> B5 -> E6 (climax turnaround!) -> B5 -> G#5
+            listOf(
+                Triple(0.0, 830.61, 0.45), Triple(0.5, 987.77, 0.45),
+                Triple(1.0, 1318.51, 0.90), Triple(2.25, 987.77, 0.60),
+                Triple(3.0, 830.61, 0.75)
             )
-
-            // 2. Hypnotic Rolling 8th-Note Analog Synthwave Bass
-            val root = bassRoots[bar]
-            for (step in 0 until 8) {
-                val pos = barStart + (step * 0.5 * beatSec * SAMPLE_RATE).toInt()
-                val isOctaveLift = (step == 7 && bar % 2 == 1) || (step == 6 && bar == 7)
-                val freq = if (isOctaveLift) root * 2.0 else root
-                val accent = if (step % 2 == 0) 0.23 else 0.175
-                addAnalogSynthBass(
-                    outL = dryL,
-                    outR = dryR,
-                    startSample = pos,
-                    freqHz = freq,
-                    durationSec = beatSec * 0.46,
-                    cutoffStartHz = if (step % 2 == 0) 1150.0 else 820.0,
-                    cutoffEndHz = 180.0,
-                    amp = accent
-                )
-            }
-
-            // 3. Sparkling Stereo FM Glass Arpeggiator (gentle 16th/8th cosmic shimmer)
-            val arpNotes = arpSets[bar]
-            for (step in 0 until 8) {
-                val pos = barStart + (step * 0.5 * beatSec * SAMPLE_RATE).toInt()
-                val pan = if (step % 2 == 0) -0.58 else 0.58
-                addCosmicPluck(
-                    outL = fxL,
-                    outR = fxR,
-                    startSample = pos,
-                    freqHz = arpNotes[step % arpNotes.size],
-                    durationSec = beatSec * 0.58,
-                    pan = pan,
-                    amp = 0.085,
-                    bright = false
-                )
-            }
-
-            // 4. Dreamy Soaring Analog Synth Lead
-            for ((offsetBeat, freq, durBeats) in leadByBar[bar]) {
-                val pos = barStart + (offsetBeat * beatSec * SAMPLE_RATE).toInt()
-                addSynthwaveLead(
-                    outL = fxL,
-                    outR = fxR,
-                    startSample = pos,
-                    freqHz = freq,
-                    durationSec = durBeats * beatSec,
-                    pan = 0.14,
-                    amp = 0.135,
-                    cutoffHz = 1850.0
-                )
-            }
-
-            // 5. Chillwave Retro Drum Kit (warm deep kick + 80s gated snare + soft stereo hats)
-            val barKicks = if (bar % 2 == 1) doubleArrayOf(0.0, 2.0, 2.5, 3.5) else doubleArrayOf(0.0, 2.0, 2.5)
-            for (kb in barKicks) {
-                val pos = barStart + (kb * beatSec * SAMPLE_RATE).toInt()
-                addRetroKick(dryL, dryR, pos, amp = if (kb == 0.0 || kb == 2.0) 0.40 else 0.28)
-                if (kb == 0.0 || kb == 2.0) {
-                    kickTimesSec.add(barStartSec + kb * beatSec)
-                }
-            }
-            addGatedSnare(dryL, dryR, barStart + (1.0 * beatSec * SAMPLE_RATE).toInt(), amp = 0.25, tailSec = 0.20)
-            addGatedSnare(dryL, dryR, barStart + (3.0 * beatSec * SAMPLE_RATE).toInt(), amp = 0.27, tailSec = 0.22)
-
-            // Soft 16th cosmic shaker / hi-hat groove
-            for (step in 0 until 16) {
-                val pos = barStart + (step * 0.25 * beatSec * SAMPLE_RATE).toInt()
-                val accent = when {
-                    step % 4 == 2 -> 0.068
-                    step % 2 == 0 -> 0.042
-                    else -> 0.024
-                }
-                val pan = if (step % 2 == 0) -0.25 else 0.25
-                addRetroHiHat(dryL, dryR, pos, durationSec = if (step == 14) 0.075 else 0.028, pan = pan, amp = accent)
-            }
-        }
-
-        // Apply authentic Synthwave Sidechain Pumping to the lush Juno pads
-        applySidechainDucking(padL, padR, kickTimesSec, depth = 0.48, releaseSec = 0.24)
-
-        // Add lush stereo ping-pong tape delay to Arp + Lead fxBus
-        addStereoPingPongTapeDelay(
-            inL = fxL,
-            inR = fxR,
-            outL = dryL,
-            outR = dryR,
-            delaySamplesL = (beatSec * 0.75 * SAMPLE_RATE).toInt(), // Dotted-8th left
-            delaySamplesR = (beatSec * 0.50 * SAMPLE_RATE).toInt(), // 8th right
-            feedback = 0.44,
-            wetGain = 0.48
         )
 
-        // Blend sidechained pads into master mix
-        for (i in 0 until frames) {
-            dryL[i] += padL[i]
-            dryR[i] += padR[i]
-        }
-
-        return masterStereoToPcm(dryL, dryR, drive = 1.05)
-    }
-
-    /**
-     * Gameplay Track: "Neon Hyperdrive" — 116 BPM, A Minor, 8-bar Driving Outrun Synthwave.
-     * Returns interleaved Stereo 16-bit PCM.
-     */
-    fun buildGameplayFlowLoop(): ShortArray {
-        val bpm = 116.0
-        val beatsPerBar = 4
-        val bars = 8
-        val beatSec = 60.0 / bpm
-        val frames = (SAMPLE_RATE * bars * beatsPerBar * beatSec).toInt()
-
-        val dryL = DoubleArray(frames)
-        val dryR = DoubleArray(frames)
-        val padL = DoubleArray(frames)
-        val padR = DoubleArray(frames)
-        val fxL = DoubleArray(frames)
-        val fxR = DoubleArray(frames)
-
-        // Driving Outrun progression in A minor:
-        // Am9 -> Fmaj7 -> Cmaj7 -> G6 -> Am9 -> Fmaj7 -> Dm9 -> E7sus4
-        val bassRoots = doubleArrayOf(55.00, 87.31, 65.41, 98.00, 55.00, 87.31, 73.42, 82.41)
-        val chords = arrayOf(
-            doubleArrayOf(220.00, 261.63, 329.63, 392.00, 493.88), // Am9
-            doubleArrayOf(174.61, 220.00, 261.63, 329.63),         // Fmaj7
-            doubleArrayOf(196.00, 261.63, 329.63, 493.88),         // Cmaj7
-            doubleArrayOf(196.00, 246.94, 293.66, 329.63),         // G6
-            doubleArrayOf(220.00, 261.63, 329.63, 392.00, 493.88), // Am9
-            doubleArrayOf(174.61, 220.00, 261.63, 329.63),         // Fmaj7
-            doubleArrayOf(146.83, 220.00, 261.63, 329.63, 349.23), // Dm9
-            doubleArrayOf(164.81, 220.00, 246.94, 293.66, 329.63)  // E7sus4
+        // Syncopated punchy chord stab pattern per bar (beatOffset, durBeats)
+        val chordStabs = listOf(
+            0.0 to 0.35,
+            0.75 to 0.35,
+            1.5 to 0.45,
+            2.5 to 0.35,
+            3.25 to 0.40
         )
 
-        // Fast 16th-note cosmic outrun arpeggio
-        val arpSets = arrayOf(
-            doubleArrayOf(220.00, 261.63, 329.63, 440.00, 523.25, 440.00, 329.63, 261.63), // Am
-            doubleArrayOf(174.61, 220.00, 261.63, 349.23, 440.00, 349.23, 261.63, 220.00), // F
-            doubleArrayOf(261.63, 329.63, 392.00, 523.25, 659.25, 523.25, 392.00, 329.63), // C
-            doubleArrayOf(196.00, 246.94, 293.66, 392.00, 493.88, 392.00, 293.66, 246.94), // G
-            doubleArrayOf(220.00, 261.63, 329.63, 440.00, 523.25, 440.00, 329.63, 261.63), // Am
-            doubleArrayOf(174.61, 220.00, 261.63, 349.23, 523.25, 440.00, 349.23, 261.63), // Fmaj7
-            doubleArrayOf(293.66, 349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 349.23), // Dm9
-            doubleArrayOf(246.94, 329.63, 392.00, 493.88, 659.25, 587.33, 493.88, 415.30)  // E7 lift
-        )
-
-        // Heroic, catchy Outrun lead hook (stays clean & energizing during 20s rounds)
-        val leadByBar: Array<List<Triple<Double, Double, Double>>> = arrayOf(
-            // Bar 1 (Am): E5 - G5 - A5 - G5
-            listOf(Triple(0.0, 659.25, 0.9), Triple(1.0, 783.99, 0.7), Triple(1.75, 880.00, 1.2), Triple(3.0, 783.99, 0.8)),
-            // Bar 2 (F): F5 - E5 - C5 - E5
-            listOf(Triple(0.0, 698.46, 0.9), Triple(1.0, 659.25, 0.75), Triple(2.0, 523.25, 0.9), Triple(3.0, 659.25, 0.8)),
-            // Bar 3 (C): G5 - E5 - C5 - D5
-            listOf(Triple(0.0, 783.99, 1.2), Triple(1.5, 659.25, 0.9), Triple(2.5, 523.25, 0.7), Triple(3.25, 587.33, 0.7)),
-            // Bar 4 (G): D5 - E5 - G5
-            listOf(Triple(0.0, 587.33, 1.2), Triple(1.5, 659.25, 0.9), Triple(2.5, 783.99, 1.3)),
-            // Bar 5 (Am): A5 - G5 - E5 - C5
-            listOf(Triple(0.0, 880.00, 0.9), Triple(1.0, 783.99, 0.8), Triple(2.0, 659.25, 0.9), Triple(3.0, 523.25, 0.85)),
-            // Bar 6 (F): C6 - A5 - F5 - A5
-            listOf(Triple(0.0, 1046.50, 0.9), Triple(1.0, 880.00, 0.85), Triple(2.0, 698.46, 0.9), Triple(3.0, 880.00, 0.85)),
-            // Bar 7 (Dm): F5 - E5 - D5 - E5
-            listOf(Triple(0.0, 698.46, 0.9), Triple(1.0, 659.25, 0.85), Triple(2.0, 587.33, 0.95), Triple(3.0, 659.25, 0.85)),
-            // Bar 8 (E7sus4): E5 - G#5 - B5 -> launches right into Bar 1
-            listOf(Triple(0.0, 659.25, 1.1), Triple(1.5, 830.61, 1.0), Triple(2.75, 987.77, 1.15))
+        // Bouncy electro-funk bass rhythm (16th step indices out of 16, true = octave up)
+        val bassPattern = listOf(
+            0 to false, 2 to true, 3 to false,
+            4 to false, 6 to true, 7 to false,
+            8 to false, 10 to true, 12 to false, 14 to true, 15 to false
         )
 
         val kickTimesSec = ArrayList<Double>()
@@ -289,7 +156,12 @@ internal object GameMusicSynth {
             val barStart = (barStartSec * SAMPLE_RATE).toInt()
             val barDurSec = beatsPerBar * beatSec
 
-            // 1. Sidechained Wide Analog Pad Wash
+            // Crash cymbal on Bar 0 and Bar 4 for energetic loop uplift
+            if (bar == 0 || bar == 4) {
+                addCrashCymbal(dryL, dryR, barStart, amp = 0.14)
+            }
+
+            // 1. Warm Stereo Backing Pad (sidechained against 4-on-the-floor kick)
             val sweepNorm = 0.5 - 0.5 * cos(2.0 * PI * bar / bars)
             addJunoStereoPad(
                 outL = padL,
@@ -297,103 +169,116 @@ internal object GameMusicSynth {
                 startSample = barStart,
                 freqs = chords[bar],
                 durationSec = barDurSec * 1.03,
-                cutoffHz = 620.0 + 900.0 * sweepNorm,
+                cutoffHz = 920.0 + 950.0 * sweepNorm,
                 amp = 0.068
             )
 
-            // 2. Iconic Rolling 16th-Note Outrun Synth Bassline (pumping non-stop!)
+            // 1b. Syncopated Bright Supersaw Stabs for modern arcade energy
+            for ((beatOff, durB) in chordStabs) {
+                val pos = barStart + (beatOff * beatSec * SAMPLE_RATE).toInt()
+                addSupersawStab(
+                    outL = padL,
+                    outR = padR,
+                    startSample = pos,
+                    freqs = chords[bar],
+                    durationSec = durB * beatSec,
+                    cutoffHz = 2800.0,
+                    amp = 0.064
+                )
+            }
+
+            // 2. Bouncy Octave-Jumping Electro Funk Bass
             val root = bassRoots[bar]
-            for (step in 0 until 16) {
+            for ((step, octaveUp) in bassPattern) {
                 val pos = barStart + (step * 0.25 * beatSec * SAMPLE_RATE).toInt()
-                val isKickStep = (step % 4 == 0)
-                val freq = when {
-                    step == 14 || step == 15 -> root * 2.0
-                    step % 4 == 2 -> root * 2.0
-                    else -> root
-                }
-                // Slight natural duck on kick hits, crisp punch on off-16ths
-                val amp = if (isKickStep) 0.14 else if (step % 2 == 0) 0.23 else 0.19
+                val freq = if (octaveUp) root * 2.0 else root
+                val isKickHit = step % 4 == 0
                 addAnalogSynthBass(
                     outL = dryL,
                     outR = dryR,
                     startSample = pos,
                     freqHz = freq,
                     durationSec = beatSec * 0.24,
-                    cutoffStartHz = if (step % 4 == 2) 1550.0 else 1100.0,
-                    cutoffEndHz = 220.0,
-                    amp = amp
+                    cutoffStartHz = if (octaveUp) 1950.0 else 1350.0,
+                    cutoffEndHz = 210.0,
+                    amp = if (isKickHit) 0.17 else 0.24
                 )
             }
 
-            // 3. Sparkling 16th-Note Stereo Arp
+            // 3. Sparkling 8th/16th Arcade Pluck Arp
             val arpNotes = arpSets[bar]
             for (step in 0 until 16) {
+                if (step % 2 == 1 && bar % 2 == 0) continue // Half-time shimmer on even bars, full 16ths on odd bars
                 val pos = barStart + (step * 0.25 * beatSec * SAMPLE_RATE).toInt()
-                val pan = if (step % 2 == 0) -0.52 else 0.52
+                val pan = if (step % 2 == 0) -0.55 else 0.55
                 addCosmicPluck(
                     outL = fxL,
                     outR = fxR,
                     startSample = pos,
                     freqHz = arpNotes[step % arpNotes.size],
-                    durationSec = beatSec * 0.26,
+                    durationSec = beatSec * 0.34,
                     pan = pan,
-                    amp = 0.068,
+                    amp = 0.072,
                     bright = true
                 )
             }
 
-            // 4. Heroic Synthwave Lead Melody
+            // 4. Catchy Arcade Bell-Saw Lead Hook
             for ((offsetBeat, freq, durBeats) in leadByBar[bar]) {
                 val pos = barStart + (offsetBeat * beatSec * SAMPLE_RATE).toInt()
-                addSynthwaveLead(
+                addArcadeHookLead(
                     outL = fxL,
                     outR = fxR,
                     startSample = pos,
                     freqHz = freq,
                     durationSec = durBeats * beatSec,
-                    pan = -0.10,
-                    amp = 0.135,
-                    cutoffHz = 2400.0
+                    pan = 0.10,
+                    amp = 0.155
                 )
             }
 
-            // 5. Punchy 4-on-the-Floor Outrun Kick + Big 80s Gated Snare on 2 & 4
+            // 5. Punchy 4-on-the-Floor Kick + Crisp Snare/Clap on 2 & 4 + Offbeat Open Hats
             for (beat in 0 until 4) {
                 val bPos = barStart + (beat * beatSec * SAMPLE_RATE).toInt()
-                addRetroKick(dryL, dryR, bPos, amp = 0.42)
+                addRetroKick(dryL, dryR, bPos, amp = 0.48)
                 kickTimesSec.add(barStartSec + beat * beatSec)
                 if (beat == 1 || beat == 3) {
-                    addGatedSnare(dryL, dryR, bPos, amp = 0.30, tailSec = 0.21)
+                    addGatedSnare(dryL, dryR, bPos, amp = 0.28, tailSec = 0.16)
+                    addCrispClap(dryL, dryR, bPos, amp = 0.24)
                 }
             }
 
-            // Classic 80s Synthwave Tom Fill at end of Bar 8
-            if (bar == 7) {
-                addRetroTom(dryL, dryR, barStart + (3.25 * beatSec * SAMPLE_RATE).toInt(), 165.0, pan = -0.45, amp = 0.25)
-                addRetroTom(dryL, dryR, barStart + (3.50 * beatSec * SAMPLE_RATE).toInt(), 132.0, pan = 0.0, amp = 0.27)
+            // Turnaround fill on Bar 3 & Bar 7
+            if (bar == 3) {
+                addCrispClap(dryL, dryR, barStart + (3.50 * beatSec * SAMPLE_RATE).toInt(), amp = 0.20)
+                addCrispClap(dryL, dryR, barStart + (3.75 * beatSec * SAMPLE_RATE).toInt(), amp = 0.24)
+            } else if (bar == 7) {
+                addRetroTom(dryL, dryR, barStart + (3.00 * beatSec * SAMPLE_RATE).toInt(), 185.0, pan = -0.45, amp = 0.25)
+                addRetroTom(dryL, dryR, barStart + (3.25 * beatSec * SAMPLE_RATE).toInt(), 155.0, pan = -0.15, amp = 0.26)
+                addRetroTom(dryL, dryR, barStart + (3.50 * beatSec * SAMPLE_RATE).toInt(), 125.0, pan = 0.15, amp = 0.27)
                 addRetroTom(dryL, dryR, barStart + (3.75 * beatSec * SAMPLE_RATE).toInt(), 98.0, pan = 0.45, amp = 0.29)
             }
 
-            // Driving 16th-note Retro Hi-Hats with open-hat lift on "&"
+            // Bouncy 16th hi-hats with crisp off-beat open hat lift
             for (step in 0 until 16) {
                 val pos = barStart + (step * 0.25 * beatSec * SAMPLE_RATE).toInt()
                 val isOffBeat = (step % 4 == 2)
-                val pan = if (step % 2 == 0) 0.22 else -0.22
+                val pan = if (step % 2 == 0) -0.25 else 0.25
                 addRetroHiHat(
                     outL = dryL,
                     outR = dryR,
                     startSample = pos,
-                    durationSec = if (isOffBeat) 0.065 else 0.025,
+                    durationSec = if (isOffBeat) 0.072 else 0.024,
                     pan = pan,
-                    amp = if (isOffBeat) 0.080 else 0.036
+                    amp = if (isOffBeat) 0.088 else 0.036
                 )
             }
         }
 
-        // Sidechain pump the wide analog pads against the 4-on-the-floor kick
-        applySidechainDucking(padL, padR, kickTimesSec, depth = 0.62, releaseSec = 0.19)
+        // Sidechain pump pads & stabs cleanly around every kick
+        applySidechainDucking(padL, padR, kickTimesSec, depth = 0.62, releaseSec = 0.18)
 
-        // Stereo Ping-Pong Tape Delay on Arp + Lead
+        // Stereo Ping-Pong Delay on Lead & Pluck bus
         addStereoPingPongTapeDelay(
             inL = fxL,
             inR = fxR,
@@ -401,8 +286,8 @@ internal object GameMusicSynth {
             outR = dryR,
             delaySamplesL = (beatSec * 0.75 * SAMPLE_RATE).toInt(),
             delaySamplesR = (beatSec * 0.50 * SAMPLE_RATE).toInt(),
-            feedback = 0.36,
-            wetGain = 0.40
+            feedback = 0.32,
+            wetGain = 0.34
         )
 
         for (i in 0 until frames) {
@@ -410,24 +295,291 @@ internal object GameMusicSynth {
             dryR[i] += padR[i]
         }
 
-        return masterStereoToPcm(dryL, dryR, drive = 1.08)
+        return masterStereoToPcm(dryL, dryR, drive = 1.12)
     }
 
     /**
-     * Band-limited warm analog sawtooth (zero harsh digital aliasing).
+     * Gameplay Track: "Turbo Rush Overdrive" — 134 BPM, E Minor, 8-bar High-Adrenaline Arcade Rush.
+     * Returns interleaved Stereo 16-bit PCM.
      */
-    private fun warmSaw(freqHz: Double, t: Double, maxHarmonics: Int = 7): Double {
+    fun buildGameplayFlowLoop(): ShortArray {
+        val bpm = 134.0
+        val beatsPerBar = 4
+        val bars = 8
+        val beatSec = 60.0 / bpm
+        val frames = (SAMPLE_RATE * bars * beatsPerBar * beatSec).toInt()
+
+        val dryL = DoubleArray(frames)
+        val dryR = DoubleArray(frames)
+        val padL = DoubleArray(frames)
+        val padR = DoubleArray(frames)
+        val fxL = DoubleArray(frames)
+        val fxR = DoubleArray(frames)
+
+        // Urgent, heroic Esports / Arcade progression in E minor:
+        // Em -> C -> G -> D -> Em -> C -> Am7 -> B7
+        val bassRoots = doubleArrayOf(
+            82.41, 65.41, 98.00, 73.42, // E2, C2, G2, D2
+            82.41, 65.41, 55.00, 61.74  // E2, C2, A1, B1
+        )
+        val chords = arrayOf(
+            doubleArrayOf(164.81, 196.00, 246.94, 329.63), // Em
+            doubleArrayOf(130.81, 164.81, 196.00, 261.63), // C
+            doubleArrayOf(196.00, 246.94, 293.66, 392.00), // G
+            doubleArrayOf(146.83, 185.00, 220.00, 293.66), // D
+            doubleArrayOf(164.81, 196.00, 246.94, 329.63), // Em
+            doubleArrayOf(130.81, 164.81, 196.00, 261.63), // C
+            doubleArrayOf(110.00, 164.81, 196.00, 261.63), // Am7
+            doubleArrayOf(123.47, 155.56, 185.00, 246.94)  // B7
+        )
+
+        // Rapid 16th-note hyper-arcade arpeggios
+        val arpSets = arrayOf(
+            doubleArrayOf(329.63, 392.00, 493.88, 659.25, 783.99, 659.25, 493.88, 392.00), // Em
+            doubleArrayOf(261.63, 329.63, 392.00, 523.25, 659.25, 523.25, 392.00, 329.63), // C
+            doubleArrayOf(392.00, 493.88, 587.33, 783.99, 587.33, 493.88, 392.00, 493.88), // G
+            doubleArrayOf(293.66, 369.99, 440.00, 587.33, 739.99, 587.33, 440.00, 369.99), // D
+            doubleArrayOf(329.63, 392.00, 493.88, 659.25, 783.99, 659.25, 493.88, 392.00), // Em
+            doubleArrayOf(261.63, 329.63, 392.00, 523.25, 659.25, 523.25, 392.00, 329.63), // C
+            doubleArrayOf(220.00, 261.63, 329.63, 440.00, 523.25, 440.00, 329.63, 261.63), // Am
+            doubleArrayOf(246.94, 311.13, 369.99, 493.88, 622.25, 493.88, 369.99, 311.13)  // B7
+        )
+
+        // Blazing, catchy Chiptune-Meets-EDM Arcade Lead Hook
+        val leadByBar: Array<List<Triple<Double, Double, Double>>> = arrayOf(
+            // Bar 0 (Em): E5 -> B5 -> G5 -> A5 -> B5 -> E6
+            listOf(
+                Triple(0.0, 659.25, 0.42), Triple(0.5, 987.77, 0.42),
+                Triple(1.0, 783.99, 0.42), Triple(1.5, 880.00, 0.42),
+                Triple(2.0, 987.77, 0.70), Triple(2.75, 1318.51, 0.55),
+                Triple(3.5, 987.77, 0.45)
+            ),
+            // Bar 1 (C): C6 -> B5 -> G5 -> E5 -> G5 -> A5
+            listOf(
+                Triple(0.0, 1046.50, 0.42), Triple(0.5, 987.77, 0.42),
+                Triple(1.0, 783.99, 0.65), Triple(1.75, 659.25, 0.50),
+                Triple(2.5, 783.99, 0.60), Triple(3.25, 880.00, 0.60)
+            ),
+            // Bar 2 (G): B5 -> D6 -> B5 -> G5 -> D5 -> G5
+            listOf(
+                Triple(0.0, 987.77, 0.42), Triple(0.5, 1174.66, 0.65),
+                Triple(1.25, 987.77, 0.45), Triple(1.75, 783.99, 0.65),
+                Triple(2.5, 587.33, 0.45), Triple(3.0, 783.99, 0.80)
+            ),
+            // Bar 3 (D): A5 -> F#5 -> D5 -> F#5 -> A5
+            listOf(
+                Triple(0.0, 880.00, 0.65), Triple(0.75, 739.99, 0.45),
+                Triple(1.25, 587.33, 0.65), Triple(2.0, 739.99, 0.65),
+                Triple(2.75, 880.00, 0.55), Triple(3.5, 987.77, 0.42)
+            ),
+            // Bar 4 (Em): E6 -> D6 -> B5 -> G5 -> B5 -> E6
+            listOf(
+                Triple(0.0, 1318.51, 0.42), Triple(0.5, 1174.66, 0.42),
+                Triple(1.0, 987.77, 0.65), Triple(1.75, 783.99, 0.50),
+                Triple(2.5, 987.77, 0.65), Triple(3.25, 1318.51, 0.60)
+            ),
+            // Bar 5 (C): G5 -> C6 -> E6 -> C6 -> B5
+            listOf(
+                Triple(0.0, 783.99, 0.42), Triple(0.5, 1046.50, 0.42),
+                Triple(1.0, 1318.51, 0.85), Triple(2.0, 1046.50, 0.65),
+                Triple(2.75, 987.77, 0.55), Triple(3.5, 880.00, 0.42)
+            ),
+            // Bar 6 (Am7): A5 -> C6 -> E6 -> D6 -> C6 -> A5
+            listOf(
+                Triple(0.0, 880.00, 0.42), Triple(0.5, 1046.50, 0.42),
+                Triple(1.0, 1318.51, 0.65), Triple(1.75, 1174.66, 0.55),
+                Triple(2.5, 1046.50, 0.65), Triple(3.25, 880.00, 0.60)
+            ),
+            // Bar 7 (B7): B5 -> D#6 -> F#6 -> D#6 -> B5 (tension launch into Bar 0!)
+            listOf(
+                Triple(0.0, 987.77, 0.42), Triple(0.5, 1244.51, 0.42),
+                Triple(1.0, 1479.98, 0.80), Triple(2.0, 1244.51, 0.60),
+                Triple(2.75, 987.77, 0.55), Triple(3.5, 1244.51, 0.42)
+            )
+        )
+
+        val kickTimesSec = ArrayList<Double>()
+
+        for (bar in 0 until bars) {
+            val barStartSec = bar * beatsPerBar * beatSec
+            val barStart = (barStartSec * SAMPLE_RATE).toInt()
+            val barDurSec = beatsPerBar * beatSec
+
+            // Crash impact on Bar 0 & Bar 4
+            if (bar == 0 || bar == 4) {
+                addCrashCymbal(dryL, dryR, barStart, amp = 0.16)
+            }
+
+            // 1. Pumping Supersaw Backing Chords
+            val sweepNorm = 0.5 - 0.5 * cos(2.0 * PI * bar / bars)
+            addJunoStereoPad(
+                outL = padL,
+                outR = padR,
+                startSample = barStart,
+                freqs = chords[bar],
+                durationSec = barDurSec * 1.03,
+                cutoffHz = 1100.0 + 1200.0 * sweepNorm,
+                amp = 0.068
+            )
+            // Driving off-beat supersaw rhythm stabs on every '&' of the beat
+            for (beat in 0 until 4) {
+                val stabPos = barStart + ((beat + 0.5) * beatSec * SAMPLE_RATE).toInt()
+                addSupersawStab(
+                    outL = padL,
+                    outR = padR,
+                    startSample = stabPos,
+                    freqs = chords[bar],
+                    durationSec = beatSec * 0.38,
+                    cutoffHz = 3200.0,
+                    amp = 0.068
+                )
+            }
+
+            // 2. Relentless 16th-Note Rolling Electro-Arcade Bass (octave pump!)
+            val root = bassRoots[bar]
+            for (step in 0 until 16) {
+                val pos = barStart + (step * 0.25 * beatSec * SAMPLE_RATE).toInt()
+                val isKickStep = (step % 4 == 0)
+                val octaveUp = (step % 4 == 2) || (step == 14) || (step == 15)
+                val freq = if (octaveUp) root * 2.0 else root
+                val amp = if (isKickStep) 0.15 else if (octaveUp) 0.24 else 0.20
+                addAnalogSynthBass(
+                    outL = dryL,
+                    outR = dryR,
+                    startSample = pos,
+                    freqHz = freq,
+                    durationSec = beatSec * 0.22,
+                    cutoffStartHz = if (octaveUp) 2200.0 else 1300.0,
+                    cutoffEndHz = 220.0,
+                    amp = amp
+                )
+            }
+
+            // 3. Fast 16th-Note Stereo Arcade Arpeggio
+            val arpNotes = arpSets[bar]
+            for (step in 0 until 16) {
+                val pos = barStart + (step * 0.25 * beatSec * SAMPLE_RATE).toInt()
+                val pan = if (step % 2 == 0) -0.55 else 0.55
+                addCosmicPluck(
+                    outL = fxL,
+                    outR = fxR,
+                    startSample = pos,
+                    freqHz = arpNotes[step % arpNotes.size],
+                    durationSec = beatSec * 0.24,
+                    pan = pan,
+                    amp = 0.066,
+                    bright = true
+                )
+            }
+
+            // 4. Blazing Heroic Arcade Lead Melody
+            for ((offsetBeat, freq, durBeats) in leadByBar[bar]) {
+                val pos = barStart + (offsetBeat * beatSec * SAMPLE_RATE).toInt()
+                addArcadeHookLead(
+                    outL = fxL,
+                    outR = fxR,
+                    startSample = pos,
+                    freqHz = freq,
+                    durationSec = durBeats * beatSec,
+                    pan = -0.08,
+                    amp = 0.165
+                )
+            }
+
+            // 5. Power 4-on-the-Floor Kick + Snappy Layered Snare/Clap on 2 & 4
+            for (beat in 0 until 4) {
+                val bPos = barStart + (beat * beatSec * SAMPLE_RATE).toInt()
+                addRetroKick(dryL, dryR, bPos, amp = 0.50)
+                kickTimesSec.add(barStartSec + beat * beatSec)
+                if (beat == 1 || beat == 3) {
+                    addGatedSnare(dryL, dryR, bPos, amp = 0.30, tailSec = 0.17)
+                    addCrispClap(dryL, dryR, bPos, amp = 0.26)
+                }
+            }
+
+            // Energy turnaround snare & tom roll on Bar 3 and Bar 7
+            if (bar == 3) {
+                addGatedSnare(dryL, dryR, barStart + (3.50 * beatSec * SAMPLE_RATE).toInt(), amp = 0.22, tailSec = 0.11)
+                addGatedSnare(dryL, dryR, barStart + (3.75 * beatSec * SAMPLE_RATE).toInt(), amp = 0.28, tailSec = 0.13)
+            } else if (bar == 7) {
+                for (fillStep in 8 until 16) {
+                    val fPos = barStart + (fillStep * 0.25 * beatSec * SAMPLE_RATE).toInt()
+                    val ramp = 0.14 + 0.18 * ((fillStep - 8) / 7.0)
+                    addGatedSnare(dryL, dryR, fPos, amp = ramp, tailSec = 0.09)
+                    if (fillStep % 2 == 0) {
+                        addRetroTom(dryL, dryR, fPos, 170.0 - (fillStep - 8) * 10.0, pan = if (fillStep % 4 == 0) -0.35 else 0.35, amp = ramp * 0.85)
+                    }
+                }
+            }
+
+            // Crisp 16th-note Hi-Hats with open-hat lift on "&"
+            for (step in 0 until 16) {
+                val pos = barStart + (step * 0.25 * beatSec * SAMPLE_RATE).toInt()
+                val isOffBeat = (step % 4 == 2)
+                val pan = if (step % 2 == 0) 0.24 else -0.24
+                addRetroHiHat(
+                    outL = dryL,
+                    outR = dryR,
+                    startSample = pos,
+                    durationSec = if (isOffBeat) 0.068 else 0.022,
+                    pan = pan,
+                    amp = if (isOffBeat) 0.095 else 0.038
+                )
+            }
+        }
+
+        // Heavy sidechain pump so kick cuts right through every round
+        applySidechainDucking(padL, padR, kickTimesSec, depth = 0.68, releaseSec = 0.16)
+
+        // Tight Stereo Delay on Lead + Arp
+        addStereoPingPongTapeDelay(
+            inL = fxL,
+            inR = fxR,
+            outL = dryL,
+            outR = dryR,
+            delaySamplesL = (beatSec * 0.75 * SAMPLE_RATE).toInt(),
+            delaySamplesR = (beatSec * 0.50 * SAMPLE_RATE).toInt(),
+            feedback = 0.30,
+            wetGain = 0.32
+        )
+
+        for (i in 0 until frames) {
+            dryL[i] += padL[i]
+            dryR[i] += padR[i]
+        }
+
+        return masterStereoToPcm(dryL, dryR, drive = 1.15)
+    }
+
+    /**
+     * Band-limited warm analog sawtooth.
+     */
+    private fun warmSaw(freqHz: Double, t: Double, maxHarmonics: Int = 8): Double {
         var sum = 0.0
         var k = 1
         while (k <= maxHarmonics) {
             val f = freqHz * k
             if (f >= NYQUIST_SAFE) break
-            // Slight rolloff on upper harmonics gives vintage analog warmth
-            val weight = (1.0 / k) * (1.0 - 0.05 * (k - 1))
+            val weight = (1.0 / k) * (1.0 - 0.04 * (k - 1))
             sum += sin(2.0 * PI * f * t) * weight
             k++
         }
         return sum * 0.62
+    }
+
+    /**
+     * Band-limited crisp arcade pulse/square wave for catchy video-game lead punch.
+     */
+    private fun crispSquare(freqHz: Double, t: Double, maxHarmonics: Int = 7): Double {
+        var sum = 0.0
+        var k = 1
+        while (k <= maxHarmonics) {
+            val f = freqHz * k
+            if (f >= NYQUIST_SAFE) break
+            sum += sin(2.0 * PI * f * t) / k
+            k += 2
+        }
+        return sum * 0.78
     }
 
     /**
@@ -443,17 +595,16 @@ internal object GameMusicSynth {
         amp: Double
     ) {
         val len = (durationSec * SAMPLE_RATE).toInt().coerceAtLeast(1)
-        val attackSamples = (0.14 * SAMPLE_RATE).toInt().coerceAtLeast(1)
-        val releaseSamples = (0.18 * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val attackSamples = (0.08 * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val releaseSamples = (0.14 * SAMPLE_RATE).toInt().coerceAtLeast(1)
         val n = outL.size
 
-        // Detuned analog chorus ratios for wide L/R lushness
-        val detuneL1 = 0.9936 // -11 cents
-        val detuneL2 = 1.0023 // +4 cents
-        val detuneR1 = 0.9977 // -4 cents
-        val detuneR2 = 1.0064 // +11 cents
+        val detuneL1 = 0.9936
+        val detuneL2 = 1.0023
+        val detuneR1 = 0.9977
+        val detuneR2 = 1.0064
 
-        val alpha = (2.0 * PI * cutoffHz / (2.0 * PI * cutoffHz + SAMPLE_RATE)).coerceIn(0.02, 0.72)
+        val alpha = (2.0 * PI * cutoffHz / (2.0 * PI * cutoffHz + SAMPLE_RATE)).coerceIn(0.02, 0.78)
 
         for ((voiceIdx, baseFreq) in freqs.withIndex()) {
             var lpL = 0.0
@@ -466,10 +617,9 @@ internal object GameMusicSynth {
                 val envOut = if (rem < releaseSamples) rem.toDouble() / releaseSamples else 1.0
                 val env = envIn * envOut
 
-                // Subtle Juno chorus LFO modulation
-                val lfo = 1.0 + 0.0018 * sin(2.0 * PI * 0.45 * t + voiceIdx)
-                val rawL = (warmSaw(baseFreq * detuneL1 * lfo, t, 5) + warmSaw(baseFreq * detuneL2, t, 5)) * 0.5
-                val rawR = (warmSaw(baseFreq * detuneR1, t, 5) + warmSaw(baseFreq * detuneR2 * lfo, t, 5)) * 0.5
+                val lfo = 1.0 + 0.0020 * sin(2.0 * PI * 0.55 * t + voiceIdx)
+                val rawL = (warmSaw(baseFreq * detuneL1 * lfo, t, 6) + warmSaw(baseFreq * detuneL2, t, 6)) * 0.5
+                val rawR = (warmSaw(baseFreq * detuneR1, t, 6) + warmSaw(baseFreq * detuneR2 * lfo, t, 6)) * 0.5
 
                 lpL += alpha * (rawL - lpL)
                 lpR += alpha * (rawR - lpR)
@@ -482,7 +632,48 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Iconic 80s Moog / Prophet Analog Synthwave Bass with punchy low-pass filter pluck envelope.
+     * Bright Syncopated SuperSaw Chord Stab for modern electro-pop / arcade drive.
+     */
+    private fun addSupersawStab(
+        outL: DoubleArray,
+        outR: DoubleArray,
+        startSample: Int,
+        freqs: DoubleArray,
+        durationSec: Double,
+        cutoffHz: Double,
+        amp: Double
+    ) {
+        val len = (durationSec * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val attackSamples = (0.005 * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val n = outL.size
+
+        for ((voiceIdx, baseFreq) in freqs.withIndex()) {
+            var lpL = 0.0
+            var lpR = 0.0
+            val phaseOffset = voiceIdx * 0.21
+            for (i in 0 until len) {
+                val t = i.toDouble() / SAMPLE_RATE + phaseOffset
+                val p = i.toDouble() / len
+                val envIn = if (i < attackSamples) i.toDouble() / attackSamples else 1.0
+                val env = envIn * exp(-3.4 * p)
+
+                val rawL = (warmSaw(baseFreq * 0.994, t, 7) + warmSaw(baseFreq * 1.005, t, 7)) * 0.5
+                val rawR = (warmSaw(baseFreq * 0.996, t, 7) + warmSaw(baseFreq * 1.007, t, 7)) * 0.5
+
+                val dynCut = cutoffHz * (0.35 + 0.65 * exp(-5.0 * p))
+                val alpha = (2.0 * PI * dynCut / (2.0 * PI * dynCut + SAMPLE_RATE)).coerceIn(0.05, 0.85)
+                lpL += alpha * (rawL - lpL)
+                lpR += alpha * (rawR - lpR)
+
+                val idx = (startSample + i) % n
+                outL[idx] += lpL * env * amp
+                outR[idx] += lpR * env * amp
+            }
+        }
+    }
+
+    /**
+     * Punchy Electro-Funk / Arcade Octave Bass with fat sub sine + bright filter pluck.
      */
     private fun addAnalogSynthBass(
         outL: DoubleArray,
@@ -495,8 +686,8 @@ internal object GameMusicSynth {
         amp: Double
     ) {
         val len = (durationSec * SAMPLE_RATE).toInt().coerceAtLeast(1)
-        val attackSamples = (0.004 * SAMPLE_RATE).toInt().coerceAtLeast(1)
-        val releaseSamples = (0.018 * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val attackSamples = (0.003 * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val releaseSamples = (0.014 * SAMPLE_RATE).toInt().coerceAtLeast(1)
         val n = outL.size
         var lp = 0.0
 
@@ -506,27 +697,24 @@ internal object GameMusicSynth {
             val envIn = if (i < attackSamples) i.toDouble() / attackSamples else 1.0
             val rem = len - i
             val envOut = if (rem < releaseSamples) rem.toDouble() / releaseSamples else 1.0
-            val env = envIn * envOut * exp(-1.25 * p)
+            val env = envIn * envOut * exp(-1.1 * p)
 
-            // Sub sine foundation + detuned warm analog saw teeth
-            val sub = sin(2.0 * PI * freqHz * t) * 0.52
-            val saw = (warmSaw(freqHz, t, 8) + warmSaw(freqHz * 1.004, t, 6)) * 0.42
+            val sub = sin(2.0 * PI * freqHz * t) * 0.56
+            val saw = (warmSaw(freqHz, t, 8) + warmSaw(freqHz * 1.005, t, 7)) * 0.45
 
-            // Exponential analog filter cutoff pluck
-            val cutoff = cutoffEndHz + (cutoffStartHz - cutoffEndHz) * exp(-7.5 * p)
-            val alpha = (2.0 * PI * cutoff / (2.0 * PI * cutoff + SAMPLE_RATE)).coerceIn(0.02, 0.85)
+            val cutoff = cutoffEndHz + (cutoffStartHz - cutoffEndHz) * exp(-6.8 * p)
+            val alpha = (2.0 * PI * cutoff / (2.0 * PI * cutoff + SAMPLE_RATE)).coerceIn(0.03, 0.88)
             lp += alpha * (saw - lp)
 
             val sample = (sub + lp) * env * amp
             val idx = (startSample + i) % n
-            // Bass centered with subtle analog width
             outL[idx] += sample
             outR[idx] += sample
         }
     }
 
     /**
-     * Shimmering FM Glass / Analog Pluck Arpeggiator note with stereo panning.
+     * Shimmering FM Glass / Arcade Pluck Arpeggiator note with stereo panning.
      */
     private fun addCosmicPluck(
         outL: DoubleArray,
@@ -539,13 +727,13 @@ internal object GameMusicSynth {
         bright: Boolean
     ) {
         val len = (durationSec * SAMPLE_RATE).toInt().coerceAtLeast(1)
-        val attackSamples = (0.006 * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val attackSamples = (0.003 * SAMPLE_RATE).toInt().coerceAtLeast(1)
         val n = outL.size
         val gainL = cos((pan + 1.0) * PI * 0.25)
         val gainR = sin((pan + 1.0) * PI * 0.25)
 
-        val fmIndexStart = if (bright) 2.2 else 1.35
-        val decayRate = if (bright) 5.2 else 3.8
+        val fmIndexStart = if (bright) 2.6 else 1.6
+        val decayRate = if (bright) 4.8 else 3.5
 
         for (i in 0 until len) {
             val t = i.toDouble() / SAMPLE_RATE
@@ -553,12 +741,11 @@ internal object GameMusicSynth {
             val envIn = if (i < attackSamples) i.toDouble() / attackSamples else 1.0
             val env = envIn * exp(-decayRate * p)
 
-            // DX7-style FM glass shimmer + warm sine body
-            val modIndex = fmIndexStart * exp(-9.0 * p)
+            val modIndex = fmIndexStart * exp(-8.5 * p)
             val mod = sin(2.0 * PI * (freqHz * 2.0) * t) * modIndex
             val carrier = sin(2.0 * PI * freqHz * t + mod)
-            val subOct = sin(2.0 * PI * (freqHz * 0.5) * t) * 0.18
-            val sample = (carrier * 0.82 + subOct) * env * amp
+            val sparkle = crispSquare(freqHz, t, 5) * 0.22 * exp(-6.0 * p)
+            val sample = (carrier * 0.80 + sparkle) * env * amp
 
             val idx = (startSample + i) % n
             outL[idx] += sample * gainL
@@ -567,21 +754,20 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Soaring Emotional Analog Synthwave Lead (warm detuned saw/square + vibrato + LPF).
+     * Punchy Catchy Arcade Bell-Saw Hook Lead (crisp FM transient + detuned supersaw/square body).
      */
-    private fun addSynthwaveLead(
+    private fun addArcadeHookLead(
         outL: DoubleArray,
         outR: DoubleArray,
         startSample: Int,
         freqHz: Double,
         durationSec: Double,
         pan: Double,
-        amp: Double,
-        cutoffHz: Double
+        amp: Double
     ) {
         val len = (durationSec * SAMPLE_RATE).toInt().coerceAtLeast(1)
-        val attackSamples = (0.022 * SAMPLE_RATE).toInt().coerceAtLeast(1)
-        val releaseSamples = (0.065 * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val attackSamples = (0.005 * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val releaseSamples = (0.035 * SAMPLE_RATE).toInt().coerceAtLeast(1)
         val n = outL.size
         val gainL = cos((pan + 1.0) * PI * 0.25)
         val gainR = sin((pan + 1.0) * PI * 0.25)
@@ -593,18 +779,19 @@ internal object GameMusicSynth {
             val envIn = if (i < attackSamples) i.toDouble() / attackSamples else 1.0
             val rem = len - i
             val envOut = if (rem < releaseSamples) rem.toDouble() / releaseSamples else 1.0
-            val env = envIn * envOut * (0.72 + 0.28 * exp(-2.0 * p))
+            val env = envIn * envOut * (0.58 + 0.42 * exp(-3.2 * p))
 
-            // Smooth vintage vibrato blooming gently after attack
-            val vibRamp = (t / 0.22).coerceIn(0.0, 1.0)
-            val vib = sin(2.0 * PI * 5.2 * t) * 0.0042 * vibRamp
+            val vibRamp = ((t - 0.08) / 0.15).coerceIn(0.0, 1.0)
+            val vib = sin(2.0 * PI * 5.8 * t) * 0.0038 * vibRamp
             val f = freqHz * (1.0 + vib)
 
-            val raw = (warmSaw(f * 0.996, t, 6) + warmSaw(f * 1.004, t, 6)) * 0.45 +
-                sin(2.0 * PI * f * t) * 0.30
+            val sawLayer = (warmSaw(f * 0.995, t, 7) + warmSaw(f * 1.005, t, 7)) * 0.42
+            val squareLayer = crispSquare(f, t, 6) * 0.36
+            val chimeTransient = sin(2.0 * PI * f * 2.0 * t) * exp(-t * 28.0) * 0.24
+            val raw = sawLayer + squareLayer + chimeTransient
 
-            val dynCutoff = cutoffHz * (0.45 + 0.55 * exp(-2.2 * p))
-            val alpha = (2.0 * PI * dynCutoff / (2.0 * PI * dynCutoff + SAMPLE_RATE)).coerceIn(0.04, 0.80)
+            val dynCutoff = 3800.0 * (0.52 + 0.48 * exp(-3.0 * p))
+            val alpha = (2.0 * PI * dynCutoff / (2.0 * PI * dynCutoff + SAMPLE_RATE)).coerceIn(0.06, 0.88)
             lp += alpha * (raw - lp)
 
             val sample = lp * env * amp
@@ -615,20 +802,20 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Deep Punchy Retro LinnDrum / 808 Hybrid Kick.
+     * Deep Punchy Club / Arcade Kick Drum.
      */
     private fun addRetroKick(outL: DoubleArray, outR: DoubleArray, startSample: Int, amp: Double) {
-        val len = (0.21 * SAMPLE_RATE).toInt()
+        val len = (0.19 * SAMPLE_RATE).toInt()
         val n = outL.size
         var phase = 0.0
         for (i in 0 until len) {
             val t = i.toDouble() / SAMPLE_RATE
             val p = i.toDouble() / len
-            val freq = 44.0 + 115.0 * exp(-t * 34.0)
+            val freq = 48.0 + 135.0 * exp(-t * 42.0)
             phase += 2.0 * PI * freq / SAMPLE_RATE
-            val env = exp(-t * 13.5) * (1.0 - p * 0.20)
-            val beater = sin(2.0 * PI * 1100.0 * t) * exp(-t * 210.0) * 0.20
-            val sample = tanh((sin(phase) * env * 1.25 + beater)) * amp
+            val env = exp(-t * 15.0) * (1.0 - p * 0.18)
+            val click = sin(2.0 * PI * 1450.0 * t) * exp(-t * 240.0) * 0.28
+            val sample = tanh((sin(phase) * env * 1.35 + click)) * amp
             val idx = (startSample + i) % n
             outL[idx] += sample
             outR[idx] += sample
@@ -636,7 +823,39 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Authentic 1980s Synthwave Gated-Reverb Snare (stereo diffused wash + sharp gate cutoff).
+     * Crisp Layered Hand-Clap for infectious groove.
+     */
+    private fun addCrispClap(outL: DoubleArray, outR: DoubleArray, startSample: Int, amp: Double) {
+        val len = (0.13 * SAMPLE_RATE).toInt()
+        val n = outL.size
+        var prevL = 0.0
+        var prevR = 0.0
+        val burstOffsets = doubleArrayOf(0.0, 0.011, 0.022, 0.032)
+        for (i in 0 until len) {
+            val t = i.toDouble() / SAMPLE_RATE
+            val nL = nextNoise()
+            val nR = nextNoise()
+            val bpL = (nL - 0.72 * prevL)
+            val bpR = (nR - 0.72 * prevR)
+            prevL = nL
+            prevR = nR
+
+            var clapEnv = 0.0
+            for ((idxBurst, bo) in burstOffsets.withIndex()) {
+                val dt = t - bo
+                if (dt >= 0.0) {
+                    val decay = if (idxBurst == burstOffsets.lastIndex) 24.0 else 130.0
+                    clapEnv += exp(-dt * decay) * (if (idxBurst == burstOffsets.lastIndex) 0.85 else 0.45)
+                }
+            }
+            val idx = (startSample + i) % n
+            outL[idx] += bpL * clapEnv * amp
+            outR[idx] += bpR * clapEnv * amp
+        }
+    }
+
+    /**
+     * Punchy Gated-Reverb Snare Drum.
      */
     private fun addGatedSnare(
         outL: DoubleArray,
@@ -646,7 +865,7 @@ internal object GameMusicSynth {
         tailSec: Double
     ) {
         val len = (tailSec * SAMPLE_RATE).toInt().coerceAtLeast(1)
-        val gateStart = (len * 0.80).toInt()
+        val gateStart = (len * 0.78).toInt()
         val n = outL.size
         var prevL = 0.0
         var prevR = 0.0
@@ -657,11 +876,9 @@ internal object GameMusicSynth {
             val t = i.toDouble() / SAMPLE_RATE
             val p = i.toDouble() / len
 
-            // Punchy drum shell body
-            val bodyFreq = 195.0 - 65.0 * (1.0 - exp(-t * 25.0))
-            val body = sin(2.0 * PI * bodyFreq * t) * exp(-t * 26.0) * 0.58
+            val bodyFreq = 205.0 - 70.0 * (1.0 - exp(-t * 28.0))
+            val body = sin(2.0 * PI * bodyFreq * t) * exp(-t * 28.0) * 0.62
 
-            // Stereo band-passed noise wash with classic flat-top 80s gate envelope
             val nL = nextNoise()
             val nR = nextNoise()
             val hpL = nL - 0.55 * prevL
@@ -669,9 +886,8 @@ internal object GameMusicSynth {
             prevL = nL
             prevR = nR
 
-            // Warm 80s reverb tone shaping (~4.5 kHz LPF)
-            lpL += 0.45 * (hpL - lpL)
-            lpR += 0.45 * (hpR - lpR)
+            lpL += 0.48 * (hpL - lpL)
+            lpR += 0.48 * (hpR - lpR)
 
             val gateEnv = if (i < gateStart) {
                 0.78 + 0.22 * exp(-t * 18.0)
@@ -679,10 +895,10 @@ internal object GameMusicSynth {
                 val gProg = (i - gateStart).toDouble() / (len - gateStart).coerceAtLeast(1)
                 (1.0 - gProg) * (1.0 - gProg) * 0.78
             }
-            val snap = exp(-t * 40.0) * 0.55
+            val snap = exp(-t * 42.0) * 0.60
 
-            val sL = (body + lpL * (snap + gateEnv * 0.44)) * amp * (1.0 - p * 0.08)
-            val sR = (body + lpR * (snap + gateEnv * 0.44)) * amp * (1.0 - p * 0.08)
+            val sL = (body + lpL * (snap + gateEnv * 0.42)) * amp * (1.0 - p * 0.08)
+            val sR = (body + lpR * (snap + gateEnv * 0.42)) * amp * (1.0 - p * 0.08)
             val idx = (startSample + i) % n
             outL[idx] += sL
             outR[idx] += sR
@@ -690,7 +906,30 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Retro 80s Simmons / LinnDrum Pitch-Drop Tom for turnaround fills.
+     * Bright Crash Cymbal shimmer for Bar 1 / Bar 5 energy hits.
+     */
+    private fun addCrashCymbal(outL: DoubleArray, outR: DoubleArray, startSample: Int, amp: Double) {
+        val len = (0.75 * SAMPLE_RATE).toInt()
+        val n = outL.size
+        var prevL = 0.0
+        var prevR = 0.0
+        for (i in 0 until len) {
+            val t = i.toDouble() / SAMPLE_RATE
+            val nL = nextNoise()
+            val nR = nextNoise()
+            val hpL = nL - 0.88 * prevL
+            val hpR = nR - 0.88 * prevR
+            prevL = nL
+            prevR = nR
+            val env = exp(-t * 4.5) * (1.0 - exp(-t * 180.0))
+            val idx = (startSample + i) % n
+            outL[idx] += hpL * env * amp
+            outR[idx] += hpR * env * amp
+        }
+    }
+
+    /**
+     * Punchy Pitch-Drop Tom for turnaround fills.
      */
     private fun addRetroTom(
         outL: DoubleArray,
@@ -700,16 +939,16 @@ internal object GameMusicSynth {
         pan: Double,
         amp: Double
     ) {
-        val len = (0.20 * SAMPLE_RATE).toInt()
+        val len = (0.18 * SAMPLE_RATE).toInt()
         val n = outL.size
         val gainL = cos((pan + 1.0) * PI * 0.25)
         val gainR = sin((pan + 1.0) * PI * 0.25)
         var phase = 0.0
         for (i in 0 until len) {
             val t = i.toDouble() / SAMPLE_RATE
-            val freq = startFreqHz * (0.55 + 0.45 * exp(-t * 14.0))
+            val freq = startFreqHz * (0.55 + 0.45 * exp(-t * 15.0))
             phase += 2.0 * PI * freq / SAMPLE_RATE
-            val env = exp(-t * 13.0)
+            val env = exp(-t * 14.0)
             val sample = (sin(phase) + nextNoise() * 0.08 * exp(-t * 35.0)) * env * amp
             val idx = (startSample + i) % n
             outL[idx] += sample * gainL
@@ -718,7 +957,7 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Crisp Stereo Retro Hi-Hat.
+     * Crisp Stereo Hi-Hat.
      */
     private fun addRetroHiHat(
         outL: DoubleArray,
@@ -736,9 +975,9 @@ internal object GameMusicSynth {
         for (i in 0 until len) {
             val t = i.toDouble() / SAMPLE_RATE
             val raw = nextNoise()
-            val hp = raw - 0.85 * prev
+            val hp = raw - 0.86 * prev
             prev = raw
-            val env = exp(-t / (durationSec * 0.32))
+            val env = exp(-t / (durationSec * 0.30))
             val sample = hp * env * amp
             val idx = (startSample + i) % n
             outL[idx] += sample * gainL
@@ -747,7 +986,7 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Authentic Synthwave Sidechain Compressor Ducking triggered by kick drum timestamps.
+     * Sidechain Compressor Ducking triggered by kick drum timestamps.
      */
     private fun applySidechainDucking(
         bufL: DoubleArray,
@@ -764,8 +1003,7 @@ internal object GameMusicSynth {
             val start = (kt * SAMPLE_RATE).toInt()
             for (i in 0 until releaseSamples) {
                 val p = i.toDouble() / releaseSamples
-                // Fast duck down, smooth exponential curve back up to 1.0
-                val gain = (1.0 - depth) + depth * (1.0 - exp(-4.8 * p))
+                val gain = (1.0 - depth) + depth * (1.0 - exp(-5.0 * p))
                 val idx = (start + i) % n
                 if (gain < duckGain[idx]) {
                     duckGain[idx] = gain
@@ -779,7 +1017,7 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Vintage Stereo Ping-Pong Tape Delay with warm analog low-pass feedback damping.
+     * Stereo Ping-Pong Tape Delay with smooth low-pass feedback damping.
      */
     private fun addStereoPingPongTapeDelay(
         inL: DoubleArray,
@@ -796,9 +1034,8 @@ internal object GameMusicSynth {
         val delR = DoubleArray(n)
         var filtL = 0.0
         var filtR = 0.0
-        val tapeAlpha = 0.38 // Warm analog tape rolloff on each echo repeat
+        val tapeAlpha = 0.42
 
-        // Two circular passes give seamless loop-tail continuity across bar 8 -> bar 1
         for (pass in 0 until 2) {
             for (i in 0 until n) {
                 val srcL = (i - delaySamplesL + n) % n
@@ -821,14 +1058,14 @@ internal object GameMusicSynth {
     }
 
     /**
-     * Soft analog tape-warmth mastering limiter producing interleaved Stereo 16-bit PCM.
+     * Soft mastering limiter producing punchy interleaved Stereo 16-bit PCM without harsh clipping.
      */
     private fun masterStereoToPcm(bufL: DoubleArray, bufR: DoubleArray, drive: Double): ShortArray {
         val frames = bufL.size
         val interleaved = ShortArray(frames * 2)
         for (i in 0 until frames) {
-            val l = tanh(bufL[i] * drive) * Short.MAX_VALUE * 0.92
-            val r = tanh(bufR[i] * drive) * Short.MAX_VALUE * 0.92
+            val l = tanh(bufL[i] * drive) * Short.MAX_VALUE * 0.93
+            val r = tanh(bufR[i] * drive) * Short.MAX_VALUE * 0.93
             interleaved[i * 2] = l.toInt()
                 .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             interleaved[i * 2 + 1] = r.toInt()

@@ -21,13 +21,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.History
@@ -72,11 +76,16 @@ import me.mindrush.data.local.DailyActivityEntity
 import me.mindrush.data.local.GameRecordEntity
 import me.mindrush.data.local.PlayerProfileEntity
 import me.mindrush.model.AnimalGrade
+import me.mindrush.model.CognitiveAxis
 import me.mindrush.model.CognitiveRadarScores
 import me.mindrush.model.MiniGameType
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.components.AnimalGradeCrest
+import me.mindrush.ui.components.HexRadarChart
 import me.mindrush.ui.components.MiniGameArtworkCanvas
+import me.mindrush.ui.components.PlayerAvatarBadge
+import me.mindrush.ui.components.deleteProfilePhotoFile
+import me.mindrush.ui.components.rememberProfilePhotoPickerLauncher
 import me.mindrush.ui.theme.AvatarSwatchColors
 import me.mindrush.ui.theme.BodyFont
 import me.mindrush.ui.theme.CoralHero
@@ -143,6 +152,7 @@ fun ProfileAndGradesTab(
     val cloudUser by viewModel.cloudUserState.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnlineState.collectAsStateWithLifecycle()
     val unlockedIds by viewModel.unlockedGameIdsState.collectAsStateWithLifecycle()
+    val customAvatarPath by viewModel.customAvatarPathState.collectAsStateWithLifecycle()
 
     val currentGrade = AnimalGrade.fromIndex(profile.gradeIndex)
     val nextGrade = AnimalGrade.entries.getOrNull(currentGrade.gradeIndex + 1)
@@ -224,7 +234,7 @@ fun ProfileAndGradesTab(
                             letterSpacing = (-0.4).sp
                         )
                         Text(
-                            text = "Player Passport & Telemetry",
+                            text = "Player Passport & Radar",
                             fontFamily = BodyFont,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
@@ -316,25 +326,41 @@ fun ProfileAndGradesTab(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Avatar with status dot
+                        // Avatar with custom photo (or Animal Crest fallback) + status dot + photo edit hint
                         Box(
                             modifier = Modifier
-                                .size(64.dp)
+                                .size(66.dp)
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     showEditIdentityDialog = true
                                 }
+                                .testTag("profile_passport_avatar")
                         ) {
+                            PlayerAvatarBadge(
+                                photoPath = customAvatarPath,
+                                grade = currentGrade,
+                                avatarColorIndex = profile.avatarColorIndex,
+                                size = 62.dp,
+                                borderColor = Color.White.copy(alpha = 0.92f),
+                                borderWidth = 2.5.dp,
+                                contentDescription = "Your profile photo",
+                                modifier = Modifier.align(Alignment.Center)
+                            )
                             Box(
                                 modifier = Modifier
-                                    .size(60.dp)
-                                    .align(Alignment.Center)
+                                    .size(20.dp)
+                                    .align(Alignment.BottomStart)
                                     .clip(CircleShape)
-                                    .background(avatarBrushForIndex(profile.avatarColorIndex))
-                                    .border(2.5.dp, Color.White.copy(alpha = 0.92f), CircleShape),
+                                    .background(Color(0xFF1B1730))
+                                    .border(1.5.dp, Color.White, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                AnimalGradeCrest(grade = currentGrade, size = 42.dp)
+                                Icon(
+                                    imageVector = Icons.Filled.AddAPhoto,
+                                    contentDescription = "Change photo",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(11.dp)
+                                )
                             }
                             Box(
                                 modifier = Modifier
@@ -348,7 +374,7 @@ fun ProfileAndGradesTab(
                                             else -> TrophyGold
                                         }
                                     )
-                                    .border(2.5.dp, Color(0xFF1E1B2E), CircleShape)
+                                    .border(2.5.dp, Color(0xFF1B1730), CircleShape)
                             )
                         }
 
@@ -403,10 +429,10 @@ fun ProfileAndGradesTab(
 
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = Color.White.copy(alpha = 0.12f)
+                                    color = Color.White.copy(alpha = 0.14f)
                                 ) {
                                     Text(
-                                        text = "GRADE ${currentGrade.gradeIndex}",
+                                        text = "RANK ${currentGrade.gradeIndex + 1} / 25",
                                         fontFamily = TelemetryMonoFont,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
@@ -467,9 +493,9 @@ fun ProfileAndGradesTab(
                         ) {
                             Text(
                                 text = if (nextGrade != null) {
-                                    "Next: ${nextGrade.animalName} (G${nextGrade.gradeIndex})"
+                                    "Next Rank: ${nextGrade.animalName} (G${nextGrade.gradeIndex})"
                                 } else {
-                                    "Apex Grade Mastered"
+                                    "Top Rank Unlocked!"
                                 },
                                 fontFamily = BodyFont,
                                 fontSize = 11.5.sp,
@@ -707,15 +733,15 @@ fun ProfileAndGradesTab(
                 }
             }
 
-            // 4. Cognitive Skill Snapshot Card (6-Axis Live Telemetry -> opens Brain Radar)
+            // 4. Cognitive Skill Snapshot Card (Embedded Hex Radar + 6-Axis Bars -> opens full Brain Radar)
             item {
                 val skillBars = listOf(
-                    Triple("Speed", to100(radar.speed), Color(0xFF2FA8D8)),
-                    Triple("Judgment", to100(radar.judgment), Color(0xFFE8532F)),
-                    Triple("Calc", to100(radar.calculation), Color(0xFFD99416)),
-                    Triple("Accuracy", to100(radar.accuracy), Color(0xFF7CB82F)),
-                    Triple("Observe", to100(radar.observation), Color(0xFF8E73E8)),
-                    Triple("Memory", to100(radar.memory), Color(0xFFD84E8A))
+                    Triple("${CognitiveAxis.SPEED.symbol} Speed", to100(radar.speed), Color(0xFF2FA8D8)),
+                    Triple("${CognitiveAxis.JUDGMENT.symbol} Judgment", to100(radar.judgment), Color(0xFFE8532F)),
+                    Triple("${CognitiveAxis.CALCULATION.symbol} Math", to100(radar.calculation), Color(0xFFD99416)),
+                    Triple("${CognitiveAxis.ACCURACY.symbol} Accuracy", to100(radar.accuracy), Color(0xFF7CB82F)),
+                    Triple("${CognitiveAxis.OBSERVATION.symbol} Spot", to100(radar.observation), Color(0xFF8E73E8)),
+                    Triple("${CognitiveAxis.MEMORY.symbol} Memory", to100(radar.memory), Color(0xFFD84E8A))
                 )
 
                 Column(
@@ -724,7 +750,7 @@ fun ProfileAndGradesTab(
                         .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = InkPrimary.copy(alpha = 0.05f))
                         .clip(RoundedCornerShape(18.dp))
                         .background(StudioSurfaceWhite)
-                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
+                        .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
                         .clickable {
                             GameSoundEngine.playButtonClick()
                             onOpenBrainRadar()
@@ -764,7 +790,7 @@ fun ProfileAndGradesTab(
                                     color = InkPrimary
                                 )
                                 Text(
-                                    text = "6 cognitive domains",
+                                    text = "6 Brain Skills · Tap to open",
                                     fontFamily = BodyFont,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium,
@@ -782,7 +808,7 @@ fun ProfileAndGradesTab(
                                 color = LimeSoftPill
                             ) {
                                 Text(
-                                    text = if (avgRadar100 > 0) "Avg $avgRadar100" else "Calibrating",
+                                    text = if (avgRadar100 > 0) "Avg $avgRadar100" else "Play to fill",
                                     fontFamily = TelemetryMonoFont,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
@@ -798,6 +824,12 @@ fun ProfileAndGradesTab(
                             )
                         }
                     }
+
+                    HexRadarChart(
+                        playerScores = radar,
+                        chartSize = 186.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     // 2x3 Micro Skill Bars
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1089,6 +1121,15 @@ fun ProfileAndGradesTab(
         EditProfileIdentityDialog(
             initialName = profile.name,
             initialAvatarColorIndex = profile.avatarColorIndex,
+            grade = currentGrade,
+            initialPhotoPath = customAvatarPath,
+            onUpdatePhoto = { newPath ->
+                if (newPath != null) {
+                    viewModel.updateCustomAvatar(newPath)
+                } else {
+                    viewModel.clearCustomAvatar()
+                }
+            },
             onDismiss = { showEditIdentityDialog = false },
             onSave = { newName, newColorIndex ->
                 viewModel.updateIdentity(newName, newColorIndex, profile.colorblindMode)
@@ -1281,11 +1322,27 @@ private fun ProfileBentoTile(
 fun EditProfileIdentityDialog(
     initialName: String,
     initialAvatarColorIndex: Int,
+    grade: AnimalGrade = AnimalGrade.GRADE0,
+    initialPhotoPath: String? = null,
+    onUpdatePhoto: (String?) -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (String, Int) -> Unit
 ) {
     var draftName by remember { mutableStateOf(initialName) }
     var draftColorIndex by remember { mutableIntStateOf(initialAvatarColorIndex) }
+    var draftPhotoPath by remember(initialPhotoPath) { mutableStateOf(initialPhotoPath) }
+    var photoStatusError by remember { mutableStateOf<String?>(null) }
+
+    val launchPhotoPicker = rememberProfilePhotoPickerLauncher(
+        onPhotoSaved = { savedPath ->
+            photoStatusError = null
+            draftPhotoPath = savedPath
+            onUpdatePhoto(savedPath)
+        },
+        onError = { errMsg ->
+            photoStatusError = errMsg
+        }
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1293,7 +1350,7 @@ fun EditProfileIdentityDialog(
         shape = RoundedCornerShape(24.dp),
         title = {
             Text(
-                text = "Edit Profile",
+                text = "Edit Your Profile",
                 fontFamily = DisplayFont,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -1301,11 +1358,128 @@ fun EditProfileIdentityDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Custom Profile Photo Preview & Zero-Permission Photo Picker
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(StudioSurfaceSoft)
+                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(16.dp))
+                        .padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    PlayerAvatarBadge(
+                        photoPath = draftPhotoPath,
+                        grade = grade,
+                        avatarColorIndex = draftColorIndex,
+                        size = 76.dp,
+                        borderColor = CoralHero,
+                        borderWidth = 2.5.dp,
+                        contentDescription = "Profile photo preview",
+                        modifier = Modifier
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                launchPhotoPicker()
+                            }
+                            .testTag("edit_profile_avatar_preview")
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = CoralSoftTint,
+                            modifier = Modifier
+                                .border(1.dp, CoralHero.copy(alpha = 0.45f), RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    launchPhotoPicker()
+                                }
+                                .testTag("choose_profile_photo_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.AddAPhoto,
+                                    contentDescription = "Choose photo",
+                                    tint = CoralTextDark,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = if (draftPhotoPath != null) "Change Photo" else "Add Photo",
+                                    fontFamily = BodyFont,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CoralTextDark
+                                )
+                            }
+                        }
+
+                        if (draftPhotoPath != null) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = StudioSurfaceWhite,
+                                modifier = Modifier
+                                    .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        deleteProfilePhotoFile(draftPhotoPath)
+                                        draftPhotoPath = null
+                                        photoStatusError = null
+                                        onUpdatePhoto(null)
+                                    }
+                                    .testTag("remove_profile_photo_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Delete,
+                                        contentDescription = "Remove photo",
+                                        tint = InkSecondary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "Remove",
+                                        fontFamily = BodyFont,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = InkSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (photoStatusError != null) {
+                        Text(
+                            text = photoStatusError.orEmpty(),
+                            fontFamily = BodyFont,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = CoralTextDark
+                        )
+                    }
+                }
+
                 OutlinedTextField(
                     value = draftName,
                     onValueChange = { draftName = it.take(18) },
-                    label = { Text("Nickname") },
+                    label = { Text("Your Name") },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1321,7 +1495,7 @@ fun EditProfileIdentityDialog(
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "AVATAR COLOR",
+                        text = "BADGE RING COLOR",
                         fontFamily = BodyFont,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,

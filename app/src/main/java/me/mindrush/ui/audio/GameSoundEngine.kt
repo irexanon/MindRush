@@ -149,19 +149,21 @@ object GameSoundEngine {
 
                 soundPool = pool
 
-                // Pre-synthesize seamless stereo Cosmic Synthwave music tracks in cache (v3)
+                // Pre-synthesize seamless stereo High-Energy Arcade Synth music tracks in cache (v4)
                 File(dir, "bgm_hub_v1.wav").delete()
                 File(dir, "bgm_gameplay_v1.wav").delete()
                 File(dir, "bgm_hub_v2.wav").delete()
                 File(dir, "bgm_gameplay_v2.wav").delete()
+                File(dir, "bgm_hub_v3_synthwave.wav").delete()
+                File(dir, "bgm_gameplay_v3_synthwave.wav").delete()
 
-                val hubFile = File(dir, "bgm_hub_v3_synthwave.wav")
+                val hubFile = File(dir, "bgm_hub_v4_arcade.wav")
                 if (!hubFile.exists() || hubFile.length() < 1024L) {
                     writeWavFile(hubFile, GameMusicSynth.buildHubAmbientLoop(), channels = GameMusicSynth.MUSIC_CHANNELS)
                 }
                 hubMusicFile = hubFile
 
-                val gameFile = File(dir, "bgm_gameplay_v3_synthwave.wav")
+                val gameFile = File(dir, "bgm_gameplay_v4_arcade.wav")
                 if (!gameFile.exists() || gameFile.length() < 1024L) {
                     writeWavFile(gameFile, GameMusicSynth.buildGameplayFlowLoop(), channels = GameMusicSynth.MUSIC_CHANNELS)
                 }
@@ -231,8 +233,8 @@ object GameSoundEngine {
                 } ?: return@execute
 
                 val targetVol = when (desiredMusicScene) {
-                    MusicScene.HUB -> 0.44f
-                    MusicScene.GAMEPLAY -> 0.48f
+                    MusicScene.HUB -> 0.50f
+                    MusicScene.GAMEPLAY -> 0.56f
                     MusicScene.NONE -> 0f
                 }
 

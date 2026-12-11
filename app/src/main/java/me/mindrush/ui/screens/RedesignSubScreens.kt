@@ -344,12 +344,14 @@ fun BrainRadarDetailScreen(
                             .background(barColor)
                     )
                     Text(
-                        text = axis.label,
+                        text = "${axis.symbol} ${axis.label}",
                         fontFamily = DisplayFont,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkPrimary,
-                        modifier = Modifier.width(82.dp)
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(96.dp)
                     )
                     Box(
                         modifier = Modifier
@@ -390,7 +392,7 @@ fun BrainRadarDetailScreen(
                 }
             }
 
-            // Bottom Coral 3D CTA: "Train <WeakestSkill> (lowest)"
+            // Bottom Coral 3D CTA: "Train <WeakestSkill>"
             item {
                 Tactile3DButton(
                     onClick = { onTrainAxis(weakestAxis) },
@@ -403,7 +405,7 @@ fun BrainRadarDetailScreen(
                         .height(50.dp)
                 ) {
                     Text(
-                        text = "Next Focus: ${weakestAxis.label}",
+                        text = "Train ${weakestAxis.symbol} ${weakestAxis.label}",
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White
@@ -483,7 +485,7 @@ fun AnimalGradesDetailScreen(
                     }
 
                     Text(
-                        text = "Animal grades",
+                        text = "Animal Ranks",
                         fontFamily = DisplayFont,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -634,7 +636,7 @@ fun AnimalGradesDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Grade Promotion Exam",
+                            text = "Next Rank Test",
                             fontFamily = DisplayFont,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -644,9 +646,9 @@ fun AnimalGradesDetailScreen(
                         )
                         Text(
                             text = if (nextGrade != null) {
-                                "Score ${nextGrade.examTargetTotalScore}+ in 3 rounds for ${nextGrade.animalName}"
+                                "Score ${nextGrade.examTargetTotalScore}+ in 3 rounds to become ${nextGrade.animalName}"
                             } else {
-                                "Apex Grade 24 Phoenix Mastered"
+                                "Top Rank 24 Phoenix Unlocked!"
                             },
                             fontFamily = BodyFont,
                             fontSize = 11.sp,
@@ -836,7 +838,7 @@ fun AnimalGradesDetailScreen(
                                 )
                             }
                             isUnlocked -> Text(
-                                text = "Cleared",
+                                text = "Done",
                                 fontFamily = BodyFont,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
@@ -971,7 +973,7 @@ fun InsightsDetailScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        text = "WEEKLY RHYTHM",
+                        text = "WEEKLY GOAL",
                         fontFamily = BodyFont,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -979,7 +981,7 @@ fun InsightsDetailScreen(
                         letterSpacing = 1.1.sp
                     )
                     Text(
-                        text = "You reached $goalPct% of your weekly goal",
+                        text = "You hit $goalPct% of your weekly goal",
                         fontFamily = DisplayFont,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -1062,9 +1064,9 @@ fun InsightsDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            MiniSkillRingItem(score = toDisplay100(profile.speedScore), label = "Speed", color = CoralHero)
-                            MiniSkillRingItem(score = toDisplay100(profile.memoryScore), label = "Memory", color = MemoryViolet)
-                            MiniSkillRingItem(score = toDisplay100(profile.calculationScore), label = "Logic", color = SkyPrimary)
+                            MiniSkillRingItem(score = toDisplay100(profile.speedScore), label = "▲ Speed", color = CoralHero)
+                            MiniSkillRingItem(score = toDisplay100(profile.memoryScore), label = "◆ Memory", color = MemoryViolet)
+                            MiniSkillRingItem(score = toDisplay100(profile.calculationScore), label = "★ Math", color = SkyPrimary)
                         }
                     }
                 }
@@ -1187,7 +1189,7 @@ fun InsightsDetailScreen(
                         .height(50.dp)
                 ) {
                     Text(
-                        text = "Open Full 6-Axis Brain Radar",
+                        text = "Open Full Brain Radar",
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Black,
                         color = Color.White
@@ -1745,21 +1747,21 @@ fun SettingsDetailScreen(
                         Column {
                             SettingsToggleRow(
                                 title = "Sound effects",
-                                subtitle = "Marimba chimes, combo notes & victory fanfare",
+                                subtitle = "Punchy chimes, combo notes & win fanfare",
                                 checked = soundEnabled,
                                 onToggle = onToggleSound,
                                 showDivider = true
                             )
                             SettingsToggleRow(
                                 title = "Background music",
-                                subtitle = "Cosmic synthwave chill in menus & neon outrun rhythm in rounds",
+                                subtitle = "High-energy arcade beats in menus & fast rounds",
                                 checked = musicEnabled,
                                 onToggle = onToggleMusic,
                                 showDivider = true
                             )
                             SettingsToggleRow(
                                 title = "Haptics",
-                                subtitle = "Tactile vibration feedback on taps and combos",
+                                subtitle = "Vibration feedback on taps and combos",
                                 checked = hapticsEnabled,
                                 onToggle = onToggleHaptics,
                                 showDivider = false
@@ -1796,8 +1798,8 @@ fun SettingsDetailScreen(
                                 showDivider = true
                             )
                             SettingsToggleRow(
-                                title = "Colorblind-friendly colors",
-                                subtitle = "Adds geometric shape symbols (● ▲ ■ ◆) to color tiles",
+                                title = "Colorblind-friendly shapes",
+                                subtitle = "Adds shapes (▲ ⬡ ★ ■ ● ◆) with colors",
                                 checked = profile.colorblindMode,
                                 onToggle = onToggleColorblind,
                                 showDivider = true
@@ -2070,7 +2072,7 @@ fun SettingsDetailScreen(
                     ) {
                         Column {
                             SettingsActionRow(
-                                title = "Player profile",
+                                title = "Profile, Name & Photo",
                                 valueText = profile.name,
                                 valueColor = VioletText,
                                 showDivider = true,
@@ -2116,7 +2118,7 @@ fun SettingsDetailScreen(
                             )
                             SettingsActionRow(
                                 title = "App version",
-                                valueText = "v2.3.1",
+                                valueText = "v2.4.0",
                                 valueColor = InkMuted,
                                 showDivider = false,
                                 onClick = {}
@@ -2417,7 +2419,7 @@ fun CustomMixScreen(
     val playerGrade = AnimalGrade.fromIndex(profile.gradeIndex)
 
     val axisOptions: List<Pair<CognitiveAxis?, String>> = listOf(null to "All 6 Skills") +
-        CognitiveAxis.entries.map { it to it.label }
+        CognitiveAxis.entries.map { it to "${it.symbol} ${it.label}" }
 
     Box(
         modifier = modifier
@@ -2483,7 +2485,7 @@ fun CustomMixScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(
-                        text = "SKILL FOCUS",
+                        text = "BRAIN SKILL",
                         fontFamily = BodyFont,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -2528,7 +2530,7 @@ fun CustomMixScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(
-                        text = "CHALLENGER PACE",
+                        text = "BOT SPEED",
                         fontFamily = BodyFont,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -2614,7 +2616,7 @@ fun CustomMixScreen(
                     RoomRuleTile(label = "TIMER", value = "20s", modifier = Modifier.weight(1f))
                     RoomRuleTile(
                         label = "FOCUS",
-                        value = selectedAxis?.label ?: "All 6",
+                        value = selectedAxis?.let { "${it.symbol} ${it.label}" } ?: "All 6",
                         modifier = Modifier.weight(1.3f)
                     )
                 }
@@ -2633,7 +2635,7 @@ fun CustomMixScreen(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = "Start Custom Mix",
+                        text = "Play Custom Mix",
                         fontFamily = DisplayFont,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,

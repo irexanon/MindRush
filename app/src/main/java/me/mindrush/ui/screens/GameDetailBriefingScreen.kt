@@ -160,21 +160,21 @@ fun GameDetailBriefingScreen(
     } else 0.5f
 
     val title = gameType?.title ?: "Rank-Up Test"
-    val subtitle = gameType?.let { "${it.primaryAxis.label} · ${it.secondaryAxis.label} · 20s rounds" }
-        ?: "Promotion Exam · 3 rounds · 20s each"
+    val subtitle = gameType?.let { "${it.primaryAxis.symbol} ${it.primaryAxis.label} · 20s round" }
+        ?: "Rank-Up Test · 3 rounds · 20s each"
     val description = gameType?.howToRule
-        ?: "Complete 3 back-to-back 20-second rounds and score ${nextGrade.examTargetTotalScore}+ total points to unlock ${nextGrade.animalName}!"
+        ?: "Play 3 fast 20-second rounds and score ${nextGrade.examTargetTotalScore}+ points to become ${nextGrade.animalName}!"
 
     val trainsPills = if (gameType != null) {
         listOf(
-            Triple(gameType.primaryAxis.label, PastelLavenderBg, VioletText),
-            Triple(gameType.secondaryAxis.label, PastelPeachBg, CoralTextDark),
+            Triple("${gameType.primaryAxis.symbol} ${gameType.primaryAxis.label}", PastelLavenderBg, VioletText),
+            Triple("${gameType.secondaryAxis.symbol} ${gameType.secondaryAxis.label}", PastelPeachBg, CoralTextDark),
             Triple(gameType.benefit1, PastelSkyBg, SkyText)
         )
     } else {
         listOf(
-            Triple("All 6 Axes", PastelLavenderBg, VioletText),
-            Triple("Grade Exam", PastelPeachBg, CoralTextDark),
+            Triple("All 6 Skills", PastelLavenderBg, VioletText),
+            Triple("Rank Test", PastelPeachBg, CoralTextDark),
             Triple(nextGrade.animalName, PastelSkyBg, SkyText)
         )
     }
@@ -814,7 +814,7 @@ fun GameDetailBriefingScreen(
                             .testTag("detail_battle_live_button")
                     ) {
                         Text(
-                            text = "Start Promotion Exam",
+                            text = "Start Rank-Up Test",
                             fontSize = if (isShortScreen) 15.sp else 16.sp,
                             fontWeight = FontWeight.Black,
                             color = Color.White
@@ -861,7 +861,7 @@ fun GameDetailBriefingScreen(
                                 color = InkPrimary
                             )
                             Text(
-                                text = "Watch a 5s interactive rule preview",
+                                text = "Watch a quick 5s demo",
                                 fontFamily = BodyFont,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,

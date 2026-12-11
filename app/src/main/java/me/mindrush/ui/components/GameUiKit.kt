@@ -12,6 +12,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,9 +62,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -109,6 +112,7 @@ import me.mindrush.ui.theme.TrophyGoldBright
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.WashButterCream
 import me.mindrush.ui.theme.WashSoftLavender
+import me.mindrush.ui.theme.avatarBrushForIndex
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -332,7 +336,7 @@ fun TactileSurfaceCard(
     lipColor: Color = StudioShadowLip,
     borderColor: Color = StudioBorderSoft,
     cornerRadius: Dp = 20.dp,
-    lipHeight: Dp = 2.dp,
+    lipHeight: Dp = 3.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
@@ -345,7 +349,7 @@ fun TactileSurfaceCard(
                     .matchParentSize()
                     .offset(y = lipHeight)
                     .clip(RoundedCornerShape(cornerRadius))
-                    .background(lipColor.copy(alpha = 0.55f))
+                    .background(lipColor.copy(alpha = 0.85f))
             )
         }
         Box(
@@ -353,7 +357,7 @@ fun TactileSurfaceCard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(cornerRadius))
                 .background(surfaceColor)
-                .border(1.dp, borderColor, RoundedCornerShape(cornerRadius)),
+                .border(1.5.dp, borderColor, RoundedCornerShape(cornerRadius)),
             contentAlignment = Alignment.Center,
             content = content
         )
@@ -798,6 +802,8 @@ fun TugOfWarBattleHud(
     comboCount: Int,
     speedBonusTotal: Int,
     examTargetScore: Int? = null,
+    roundBadge: String? = null,
+    axisBadge: String? = null,
     onAbortRound: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -845,9 +851,54 @@ fun TugOfWarBattleHud(
                     )
                 )
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (roundBadge != null || axisBadge != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (roundBadge != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(StudioSurfaceSoft)
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
+                            .padding(horizontal = 9.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = roundBadge,
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkSecondary
+                        )
+                    }
+                } else {
+                    Box(modifier = Modifier)
+                }
+
+                if (axisBadge != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(PastelLavenderBg)
+                            .padding(horizontal = 9.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = axisBadge,
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SkyText
+                        )
+                    }
+                }
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -1296,6 +1347,44 @@ fun CelebrationConfettiOverlay(modifier: Modifier = Modifier) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Shared KMP-safe Player Avatar Badge: renders the user's custom photo if saved,
+ * smoothly falling back to their AnimalGradeCrest on their chosen color swatch.
+ */
+@Composable
+fun PlayerAvatarBadge(
+    photoPath: String?,
+    grade: AnimalGrade,
+    avatarColorIndex: Int,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    shape: Shape = CircleShape,
+    borderColor: Color = StudioSurfaceWhite,
+    borderWidth: Dp = 2.dp,
+    contentDescription: String = "Player Avatar"
+) {
+    val avatarBitmap = rememberProfileAvatarImageBitmap(photoPath)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(avatarBrushForIndex(avatarColorIndex))
+            .border(borderWidth, borderColor, shape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (avatarBitmap != null) {
+            Image(
+                bitmap = avatarBitmap,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            AnimalGradeCrest(grade = grade, size = size * 0.72f)
         }
     }
 }

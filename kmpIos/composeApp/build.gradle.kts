@@ -42,7 +42,8 @@ kotlin {
                 "**/PlayUpdateManager.kt",
                 "**/MindRushDatabase.kt",
                 "**/MindRushCloudManager.kt",
-                "**/NetworkMonitor.kt"
+                "**/NetworkMonitor.kt",
+                "**/ProfileAvatarPlatform.kt"
             )
         }
     }

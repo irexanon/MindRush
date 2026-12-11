@@ -134,11 +134,11 @@ object GameSoundEngine {
                     )
                 }
 
-                val hubPath = "${baseDir}mindrush_bgm_hub_v3_synthwave.wav"
+                val hubPath = "${baseDir}mindrush_bgm_hub_v4_arcade.wav"
                 writeWavFile(hubPath, GameMusicSynth.buildHubAmbientLoop(), channels = GameMusicSynth.MUSIC_CHANNELS)
                 hubMusicPath = hubPath
 
-                val gamePath = "${baseDir}mindrush_bgm_gameplay_v3_synthwave.wav"
+                val gamePath = "${baseDir}mindrush_bgm_gameplay_v4_arcade.wav"
                 writeWavFile(gamePath, GameMusicSynth.buildGameplayFlowLoop(), channels = GameMusicSynth.MUSIC_CHANNELS)
                 gameplayMusicPath = gamePath
 
@@ -196,8 +196,8 @@ object GameSoundEngine {
                 } ?: return@launch
 
                 val targetVol = when (desiredMusicScene) {
-                    MusicScene.HUB -> 0.34f
-                    MusicScene.GAMEPLAY -> 0.40f
+                    MusicScene.HUB -> 0.42f
+                    MusicScene.GAMEPLAY -> 0.48f
                     MusicScene.NONE -> 0f
                 }
 

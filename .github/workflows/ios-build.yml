@@ -172,8 +172,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.3.0' }}
-          name: "MindRush ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.3.0' }} (Android & iOS Release)"
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.4.0' }}
+          name: "MindRush ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.4.0' }} (Android & iOS Release)"
           files: |
             iosApp/artifacts/MindRush-iPhone.ipa
             iosApp/artifacts/MindRush-Simulator.app.zip

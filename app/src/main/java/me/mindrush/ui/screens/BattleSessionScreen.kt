@@ -41,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MusicNote
@@ -88,6 +89,7 @@ import me.mindrush.ui.components.CelebrationConfettiOverlay
 import me.mindrush.ui.components.MiniGameArtworkCanvas
 import me.mindrush.ui.components.PerformanceGaugeMeter
 import me.mindrush.ui.components.PersonalMasteryComparisonCard
+import me.mindrush.ui.components.PlayerAvatarBadge
 import me.mindrush.ui.components.RotatingSunburstRays
 import me.mindrush.ui.components.ScoreJuiceOverlay
 import me.mindrush.ui.components.ScoreTrendLineChart
@@ -111,6 +113,8 @@ import me.mindrush.ui.theme.InkPrimary
 import me.mindrush.ui.theme.InkSecondary
 import me.mindrush.ui.theme.InverseSurfaceBg
 import me.mindrush.ui.theme.InverseSurfaceContent
+import me.mindrush.ui.theme.LimeSoftPill
+import me.mindrush.ui.theme.LimeTextDark
 import me.mindrush.ui.theme.MemoryViolet
 import me.mindrush.ui.theme.MemoryVioletDark
 import me.mindrush.ui.theme.MemoryVioletTint
@@ -131,7 +135,6 @@ import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldDark
 import me.mindrush.ui.theme.TrophyGoldTint
 import me.mindrush.ui.theme.VioletText
-import me.mindrush.ui.theme.avatarBrushForIndex
 import me.mindrush.ui.viewmodel.ActiveSessionState
 import me.mindrush.ui.viewmodel.BattleStage
 import me.mindrush.ui.viewmodel.MindRushViewModel
@@ -258,7 +261,7 @@ fun BattleSessionScreen(
             title = { Text("Leave Match?", style = MaterialTheme.typography.headlineMedium, color = InkPrimary) },
             text = {
                 Text(
-                    text = "Leave this match now and return Home? Current round progress won't be saved.",
+                    text = "Go back to Arena? Points from this round won't be saved.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkSecondary
                 )
@@ -299,7 +302,7 @@ private fun LiveMatchmakingStage(
     viewModel: MindRushViewModel
 ) {
     val playerGrade = AnimalGrade.fromIndex(profile.gradeIndex)
-    val cloudUser by viewModel.cloudUserState.collectAsStateWithLifecycle()
+    val customAvatarPath by viewModel.customAvatarPathState.collectAsStateWithLifecycle()
     val infiniteTransition = rememberInfiniteTransition(label = "radar_pulse")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 0.92f,
@@ -443,16 +446,14 @@ private fun LiveMatchmakingStage(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(CircleShape)
-                                .background(avatarBrushForIndex(profile.avatarColorIndex))
-                                .border(2.dp, StudioSurfaceWhite, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AnimalGradeCrest(grade = playerGrade, size = 38.dp)
-                        }
+                        PlayerAvatarBadge(
+                            photoPath = customAvatarPath,
+                            grade = playerGrade,
+                            avatarColorIndex = profile.avatarColorIndex,
+                            size = 54.dp,
+                            borderColor = StudioSurfaceWhite,
+                            borderWidth = 2.dp
+                        )
                         Text(
                             text = profile.name,
                             fontFamily = DisplayFont,
@@ -595,11 +596,12 @@ private fun MatchBriefingStage(
     viewModel: MindRushViewModel
 ) {
     val playerGrade = AnimalGrade.fromIndex(profile.gradeIndex)
+    val customAvatarPath by viewModel.customAvatarPathState.collectAsStateWithLifecycle()
     val rival = session.rival
     val modeLabel = when (session.mode) {
         SessionMode.LIVE_MATCH -> "LIVE 1v1 ARENA"
         SessionMode.DAILY_WORKOUT -> "DAILY WORKOUT"
-        SessionMode.CUSTOM_MIX -> session.focusAxis?.let { "CUSTOM · ${it.label.uppercase()}" } ?: "CUSTOM MIX"
+        SessionMode.CUSTOM_MIX -> session.focusAxis?.let { "CUSTOM · ${it.symbol} ${it.label.uppercase()}" } ?: "CUSTOM MIX"
         else -> "QUICK MATCH"
     }
 
@@ -675,16 +677,14 @@ private fun MatchBriefingStage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(CircleShape)
-                            .background(avatarBrushForIndex(profile.avatarColorIndex))
-                            .border(2.dp, StudioSurfaceWhite, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimalGradeCrest(grade = playerGrade, size = 38.dp)
-                    }
+                    PlayerAvatarBadge(
+                        photoPath = customAvatarPath,
+                        grade = playerGrade,
+                        avatarColorIndex = profile.avatarColorIndex,
+                        size = 54.dp,
+                        borderColor = StudioSurfaceWhite,
+                        borderWidth = 2.dp
+                    )
                     Text(
                         text = profile.name,
                         fontFamily = DisplayFont,
@@ -779,7 +779,7 @@ private fun MatchBriefingStage(
                     letterSpacing = 0.8.sp
                 )
                 Text(
-                    text = "Tap any game to start with it",
+                    text = "Tap any game to go first",
                     fontFamily = BodyFont,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium,
@@ -847,7 +847,7 @@ private fun MatchBriefingStage(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${game.primaryAxis.label} · 20s",
+                                    text = "${game.primaryAxis.symbol} ${game.primaryAxis.label} · 20s",
                                     fontFamily = BodyFont,
                                     fontSize = 11.5.sp,
                                     color = InkSecondary
@@ -1025,6 +1025,8 @@ private fun HowToBriefingStage(
             comboCount = 0,
             speedBonusTotal = 0,
             examTargetScore = examTarget,
+            roundBadge = if (session.roundGames.size > 1) "Round ${session.currentRoundIndex + 1} of ${session.roundGames.size}" else "Solo Sprint",
+            axisBadge = "${game.primaryAxis.symbol} ${game.primaryAxis.label}",
             onAbortRound = {
                 if (session.mode == SessionMode.SOLO_TRAINING) {
                     viewModel.exitSessionToHub()
@@ -1082,7 +1084,7 @@ private fun HowToBriefingStage(
                         }
                         Text(game.title, style = MaterialTheme.typography.headlineLarge, color = InkPrimary)
                         Text(
-                            text = "${game.primaryAxis.label} • ${game.subtitle}",
+                            text = "${game.primaryAxis.symbol} ${game.primaryAxis.label} • ${game.subtitle}",
                             style = MaterialTheme.typography.bodySmall,
                             color = InkSecondary
                         )
@@ -1196,6 +1198,8 @@ private fun ActiveRoundStage(
                 comboCount = session.currentCombo,
                 speedBonusTotal = session.speedBonusAccum,
                 examTargetScore = examTarget,
+                roundBadge = if (session.roundGames.size > 1) "Round ${session.currentRoundIndex + 1} of ${session.roundGames.size}" else "Solo Sprint",
+                axisBadge = "${session.activeGameType.primaryAxis.symbol} ${session.activeGameType.primaryAxis.label}",
                 onAbortRound = { viewModel.pauseRound() }
             )
 
@@ -1550,10 +1554,13 @@ private fun BattleResultStage(
 ) {
     val result = session.battleSettlement
     val isWin = result?.outcome == "WIN"
+    val isDraw = result?.outcome == "DRAW"
     val totalCorrect = session.completedRounds.sumOf { it.correctCount }
     val totalWrong = session.completedRounds.sumOf { it.wrongCount }
     val overallAccuracy = if (totalCorrect + totalWrong == 0) 0 else ((totalCorrect * 100f) / (totalCorrect + totalWrong)).roundToInt()
     val reactionLabel = result?.avgReactionTimeMs?.takeIf { it > 0L }?.let { "${it}ms" } ?: "—"
+    val playerScoreTotal = result?.playerTotalScore ?: session.playerTotalScoreSoFar
+    val rivalScoreTotal = result?.rivalTotalScore ?: session.rivalTotalScoreSoFar
 
     Box(modifier = Modifier.fillMaxSize()) {
         RotatingSunburstRays(rayColor = if (isWin) TrophyGold else CoralHero)
@@ -1565,43 +1572,188 @@ private fun BattleResultStage(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Stitch Result Trophy / Medal Hero
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(if (isWin) TrophyGoldTint else if (isDraw) MemoryVioletTint else CoralSoftTint)
+                    .border(
+                        width = 2.dp,
+                        color = if (isWin) TrophyGold else if (isDraw) MemoryViolet else CoralHero,
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.EmojiEvents,
+                    contentDescription = if (isWin) "Victory Trophy" else "Match Medal",
+                    tint = if (isWin) GoldText else if (isDraw) VioletText else CoralHero,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+
             Text(
                 text = when (result?.outcome) {
-                    "WIN" -> "YOU WIN!"
-                    "DRAW" -> "IT'S A TIE!"
-                    else -> "MATCH OVER"
+                    "WIN" -> "VICTORY!"
+                    "DRAW" -> "TIE MATCH!"
+                    else -> "GOOD TRY!"
                 },
                 style = MaterialTheme.typography.displayLarge,
                 color = if (isWin) MintText else CoralHero
             )
 
+            // Streak / Rank-Up pill
+            if (isWin && profile.winStreak >= 2) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(LimeSoftPill)
+                        .border(1.dp, MintSuccess.copy(alpha = 0.4f), RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "${profile.winStreak} Win Streak!",
+                        fontFamily = TelemetryMonoFont,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LimeTextDark
+                    )
+                }
+            }
+
+            // Crisp 2-Column VS Score Comparison Card
+            TactileSurfaceCard(
+                surfaceColor = StudioSurfaceWhite,
+                borderColor = if (isWin) MintSuccess.copy(alpha = 0.45f) else StudioBorderSoft,
+                cornerRadius = 22.dp,
+                lipHeight = 3.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (playerScoreTotal >= rivalScoreTotal) MintSoftTint else StudioSurfaceSoft)
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = profile.name,
+                            fontFamily = DisplayFont,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "$playerScoreTotal",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (playerScoreTotal >= rivalScoreTotal) MintText else InkPrimary
+                        )
+                        if (playerScoreTotal > rivalScoreTotal) {
+                            Text(
+                                text = "LEAD",
+                                fontFamily = TelemetryMonoFont,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MintText
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(CoralHero),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "VS",
+                            fontFamily = TelemetryMonoFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = Color.White
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (rivalScoreTotal > playerScoreTotal) CoralSoftTint else StudioSurfaceSoft)
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = session.rival?.name ?: "Bot",
+                            fontFamily = DisplayFont,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "$rivalScoreTotal",
+                            fontFamily = TelemetryMonoFont,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (rivalScoreTotal > playerScoreTotal) CoralHero else InkSecondary
+                        )
+                        if (rivalScoreTotal > playerScoreTotal) {
+                            Text(
+                                text = "LEAD",
+                                fontFamily = TelemetryMonoFont,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CoralHero
+                            )
+                        }
+                    }
+                }
+            }
+
             val weakestCompletedRound = remember(session.completedRounds) {
                 session.completedRounds.minByOrNull { it.playerScore }
             }
-            val strategyTip = weakestCompletedRound?.gameType?.tipText ?: "Take a breath and look ahead!"
+            val strategyTip = weakestCompletedRound?.gameType?.tipText ?: "Stay calm and look ahead!"
 
             PerformanceGaugeMeter(
-                performanceFraction = ((result?.playerTotalScore ?: 0) / 520f).coerceIn(0.06f, 0.96f),
+                performanceFraction = (playerScoreTotal / 520f).coerceIn(0.06f, 0.96f),
                 minLabel = "0",
                 maxLabel = "520+",
-                calloutHeadline = if (isWin) "You beat ${session.rival?.name ?: "Challenger"}!" else "Great effort against ${session.rival?.name ?: "Challenger"}!",
+                calloutHeadline = if (isWin) "You beat ${session.rival?.name ?: "Challenger"}!" else "Good game against ${session.rival?.name ?: "Challenger"}!",
                 calloutSubtitle = if (isWin) {
-                    "Score: ${result?.playerTotalScore ?: 0} vs ${result?.rivalTotalScore ?: 0}  •  Speed $reactionLabel"
+                    "Speed $reactionLabel  •  Accuracy $overallAccuracy%"
                 } else {
-                    "Tip for ${weakestCompletedRound?.gameType?.title ?: "next time"}: $strategyTip"
+                    "Tip for ${weakestCompletedRound?.gameType?.title ?: "next match"}: $strategyTip"
                 }
             )
 
-            // Reward Strip (honest offline Score, XP, Accuracy)
+            // Reward Strip (honest Score, XP, Accuracy)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ResultRewardPill("SCORE", "${result?.playerTotalScore ?: 0}", SkyText, SkySoftTint, Modifier.weight(1f))
+                ResultRewardPill("SCORE", "$playerScoreTotal", SkyText, SkySoftTint, Modifier.weight(1f))
                 ResultRewardPill(
-                    label = if ((result?.dailyBonusXp ?: 0) > 0) "EXP (+DAILY)" else "EXP",
+                    label = if ((result?.dailyBonusXp ?: 0) > 0) "XP (+DAILY)" else "XP",
                     value = "+${result?.expEarned ?: 0}",
                     accent = VioletText,
                     tint = MemoryVioletTint,
@@ -1627,14 +1779,14 @@ private fun BattleResultStage(
                     ) {
                         AnimalGradeCrest(grade = result.newGrade, size = 48.dp)
                         Column {
-                            Text("GRADE PROMOTED!", style = MaterialTheme.typography.labelLarge, color = GoldText)
+                            Text("RANK UP!", style = MaterialTheme.typography.labelLarge, color = GoldText)
                             Text("Unlocked G${result.newGrade.gradeIndex} • ${result.newGrade.animalName}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary)
                         }
                     }
                 }
             }
 
-            // Round-by-round breakdown
+            // Round-by-round breakdown with WIN / TIE / LOSE pills
             TactileSurfaceCard(
                 surfaceColor = StudioSurfaceWhite,
                 cornerRadius = 20.dp,
@@ -1645,26 +1797,65 @@ private fun BattleResultStage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("ROUND RESULTS", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
+                    Text("ROUND BREAKDOWN", style = MaterialTheme.typography.labelLarge, color = InkSecondary)
                     session.completedRounds.forEach { r ->
+                        val roundTag = when {
+                            r.playerScore > r.rivalScore -> "WIN"
+                            r.playerScore == r.rivalScore -> "TIE"
+                            else -> "LOSE"
+                        }
+                        val (tagBg, tagFg) = when (roundTag) {
+                            "WIN" -> LimeSoftPill to LimeTextDark
+                            "TIE" -> TrophyGoldTint to GoldText
+                            else -> CoralSoftTint to CoralTextDark
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("R${r.roundNumber}: ${r.gameType.title}", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
-                                Text("${r.accuracyPercent}% Acc • Max ${r.maxCombo}x • ${r.avgReactionTimeMs}ms", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
+                                Text(
+                                    text = "${r.gameType.primaryAxis.symbol} R${r.roundNumber}: ${r.gameType.title}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${r.accuracyPercent}% Acc • ${r.maxCombo}x Combo • ${r.avgReactionTimeMs}ms",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = InkSecondary
+                                )
                             }
-                            Text(
-                                text = "${r.playerScore} vs ${r.rivalScore}",
-                                fontFamily = TelemetryMonoFont,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (r.playerScore >= r.rivalScore) MintText else CoralHero
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "${r.playerScore} vs ${r.rivalScore}",
+                                    fontFamily = TelemetryMonoFont,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (r.playerScore >= r.rivalScore) MintText else CoralHero
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(tagBg)
+                                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = roundTag,
+                                        fontFamily = TelemetryMonoFont,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tagFg
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1936,7 +2127,7 @@ private fun GradeExamResultStage(
                     .fillMaxWidth()
                     .height(56.dp)
             ) {
-                Text("Back to Home", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Text("Back to Arena", style = MaterialTheme.typography.titleLarge, color = Color.White)
             }
         }
     }
