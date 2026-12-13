@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -988,224 +990,86 @@ private fun ArenaHomeTab(
             contentPadding = PaddingValues(top = 10.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top Bar: Compact Persisted Avatar + Name/Grade + XP Pill + Settings
+            // Top Bar: Full-width Avatar + Name/Grade + Settings, followed by compact Status/Streak/XP pills
             item {
-                Row(
+                @OptIn(ExperimentalLayoutApi::class)
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 6.dp)
-                            .clickable {
-                                GameSoundEngine.playButtonClick()
-                                onOpenProfileTab()
-                            }
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(modifier = Modifier.size(40.dp)) {
-                            PlayerAvatarBadge(
-                                photoPath = customAvatarPath,
-                                grade = grade,
-                                avatarColorIndex = profile.avatarColorIndex,
-                                size = 38.dp,
-                                borderColor = StudioCanvasBg,
-                                borderWidth = 1.5.dp,
-                                contentDescription = "Your profile photo",
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .shadow(6.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.25f), spotColor = MemoryViolet.copy(alpha = 0.25f))
-                            )
-                            // Network & Account Mode Status Indicator Dot
-                            Box(
-                                modifier = Modifier
-                                    .size(12.dp)
-                                    .align(Alignment.BottomEnd)
-                                    .clip(CircleShape)
-                                    .background(
-                                        when {
-                                            !isOnline -> CoralHero
-                                            cloudUser.isSignedIn -> MintSuccess
-                                            else -> TrophyGold
-                                        }
-                                    )
-                                    .border(1.5.dp, StudioCanvasBg, CircleShape)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp)
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onOpenProfileTab()
+                                }
+                        ) {
+                            Box(modifier = Modifier.size(44.dp)) {
+                                PlayerAvatarBadge(
+                                    photoPath = customAvatarPath,
+                                    grade = grade,
+                                    avatarColorIndex = profile.avatarColorIndex,
+                                    size = 42.dp,
+                                    borderColor = StudioCanvasBg,
+                                    borderWidth = 1.5.dp,
+                                    contentDescription = "Your profile photo",
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .shadow(6.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.25f), spotColor = MemoryViolet.copy(alpha = 0.25f))
+                                )
+                                // Network & Account Mode Status Indicator Dot
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .align(Alignment.BottomEnd)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                !isOnline -> CoralHero
+                                                cloudUser.isSignedIn -> MintSuccess
+                                                else -> TrophyGold
+                                            }
+                                        )
+                                        .border(1.5.dp, StudioCanvasBg, CircleShape)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
                                 Text(
                                     text = profile.name,
                                     fontFamily = DisplayFont,
-                                    fontSize = 13.5.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = InkPrimary,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = when {
-                                        !isOnline -> CoralSoftTint
-                                        cloudUser.isSignedIn -> MintSoftTint
-                                        else -> TrophyGoldTint
-                                    }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        if (!isOnline) {
-                                            Icon(
-                                                imageVector = Icons.Filled.WifiOff,
-                                                contentDescription = "Offline",
-                                                tint = CoralTextDark,
-                                                modifier = Modifier.size(9.dp)
-                                            )
-                                        }
-                                        Text(
-                                            text = when {
-                                                !isOnline -> "OFFLINE"
-                                                cloudUser.isSignedIn -> "ONLINE"
-                                                else -> "GUEST"
-                                            },
-                                            fontFamily = TelemetryMonoFont,
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = when {
-                                                !isOnline -> CoralTextDark
-                                                cloudUser.isSignedIn -> MintText
-                                                else -> GoldText
-                                            },
-                                            letterSpacing = 0.4.sp
-                                        )
-                                    }
-                                }
-                            }
-                            Text(
-                                text = when {
-                                    !isOnline -> "Offline · Practice Mode"
-                                    cloudUser.isSignedIn -> "${grade.animalName} · G${grade.gradeIndex}"
-                                    else -> "Practice Mode · ${grade.animalName}"
-                                },
-                                fontFamily = BodyFont,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (!isOnline) CoralTextDark else InkSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        // Daily Play Streak Flame Pill
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (dailyStreakDays > 0) CoralSoftTint else StudioSurfaceWhite,
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .border(
-                                    1.dp,
-                                    if (dailyStreakDays > 0) CoralHero.copy(alpha = 0.42f) else StudioBorderSoft,
-                                    RoundedCornerShape(50)
-                                )
-                                .clip(RoundedCornerShape(50))
-                                .clickable {
-                                    GameSoundEngine.playButtonClick()
-                                    onOpenInsights()
-                                }
-                                .testTag("daily_streak_pill")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.LocalFireDepartment,
-                                    contentDescription = "Daily Streak",
-                                    tint = if (dailyStreakDays > 0) CoralHero else InkMuted,
-                                    modifier = Modifier.size(13.dp)
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${dailyStreakDays}d",
-                                    fontFamily = TelemetryMonoFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (dailyStreakDays > 0) CoralTextDark else InkSecondary
+                                    text = when {
+                                        !isOnline -> "Offline · Practice Mode"
+                                        cloudUser.isSignedIn -> "${grade.animalName} · G${grade.gradeIndex}"
+                                        else -> "Practice Mode · ${grade.animalName}"
+                                    },
+                                    fontFamily = BodyFont,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (!isOnline) CoralTextDark else InkSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            }
-                        }
-
-                        if (!cloudUser.isSignedIn && isOnline) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = CoralHero,
-                                shadowElevation = 2.dp,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable(enabled = !cloudUser.isSyncing) {
-                                        GameSoundEngine.playButtonClick()
-                                        onQuickSignIn()
-                                    }
-                                    .testTag("dashboard_guest_signin_strip")
-                            ) {
-                                Text(
-                                    text = if (cloudUser.isSyncing) "..." else "Sign In",
-                                    fontFamily = DisplayFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                                )
-                            }
-                        } else {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = StudioSurfaceWhite,
-                                shadowElevation = 3.dp,
-                                modifier = Modifier
-                                    .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable {
-                                        GameSoundEngine.playButtonClick()
-                                        onOpenAnimalGrades()
-                                    }
-                                    .testTag("xp_grade_pill")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.EmojiEvents,
-                                        contentDescription = "Animal Grade",
-                                        tint = TrophyGold,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text(
-                                        text = "${profile.experience} XP",
-                                        fontFamily = TelemetryMonoFont,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = InkPrimary
-                                    )
-                                }
                             }
                         }
 
@@ -1228,6 +1092,150 @@ private fun ArenaHomeTab(
                                 tint = InkPrimary,
                                 modifier = Modifier.size(19.dp)
                             )
+                        }
+                    }
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = when {
+                                !isOnline -> CoralSoftTint
+                                cloudUser.isSignedIn -> MintSoftTint
+                                else -> TrophyGoldTint
+                            }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (!isOnline) {
+                                    Icon(
+                                        imageVector = Icons.Filled.WifiOff,
+                                        contentDescription = "Offline",
+                                        tint = CoralTextDark,
+                                        modifier = Modifier.size(10.dp)
+                                    )
+                                }
+                                Text(
+                                    text = when {
+                                        !isOnline -> "OFFLINE"
+                                        cloudUser.isSignedIn -> "ONLINE"
+                                        else -> "GUEST"
+                                    },
+                                    fontFamily = TelemetryMonoFont,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = when {
+                                        !isOnline -> CoralTextDark
+                                        cloudUser.isSignedIn -> MintText
+                                        else -> GoldText
+                                    },
+                                    letterSpacing = 0.4.sp
+                                )
+                            }
+                        }
+
+                        // Daily Play Streak Flame Pill
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (dailyStreakDays > 0) CoralSoftTint else StudioSurfaceWhite,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .border(
+                                    1.dp,
+                                    if (dailyStreakDays > 0) CoralHero.copy(alpha = 0.42f) else StudioBorderSoft,
+                                    RoundedCornerShape(50)
+                                )
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onOpenInsights()
+                                }
+                                .testTag("daily_streak_pill")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.LocalFireDepartment,
+                                    contentDescription = "Daily Streak",
+                                    tint = if (dailyStreakDays > 0) CoralHero else InkMuted,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "${dailyStreakDays}d Streak",
+                                    fontFamily = TelemetryMonoFont,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (dailyStreakDays > 0) CoralTextDark else InkSecondary
+                                )
+                            }
+                        }
+
+                        // Experience & Rank Pill
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = StudioSurfaceWhite,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    onOpenAnimalGrades()
+                                }
+                                .testTag("xp_grade_pill")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.EmojiEvents,
+                                    contentDescription = "Animal Grade",
+                                    tint = TrophyGold,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "${profile.experience} XP",
+                                    fontFamily = TelemetryMonoFont,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary
+                                )
+                            }
+                        }
+
+                        if (!cloudUser.isSignedIn && isOnline) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = CoralHero,
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable(enabled = !cloudUser.isSyncing) {
+                                        GameSoundEngine.playButtonClick()
+                                        onQuickSignIn()
+                                    }
+                                    .testTag("dashboard_guest_signin_strip")
+                            ) {
+                                Text(
+                                    text = if (cloudUser.isSyncing) "Signing in..." else "Sign In",
+                                    fontFamily = DisplayFont,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
                         }
                     }
                 }

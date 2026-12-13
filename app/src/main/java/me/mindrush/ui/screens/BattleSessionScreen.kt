@@ -975,11 +975,20 @@ private fun RoundIntervalStage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(18.dp),
-                    horizontalArrangement = Arrangement.SpaceAround,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(profile.name.take(12), style = MaterialTheme.typography.labelLarge, color = VioletText)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = profile.name,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = VioletText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = "${session.playerTotalScoreSoFar}",
                             fontFamily = TelemetryMonoFont,
@@ -989,8 +998,17 @@ private fun RoundIntervalStage(
                         )
                     }
                     Text("VS", fontFamily = TelemetryMonoFont, fontWeight = FontWeight.Bold, color = InkMuted)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(session.rival?.name?.take(12) ?: "Challenger", style = MaterialTheme.typography.labelLarge, color = CoralHero)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = session.rival?.name ?: "Challenger",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = CoralHero,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = "${session.rivalTotalScoreSoFar}",
                             fontFamily = TelemetryMonoFont,

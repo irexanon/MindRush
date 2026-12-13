@@ -997,6 +997,7 @@ object DailyQuestEngine {
     fun createQuestsForDay(dayEpoch: Long): List<DailyQuest> {
         val axes = CognitiveAxis.entries
         val featuredAxis = axes[((dayEpoch.coerceAtLeast(0L)) % axes.size).toInt()]
+        val axisArticle = if (featuredAxis.label.firstOrNull()?.lowercaseChar() in listOf('a', 'e', 'i', 'o', 'u')) "an" else "a"
         return listOf(
             DailyQuest(
                 id = "play_rounds",
@@ -1017,7 +1018,7 @@ object DailyQuestEngine {
             DailyQuest(
                 id = "play_axis",
                 kind = DailyQuestKind.PLAY_AXIS,
-                title = "Play a ${featuredAxis.label} game",
+                title = "Play $axisArticle ${featuredAxis.label} game",
                 target = 1,
                 progress = 0,
                 rewardXp = 75,
