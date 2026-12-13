@@ -678,15 +678,15 @@ fun GameDetailBriefingScreen(
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "LOCKED GAME",
+                                        text = "UNLOCK BY RANKING UP OR WATCH AD",
                                         fontFamily = BodyFont,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = GoldText,
-                                        letterSpacing = 0.7.sp
+                                        letterSpacing = 0.6.sp
                                     )
                                     Text(
-                                        text = "Watch a short ad to unlock ${gameType?.title ?: "this game"}.",
+                                        text = "Rank up any Animal Grade to unlock 2 games free — or watch a short ad to open ${gameType?.title ?: "this game"} right now!",
                                         fontFamily = BodyFont,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -739,7 +739,7 @@ fun GameDetailBriefingScreen(
                                 modifier = Modifier.size(22.dp)
                             )
                             Text(
-                                text = if (isOnline) "Watch Ad to Unlock" else "Connect Online to Unlock",
+                                text = if (isOnline) "Watch Ad to Unlock Early" else "Connect Online to Unlock Early",
                                 fontSize = if (isShortScreen) 14.5.sp else 15.5.sp,
                                 fontWeight = FontWeight.Black,
                                 color = Color(0xFF1E1B2E)

@@ -910,10 +910,21 @@ object ScoringEngine {
         isCorrect: Boolean,
         currentScore: Int,
         currentCombo: Int,
-        reactionTimeMs: Long
+        reactionTimeMs: Long,
+        playerGradeIndex: Int = 3,
+        isWarmUpQuestion: Boolean = false
     ): AnswerScoreBreakdown {
         if (!isCorrect) {
-            val rawPenalty = if (factor.comboCeiling > 0) -factor.basePoint else 0
+            // Beginner-friendly mistake protection:
+            // Grade 0-1 (Sparrow/Turtle): zero point loss, gentle combo reset so new/young players stay encouraged.
+            // Grade 2 (Rabbit): half penalty to ease into competitive scoring.
+            // Grade 3+ (Cat and up): full competitive penalty.
+            val rawPenalty = when {
+                factor.comboCeiling <= 0 -> 0
+                playerGradeIndex <= 1 -> 0
+                playerGradeIndex == 2 -> -(factor.basePoint / 2).coerceAtLeast(1)
+                else -> -factor.basePoint
+            }
             val clampedPenalty = if (currentScore + rawPenalty < 0) -currentScore else rawPenalty
             return AnswerScoreBreakdown(
                 isCorrect = false,
@@ -935,7 +946,9 @@ object ScoringEngine {
             0
         }
 
-        val dtSeconds = reactionTimeMs.toDouble() / 1000.0
+        // First 2 warm-up questions give +350ms extra speed grace so players enter a rewarding rhythm fast
+        val adjustedReactionMs = if (isWarmUpQuestion) (reactionTimeMs - 350L).coerceAtLeast(100L) else reactionTimeMs
+        val dtSeconds = adjustedReactionMs.toDouble() / 1000.0
         val speedSteps = if (factor.speedIntervalSec > 0f) {
             val elapsedIntervals = (dtSeconds / factor.speedIntervalSec.toDouble()).toInt()
             (10 - elapsedIntervals).coerceIn(0, 10)
@@ -954,6 +967,82 @@ object ScoringEngine {
             newComboCount = nextCombo,
             reactionTimeMs = reactionTimeMs
         )
+    }
+}
+
+enum class DailyQuestKind {
+    PLAY_ROUNDS,
+    HIT_COMBO,
+    PLAY_AXIS
+}
+
+data class DailyQuest(
+    val id: String,
+    val kind: DailyQuestKind,
+    val title: String,
+    val target: Int,
+    val progress: Int,
+    val rewardXp: Int,
+    val targetAxis: CognitiveAxis? = null,
+    val isClaimed: Boolean = false
+) {
+    val isCompleted: Boolean
+        get() = progress >= target
+}
+
+object DailyQuestEngine {
+    /**
+     * Generates 3 fresh, kid-friendly daily quests for [dayEpoch].
+     */
+    fun createQuestsForDay(dayEpoch: Long): List<DailyQuest> {
+        val axes = CognitiveAxis.entries
+        val featuredAxis = axes[((dayEpoch.coerceAtLeast(0L)) % axes.size).toInt()]
+        return listOf(
+            DailyQuest(
+                id = "play_rounds",
+                kind = DailyQuestKind.PLAY_ROUNDS,
+                title = "Play 2 games today",
+                target = 2,
+                progress = 0,
+                rewardXp = 60
+            ),
+            DailyQuest(
+                id = "hit_combo",
+                kind = DailyQuestKind.HIT_COMBO,
+                title = "Hit a 5x combo",
+                target = 5,
+                progress = 0,
+                rewardXp = 80
+            ),
+            DailyQuest(
+                id = "play_axis",
+                kind = DailyQuestKind.PLAY_AXIS,
+                title = "Play a ${featuredAxis.label} game",
+                target = 1,
+                progress = 0,
+                rewardXp = 75,
+                targetAxis = featuredAxis
+            )
+        )
+    }
+
+    /**
+     * Computes consecutive daily play streak ending today or yesterday from recorded local day epochs.
+     */
+    fun computeDailyStreakDays(activeDayEpochs: Set<Long>, todayEpoch: Long): Int {
+        if (activeDayEpochs.isEmpty()) return 0
+        val startDay = when {
+            todayEpoch in activeDayEpochs -> todayEpoch
+            (todayEpoch - 1L) in activeDayEpochs -> todayEpoch - 1L
+            else -> return 0
+        }
+        var streak = 0
+        var cursor = startDay
+        while (cursor in activeDayEpochs) {
+            streak += 1
+            cursor -= 1L
+        }
+        return streak
     }
 }
 

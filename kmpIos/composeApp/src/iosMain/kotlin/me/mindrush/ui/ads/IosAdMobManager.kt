@@ -70,15 +70,43 @@ object AdMobManager {
         bridge?.preloadRewarded()
     }
 
+    private const val FIRST_AD_FREE_SESSIONS = 2
+    private const val SESSIONS_BETWEEN_ADS = 3
+    private const val MIN_INTERSTITIAL_COOLDOWN_MS = 180_000L
+
+    private var completedSessionsCount = 0
+    private var sessionsSinceLastAd = 0
+    private var lastInterstitialShownAtMs = 0L
+
+    fun recordSessionCompleted() {
+        completedSessionsCount += 1
+        sessionsSinceLastAd += 1
+    }
+
     fun showPreGameInterstitial(
         context: Context,
         onProceed: () -> Unit
     ) {
+        bridge?.preloadInterstitial()
+        onProceed()
+    }
+
+    fun showPostMatchInterstitialIfEligible(
+        context: Context,
+        onProceed: () -> Unit
+    ) {
+        val nowMs = me.mindrush.model.PlatformTime.currentTimeMillis()
+        val eligible = completedSessionsCount > FIRST_AD_FREE_SESSIONS &&
+            sessionsSinceLastAd >= SESSIONS_BETWEEN_ADS &&
+            (lastInterstitialShownAtMs == 0L || (nowMs - lastInterstitialShownAtMs) >= MIN_INTERSTITIAL_COOLDOWN_MS)
         val activeBridge = bridge
-        if (activeBridge == null) {
+        if (!eligible || activeBridge == null) {
+            bridge?.preloadInterstitial()
             onProceed()
             return
         }
+        sessionsSinceLastAd = 0
+        lastInterstitialShownAtMs = nowMs
         var proceeded = false
         activeBridge.showPreGameInterstitial(object : IosInterstitialAdCallback {
             override fun onProceed() {

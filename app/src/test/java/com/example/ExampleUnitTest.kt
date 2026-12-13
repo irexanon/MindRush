@@ -5,6 +5,8 @@ import me.mindrush.model.BotOpponentGenerator
 import me.mindrush.model.ChallengerPace
 import me.mindrush.model.CognitiveAxis
 import me.mindrush.model.CognitiveRadarScores
+import me.mindrush.model.DailyQuestEngine
+import me.mindrush.model.DailyQuestKind
 import me.mindrush.model.MiniGameType
 import me.mindrush.model.PuzzleGenerator
 import me.mindrush.model.ScoringEngine
@@ -76,6 +78,95 @@ class ExampleUnitTest {
         )
         assertEquals(0, missAtZero.totalPointDelta)
         assertEquals(0, missAtZero.newComboCount)
+    }
+
+    @Test
+    fun `scoring engine protects beginners from harsh penalties and grants warm-up speed grace`() {
+        val factor = MiniGameType.OPERATIONS.factor
+        val grade0Miss = ScoringEngine.calcPlayerPoint(
+            factor = factor,
+            isCorrect = false,
+            currentScore = 100,
+            currentCombo = 4,
+            reactionTimeMs = 700L,
+            playerGradeIndex = 0
+        )
+        assertEquals(0, grade0Miss.totalPointDelta)
+        assertEquals(0, grade0Miss.newComboCount)
+
+        val grade1Miss = ScoringEngine.calcPlayerPoint(
+            factor = factor,
+            isCorrect = false,
+            currentScore = 100,
+            currentCombo = 3,
+            reactionTimeMs = 700L,
+            playerGradeIndex = 1
+        )
+        assertEquals(0, grade1Miss.totalPointDelta)
+
+        val grade2Miss = ScoringEngine.calcPlayerPoint(
+            factor = factor,
+            isCorrect = false,
+            currentScore = 100,
+            currentCombo = 3,
+            reactionTimeMs = 700L,
+            playerGradeIndex = 2
+        )
+        assertEquals(-(factor.basePoint / 2).coerceAtLeast(1), grade2Miss.totalPointDelta)
+
+        val grade3Miss = ScoringEngine.calcPlayerPoint(
+            factor = factor,
+            isCorrect = false,
+            currentScore = 100,
+            currentCombo = 3,
+            reactionTimeMs = 700L,
+            playerGradeIndex = 3
+        )
+        assertEquals(-factor.basePoint, grade3Miss.totalPointDelta)
+
+        val normalHit = ScoringEngine.calcPlayerPoint(
+            factor = factor,
+            isCorrect = true,
+            currentScore = 0,
+            currentCombo = 0,
+            reactionTimeMs = 950L,
+            playerGradeIndex = 0,
+            isWarmUpQuestion = false
+        )
+        val warmUpHit = ScoringEngine.calcPlayerPoint(
+            factor = factor,
+            isCorrect = true,
+            currentScore = 0,
+            currentCombo = 0,
+            reactionTimeMs = 950L,
+            playerGradeIndex = 0,
+            isWarmUpQuestion = true
+        )
+        assertTrue(warmUpHit.speedBonusPoints >= normalHit.speedBonusPoints)
+        assertTrue(warmUpHit.totalPointDelta >= normalHit.totalPointDelta)
+    }
+
+    @Test
+    fun `daily quests rotate featured axis and streak counts consecutive active days`() {
+        val day10Quests = DailyQuestEngine.createQuestsForDay(10L)
+        val day11Quests = DailyQuestEngine.createQuestsForDay(11L)
+        assertEquals(3, day10Quests.size)
+        assertEquals(
+            setOf(DailyQuestKind.PLAY_ROUNDS, DailyQuestKind.HIT_COMBO, DailyQuestKind.PLAY_AXIS),
+            day10Quests.map { it.kind }.toSet()
+        )
+        val axis10 = day10Quests.first { it.kind == DailyQuestKind.PLAY_AXIS }.targetAxis
+        val axis11 = day11Quests.first { it.kind == DailyQuestKind.PLAY_AXIS }.targetAxis
+        assertTrue(axis10 != null && axis11 != null && axis10 != axis11)
+
+        assertEquals(0, DailyQuestEngine.computeDailyStreakDays(emptySet(), todayEpoch = 100L))
+        assertEquals(3, DailyQuestEngine.computeDailyStreakDays(setOf(98L, 99L, 100L), todayEpoch = 100L))
+        // Yesterday grace: player hasn't played today yet, streak from yesterday stays alive
+        assertEquals(2, DailyQuestEngine.computeDailyStreakDays(setOf(98L, 99L), todayEpoch = 100L))
+        // Gap breaks streak
+        assertEquals(1, DailyQuestEngine.computeDailyStreakDays(setOf(97L, 98L, 100L), todayEpoch = 100L))
+        // Missed both today and yesterday resets streak
+        assertEquals(0, DailyQuestEngine.computeDailyStreakDays(setOf(97L, 98L), todayEpoch = 100L))
     }
 
     @Test

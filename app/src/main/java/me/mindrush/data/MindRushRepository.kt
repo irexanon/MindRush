@@ -83,6 +83,71 @@ class MindRushRepository(private val dao: MindRushDao) {
         }
     }
 
+    /**
+     * Rewards players who rank up an Animal Grade by permanently unlocking up to [count]
+     * locked mini-games for free, picking from distinct cognitive axes first for maximum variety.
+     */
+    suspend fun unlockNextLockedGames(count: Int = 2): List<MiniGameType> {
+        if (count <= 0) return emptyList()
+        val currentlyUnlocked = getUnlockedGameIds()
+        val locked = MiniGameType.entries.filter { it.originalId !in currentlyUnlocked }
+        if (locked.isEmpty()) return emptyList()
+
+        val chosen = mutableListOf<MiniGameType>()
+        val usedAxes = mutableSetOf<CognitiveAxis>()
+        for (game in locked) {
+            if (chosen.size >= count) break
+            if (game.primaryAxis !in usedAxes) {
+                chosen.add(game)
+                usedAxes.add(game.primaryAxis)
+            }
+        }
+        for (game in locked) {
+            if (chosen.size >= count) break
+            if (game !in chosen) chosen.add(game)
+        }
+
+        for (game in chosen) {
+            unlockGameLocally(game.originalId)
+        }
+        return chosen
+    }
+
+    suspend fun awardBonusExp(bonusExp: Int): BonusExpResult {
+        if (bonusExp <= 0) {
+            val cur = ensureInitialized()
+            val g = AnimalGrade.fromIndex(cur.gradeIndex)
+            return BonusExpResult(expAdded = 0, promotedGrade = false, newGrade = g, newlyUnlockedGames = emptyList())
+        }
+        val current = ensureInitialized()
+        val newExp = current.experience + bonusExp
+        var targetGradeIndex = current.gradeIndex
+        for (grade in AnimalGrade.entries) {
+            if (grade.gradeIndex > targetGradeIndex && newExp >= grade.requiredExp) {
+                targetGradeIndex = grade.gradeIndex
+            }
+        }
+        val promoted = targetGradeIndex > current.gradeIndex
+        dao.upsertProfile(
+            current.copy(
+                gradeIndex = targetGradeIndex,
+                experience = newExp
+            )
+        )
+        val newlyUnlocked = if (promoted) {
+            val gradesGained = (targetGradeIndex - current.gradeIndex).coerceAtLeast(1)
+            unlockNextLockedGames(count = gradesGained * 2)
+        } else {
+            emptyList()
+        }
+        return BonusExpResult(
+            expAdded = bonusExp,
+            promotedGrade = promoted,
+            newGrade = AnimalGrade.fromIndex(targetGradeIndex),
+            newlyUnlockedGames = newlyUnlocked
+        )
+    }
+
     suspend fun getUnlockedGameIds(): Set<Int> {
         val customUnlocks = dao.getAllGameRecordsOnce()
             .filter { it.isUnlocked }
@@ -352,6 +417,12 @@ class MindRushRepository(private val dao: MindRushDao) {
         )
         dao.upsertProfile(updatedProfile)
         logDailyActivity(scoreDelta = playerTotal, expDelta = expEarned)
+        val newlyUnlocked = if (promotedGrade) {
+            val gradesGained = (targetGradeIndex - oldGrade.gradeIndex).coerceAtLeast(1)
+            unlockNextLockedGames(count = gradesGained * 2)
+        } else {
+            emptyList()
+        }
 
         val avgReaction = rounds.map { it.avgReactionTimeMs }.filter { it > 0 }.average().let {
             if (it.isNaN()) 0L else it.toLong()
@@ -389,7 +460,8 @@ class MindRushRepository(private val dao: MindRushDao) {
             avgReactionTimeMs = avgReaction,
             maxCombo = maxCombo,
             isLiveMatch = isLiveMatch,
-            historyEntry = historyEntry
+            historyEntry = historyEntry,
+            newlyUnlockedGames = newlyUnlocked
         )
     }
 
@@ -407,6 +479,7 @@ class MindRushRepository(private val dao: MindRushDao) {
         val expGain = 35 + tierBonus
 
         current = applyRoundToRadar(current, telemetry)
+        val oldGrade = AnimalGrade.fromIndex(current.gradeIndex)
         val newExp = current.experience + expGain
         var targetGradeIndex = current.gradeIndex
         for (grade in AnimalGrade.entries) {
@@ -414,6 +487,7 @@ class MindRushRepository(private val dao: MindRushDao) {
                 targetGradeIndex = grade.gradeIndex
             }
         }
+        val promotedGrade = targetGradeIndex > current.gradeIndex
 
         dao.upsertProfile(
             current.copy(
@@ -422,13 +496,23 @@ class MindRushRepository(private val dao: MindRushDao) {
             )
         )
         logDailyActivity(scoreDelta = telemetry.playerScore, expDelta = expGain)
+        val newlyUnlocked = if (promotedGrade) {
+            val gradesGained = (targetGradeIndex - oldGrade.gradeIndex).coerceAtLeast(1)
+            unlockNextLockedGames(count = gradesGained * 2)
+        } else {
+            emptyList()
+        }
 
         return SoloSettlementResult(
             gameType = telemetry.gameType,
             score = telemetry.playerScore,
             previousBest = oldBest,
             isNewRecord = isNewRecord,
-            expEarned = expGain
+            expEarned = expGain,
+            oldGrade = oldGrade,
+            newGrade = AnimalGrade.fromIndex(targetGradeIndex),
+            promotedGrade = promotedGrade,
+            newlyUnlockedGames = newlyUnlocked
         )
     }
 
@@ -446,7 +530,8 @@ class MindRushRepository(private val dao: MindRushDao) {
         }
 
         val expEarned = if (passed && current.gradeIndex < AnimalGrade.entries.lastIndex) 200 else 50
-        if (passed && current.gradeIndex < AnimalGrade.entries.lastIndex) {
+        val promoted = passed && current.gradeIndex < AnimalGrade.entries.lastIndex
+        if (promoted) {
             val newExp = max(current.experience + expEarned, nextGrade.requiredExp)
             dao.upsertProfile(
                 current.copy(
@@ -462,6 +547,7 @@ class MindRushRepository(private val dao: MindRushDao) {
             )
         }
         logDailyActivity(scoreDelta = totalScore, expDelta = expEarned)
+        val newlyUnlocked = if (promoted) unlockNextLockedGames(count = 2) else emptyList()
 
         return ForceGradeUpExamResult(
             passed = passed,
@@ -469,10 +555,18 @@ class MindRushRepository(private val dao: MindRushDao) {
             requiredScore = targetScore,
             oldGrade = AnimalGrade.fromIndex(current.gradeIndex),
             targetGrade = nextGrade,
-            expEarned = expEarned
+            expEarned = expEarned,
+            newlyUnlockedGames = newlyUnlocked
         )
     }
 }
+
+data class BonusExpResult(
+    val expAdded: Int,
+    val promotedGrade: Boolean,
+    val newGrade: AnimalGrade,
+    val newlyUnlockedGames: List<MiniGameType>
+)
 
 data class BattleSettlementResult(
     val outcome: String,
@@ -486,7 +580,8 @@ data class BattleSettlementResult(
     val avgReactionTimeMs: Long,
     val maxCombo: Int,
     val isLiveMatch: Boolean = false,
-    val historyEntry: BattleHistoryEntity? = null
+    val historyEntry: BattleHistoryEntity? = null,
+    val newlyUnlockedGames: List<MiniGameType> = emptyList()
 )
 
 data class SoloSettlementResult(
@@ -494,7 +589,11 @@ data class SoloSettlementResult(
     val score: Int,
     val previousBest: Int,
     val isNewRecord: Boolean,
-    val expEarned: Int
+    val expEarned: Int,
+    val oldGrade: AnimalGrade = AnimalGrade.GRADE0,
+    val newGrade: AnimalGrade = AnimalGrade.GRADE0,
+    val promotedGrade: Boolean = false,
+    val newlyUnlockedGames: List<MiniGameType> = emptyList()
 )
 
 data class ForceGradeUpExamResult(
@@ -503,5 +602,6 @@ data class ForceGradeUpExamResult(
     val requiredScore: Int,
     val oldGrade: AnimalGrade,
     val targetGrade: AnimalGrade,
-    val expEarned: Int
+    val expEarned: Int,
+    val newlyUnlockedGames: List<MiniGameType> = emptyList()
 )

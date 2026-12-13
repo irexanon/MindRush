@@ -7,6 +7,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,13 +43,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.AlertDialog
@@ -69,6 +74,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -81,8 +87,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import me.mindrush.data.local.PlayerProfileEntity
 import me.mindrush.model.AnimalGrade
+import me.mindrush.model.DailyQuest
 import me.mindrush.model.MiniGameType
 import me.mindrush.model.ScoringEngine
+import me.mindrush.ui.ads.AdMobManager
 import me.mindrush.ui.audio.GameSoundEngine
 import me.mindrush.ui.components.AnimalGradeCrest
 import me.mindrush.ui.components.CelebrationConfettiOverlay
@@ -562,24 +570,57 @@ private fun LiveMatchmakingStage(
             }
         }
 
-        Tactile3DButton(
-            onClick = { viewModel.exitSessionToHub() },
-            faceColor = StudioSurfaceSoft,
-            lipColor = StudioBorderSoft,
-            cornerRadius = 22.dp,
-            depth = 3.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .testTag("cancel_live_matchmaking_button")
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "Cancel Search",
-                fontFamily = DisplayFont,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = InkPrimary
-            )
+            if (!session.isLiveRealOpponent && session.matchmakingSecondsLeft <= 5) {
+                Tactile3DButton(
+                    onClick = { viewModel.startLiveFallbackImmediately() },
+                    faceColor = CoralHero,
+                    lipColor = CoralHeroDark,
+                    cornerRadius = 22.dp,
+                    depth = 4.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .testTag("start_rival_now_button")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        Text(
+                            text = "Play Rival Now",
+                            fontFamily = DisplayFont,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+
+            Tactile3DButton(
+                onClick = { viewModel.exitSessionToHub() },
+                faceColor = StudioSurfaceSoft,
+                lipColor = StudioBorderSoft,
+                cornerRadius = 22.dp,
+                depth = 3.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("cancel_live_matchmaking_button")
+            ) {
+                Text(
+                    text = "Cancel Search",
+                    fontFamily = DisplayFont,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary
+                )
+            }
         }
     }
 }
@@ -897,11 +938,12 @@ private fun RoundIntervalStage(
 ) {
     val nextGame = session.activeGameType
     val roundNum = session.currentRoundIndex + 1
+    val autoStartProgress by viewModel.roundIntervalProgressState.collectAsStateWithLifecycle()
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
     ) {
-        val artworkHeight = (maxHeight * 0.27f).coerceIn(132.dp, 224.dp)
+        val artworkHeight = (maxHeight * 0.25f).coerceIn(124.dp, 210.dp)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -912,14 +954,14 @@ private fun RoundIntervalStage(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "ROUND $roundNum OF ${session.roundGames.size}",
+                    text = "UP NEXT • ROUND $roundNum OF ${session.roundGames.size}",
                     fontFamily = TelemetryMonoFont,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = CoralHero
                 )
                 Text(nextGame.title, style = MaterialTheme.typography.displayMedium, color = InkPrimary, textAlign = TextAlign.Center)
-                Text("${nextGame.primaryAxis.label} · ${nextGame.subtitle}", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+                Text("${nextGame.primaryAxis.symbol} ${nextGame.primaryAxis.label} · ${nextGame.subtitle}", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
             }
 
             // Running Scoreboard
@@ -960,7 +1002,6 @@ private fun RoundIntervalStage(
                 }
             }
 
-            // Artwork Preview (zero fake reaction stamps)
             MiniGameArtworkCanvas(
                 gameType = nextGame,
                 modifier = Modifier
@@ -969,21 +1010,50 @@ private fun RoundIntervalStage(
                     .clip(RoundedCornerShape(22.dp))
             )
 
-            Tactile3DButton(
-                onClick = { viewModel.startCurrentRound() },
-                faceColor = CoralHero,
-                lipColor = CoralHeroDark,
-                cornerRadius = 20.dp,
-                depth = 4.dp,
-                pulseIdle = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(58.dp)
-                    .testTag("start_round_howto_button")
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                    Text("Start Round $roundNum", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(StudioSurfaceSoft)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(autoStartProgress)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(50))
+                            .background(CoralHero)
+                    )
+                }
+                Text(
+                    text = "Starting Round $roundNum automatically...",
+                    fontFamily = BodyFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = InkSecondary
+                )
+
+                Tactile3DButton(
+                    onClick = { viewModel.startCurrentRound() },
+                    faceColor = CoralHero,
+                    lipColor = CoralHeroDark,
+                    cornerRadius = 20.dp,
+                    depth = 4.dp,
+                    pulseIdle = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .testTag("start_round_howto_button")
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                        Text("Start Now", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                    }
                 }
             }
         }
@@ -1173,6 +1243,10 @@ private fun ActiveRoundStage(
         !session.isPaused &&
         !session.isReadyGoOverlayVisible &&
         !session.isTimesUpOverlayVisible
+    val isComboOnFire = session.currentCombo >= 5 &&
+        !session.isPaused &&
+        !session.isReadyGoOverlayVisible &&
+        !session.isTimesUpOverlayVisible
 
     val urgentPulseTransition = rememberInfiniteTransition(label = "urgent_border_glow")
     val pulsingAlpha by urgentPulseTransition.animateFloat(
@@ -1184,7 +1258,11 @@ private fun ActiveRoundStage(
         ),
         label = "urgent_border_alpha"
     )
-    val urgentGlowAlpha = if (isFinalCountdownUrgent) pulsingAlpha else 0f
+    val stageGlowColor = when {
+        isFinalCountdownUrgent -> CoralHero.copy(alpha = pulsingAlpha)
+        isComboOnFire -> (if (session.currentCombo >= 8) CoralHero else TrophyGold).copy(alpha = pulsingAlpha * 0.78f)
+        else -> null
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -1208,10 +1286,10 @@ private fun ActiveRoundStage(
                     .weight(1f)
                     .fillMaxWidth()
                     .then(
-                        if (urgentGlowAlpha > 0f) {
+                        if (stageGlowColor != null) {
                             Modifier.border(
-                                width = 3.5.dp,
-                                color = CoralHero.copy(alpha = urgentGlowAlpha),
+                                width = if (isFinalCountdownUrgent) 3.5.dp else 3.dp,
+                                color = stageGlowColor,
                                 shape = RoundedCornerShape(18.dp)
                             )
                         } else Modifier
@@ -1354,27 +1432,45 @@ private fun ActiveRoundStage(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(StudioSurfaceSoft)
-                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(14.dp))
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = session.activeGameType.title.uppercase(),
-                                    fontFamily = TelemetryMonoFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = SkyText
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    MiniGameArtworkCanvas(
+                                        gameType = session.activeGameType,
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(RoundedCornerShape(9.dp))
+                                    )
+                                    Text(
+                                        text = "${session.activeGameType.title.uppercase()} • HOW TO PLAY",
+                                        fontFamily = TelemetryMonoFont,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = SkyText
+                                    )
+                                }
                                 Text(
                                     text = session.activeGameType.howToRule,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = InkPrimary,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = "Tip: ${session.activeGameType.tipText}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = InkSecondary,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -1552,6 +1648,9 @@ private fun BattleResultStage(
     profile: PlayerProfileEntity,
     viewModel: MindRushViewModel
 ) {
+    val context = LocalContext.current
+    val customAvatarPath by viewModel.customAvatarPathState.collectAsStateWithLifecycle()
+    val playerGrade = AnimalGrade.fromIndex(profile.gradeIndex)
     val result = session.battleSettlement
     val isWin = result?.outcome == "WIN"
     val isDraw = result?.outcome == "DRAW"
@@ -1564,7 +1663,7 @@ private fun BattleResultStage(
 
     Box(modifier = Modifier.fillMaxSize()) {
         RotatingSunburstRays(rayColor = if (isWin) TrophyGold else CoralHero)
-        if (isWin) CelebrationConfettiOverlay()
+        if (isWin || result?.promotedGrade == true) CelebrationConfettiOverlay()
 
         Column(
             modifier = Modifier
@@ -1615,7 +1714,7 @@ private fun BattleResultStage(
                         .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "${profile.winStreak} Win Streak!",
+                        text = "🔥 ${profile.winStreak} Win Streak!",
                         fontFamily = TelemetryMonoFont,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -1624,7 +1723,7 @@ private fun BattleResultStage(
                 }
             }
 
-            // Crisp 2-Column VS Score Comparison Card
+            // Crisp 2-Column VS Score Comparison Card with Player DP & Rival Crest
             TactileSurfaceCard(
                 surfaceColor = StudioSurfaceWhite,
                 borderColor = if (isWin) MintSuccess.copy(alpha = 0.45f) else StudioBorderSoft,
@@ -1646,8 +1745,16 @@ private fun BattleResultStage(
                             .background(if (playerScoreTotal >= rivalScoreTotal) MintSoftTint else StudioSurfaceSoft)
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        PlayerAvatarBadge(
+                            photoPath = customAvatarPath,
+                            grade = playerGrade,
+                            avatarColorIndex = profile.avatarColorIndex,
+                            size = 40.dp,
+                            borderColor = StudioSurfaceWhite,
+                            borderWidth = 2.dp
+                        )
                         Text(
                             text = profile.name,
                             fontFamily = DisplayFont,
@@ -1698,8 +1805,12 @@ private fun BattleResultStage(
                             .background(if (rivalScoreTotal > playerScoreTotal) CoralSoftTint else StudioSurfaceSoft)
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        AnimalGradeCrest(
+                            grade = session.rival?.grade ?: AnimalGrade.GRADE0,
+                            size = 40.dp
+                        )
                         Text(
                             text = session.rival?.name ?: "Bot",
                             fontFamily = DisplayFont,
@@ -1727,6 +1838,20 @@ private fun BattleResultStage(
                         }
                     }
                 }
+            }
+
+            // Animated Next Animal Rank XP Motivation & Free Game Unlocks Card
+            NextAnimalRankProgressCard(
+                profile = profile,
+                expEarned = result?.expEarned ?: 0,
+                promotedGrade = result?.promotedGrade == true,
+                newGrade = result?.newGrade ?: playerGrade,
+                newlyUnlockedGames = result?.newlyUnlockedGames.orEmpty()
+            )
+
+            // Newly Completed Daily Quests Strip
+            if (session.completedQuestsThisSession.isNotEmpty()) {
+                CompletedQuestsBanner(quests = session.completedQuestsThisSession)
             }
 
             val weakestCompletedRound = remember(session.completedRounds) {
@@ -1760,30 +1885,6 @@ private fun BattleResultStage(
                     modifier = Modifier.weight(1f)
                 )
                 ResultRewardPill("ACCURACY", "$overallAccuracy%", MintText, MintSoftTint, Modifier.weight(1f))
-            }
-
-            if (result?.promotedGrade == true) {
-                TactileSurfaceCard(
-                    surfaceColor = TrophyGoldTint,
-                    borderColor = TrophyGold,
-                    cornerRadius = 18.dp,
-                    lipHeight = 2.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        AnimalGradeCrest(grade = result.newGrade, size = 48.dp)
-                        Column {
-                            Text("RANK UP!", style = MaterialTheme.typography.labelLarge, color = GoldText)
-                            Text("Unlocked G${result.newGrade.gradeIndex} • ${result.newGrade.animalName}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary)
-                        }
-                    }
-                }
             }
 
             // Round-by-round breakdown with WIN / TIE / LOSE pills
@@ -1904,7 +2005,11 @@ private fun BattleResultStage(
                     }
                 }
                 Tactile3DButton(
-                    onClick = { viewModel.exitSessionToHub() },
+                    onClick = {
+                        AdMobManager.showPostMatchInterstitialIfEligible(context) {
+                            viewModel.exitSessionToHub()
+                        }
+                    },
                     faceColor = CoralHero,
                     lipColor = CoralHeroDark,
                     cornerRadius = 18.dp,
@@ -1927,6 +2032,7 @@ private fun SoloResultStage(
     profile: PlayerProfileEntity,
     viewModel: MindRushViewModel
 ) {
+    val context = LocalContext.current
     val result = session.soloSettlement
     val round = session.completedRounds.firstOrNull()
     val game = result?.gameType ?: session.activeGameType
@@ -1934,6 +2040,9 @@ private fun SoloResultStage(
     val soloHistory by viewModel.soloHistoryState.collectAsStateWithLifecycle()
     val gameRecords by viewModel.gameRecordsMap.collectAsStateWithLifecycle()
     val isFavorite = gameRecords[game.originalId]?.isFavorite == true
+    val nextSuggestedGame = remember(game, session.seed) {
+        viewModel.pickNextFunSoloGame(game)
+    }
     val recentScores = remember(soloHistory, game.originalId, score) {
         val recorded = soloHistory
             .filter { it.gameId == game.originalId }
@@ -1945,7 +2054,7 @@ private fun SoloResultStage(
     val reactionLabel = round?.avgReactionTimeMs?.takeIf { it > 0L }?.let { "${it}ms" } ?: "—"
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (result?.isNewRecord == true) {
+        if (result?.isNewRecord == true || result?.promotedGrade == true) {
             CelebrationConfettiOverlay()
         }
         Column(
@@ -1954,7 +2063,7 @@ private fun SoloResultStage(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Header Badge with Favorite Pin Toggle
             Row(
@@ -1970,7 +2079,7 @@ private fun SoloResultStage(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(game.title, style = MaterialTheme.typography.titleLarge, color = InkPrimary)
-                    Text("${game.primaryAxis.label} · Solo Sprint", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
+                    Text("${game.primaryAxis.symbol} ${game.primaryAxis.label} · Solo Sprint", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
                 }
                 if (result?.isNewRecord == true) {
                     Box(
@@ -2002,6 +2111,19 @@ private fun SoloResultStage(
                         modifier = Modifier.size(20.dp)
                     )
                 }
+            }
+
+            // Animated Next Animal Rank Progress & Solo Rank-Up + Free Game Unlocks Celebration
+            NextAnimalRankProgressCard(
+                profile = profile,
+                expEarned = result?.expEarned ?: 0,
+                promotedGrade = result?.promotedGrade == true,
+                newGrade = result?.newGrade ?: AnimalGrade.fromIndex(profile.gradeIndex),
+                newlyUnlockedGames = result?.newlyUnlockedGames.orEmpty()
+            )
+
+            if (session.completedQuestsThisSession.isNotEmpty()) {
+                CompletedQuestsBanner(quests = session.completedQuestsThisSession)
             }
 
             PerformanceGaugeMeter(
@@ -2041,6 +2163,35 @@ private fun SoloResultStage(
                 }
             )
 
+            // Instant binge loop button: Next Fun Game ->
+            Tactile3DButton(
+                onClick = { viewModel.startSoloTraining(nextSuggestedGame, skipHowTo = false) },
+                faceColor = CoralHero,
+                lipColor = CoralHeroDark,
+                cornerRadius = 18.dp,
+                depth = 4.dp,
+                pulseIdle = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .testTag("solo_result_next_game_button")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Filled.SkipNext, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
+                    Text(
+                        text = "Next Game: ${nextSuggestedGame.title}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -2054,22 +2205,30 @@ private fun SoloResultStage(
                     depth = 3.dp,
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp)
+                        .height(52.dp)
                 ) {
-                    Text("Play Again", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(17.dp))
+                        Text("Play Again", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                    }
                 }
                 Tactile3DButton(
-                    onClick = { viewModel.exitSessionToHub() },
-                    faceColor = CoralHero,
-                    lipColor = CoralHeroDark,
+                    onClick = {
+                        AdMobManager.showPostMatchInterstitialIfEligible(context) {
+                            viewModel.exitSessionToHub()
+                        }
+                    },
+                    faceColor = StudioSurfaceSoft,
+                    lipColor = StudioShadowLip,
+                    borderColor = StudioBorderSoft,
                     cornerRadius = 18.dp,
-                    depth = 4.dp,
+                    depth = 3.dp,
                     modifier = Modifier
-                        .weight(1.2f)
-                        .height(54.dp)
+                        .weight(1f)
+                        .height(52.dp)
                         .testTag("solo_result_continue_button")
                 ) {
-                    Text("Continue", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                    Text("Home", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
                 }
             }
         }
@@ -2081,6 +2240,7 @@ private fun GradeExamResultStage(
     session: ActiveSessionState,
     viewModel: MindRushViewModel
 ) {
+    val context = LocalContext.current
     val exam = session.examSettlement
     val passed = exam?.passed == true
 
@@ -2092,7 +2252,7 @@ private fun GradeExamResultStage(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -2117,8 +2277,20 @@ private fun GradeExamResultStage(
                 )
             }
 
+            if (exam?.newlyUnlockedGames?.isNotEmpty() == true) {
+                UnlockedGamesRewardStrip(games = exam.newlyUnlockedGames)
+            }
+
+            if (session.completedQuestsThisSession.isNotEmpty()) {
+                CompletedQuestsBanner(quests = session.completedQuestsThisSession)
+            }
+
             Tactile3DButton(
-                onClick = { viewModel.exitSessionToHub() },
+                onClick = {
+                    AdMobManager.showPostMatchInterstitialIfEligible(context) {
+                        viewModel.exitSessionToHub()
+                    }
+                },
                 faceColor = CoralHero,
                 lipColor = CoralHeroDark,
                 cornerRadius = 18.dp,
@@ -2128,6 +2300,233 @@ private fun GradeExamResultStage(
                     .height(56.dp)
             ) {
                 Text("Back to Arena", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NextAnimalRankProgressCard(
+    profile: PlayerProfileEntity,
+    expEarned: Int,
+    promotedGrade: Boolean,
+    newGrade: AnimalGrade,
+    newlyUnlockedGames: List<MiniGameType>
+) {
+    val currentGrade = AnimalGrade.fromIndex(profile.gradeIndex)
+    val nextGrade = AnimalGrade.entries.getOrNull(currentGrade.gradeIndex + 1)
+    val currentMin = currentGrade.requiredExp
+    val nextMin = nextGrade?.requiredExp ?: (currentMin + 2000)
+    val targetFraction = if (nextGrade == null) {
+        1f
+    } else {
+        ((profile.experience - currentMin).toFloat() / (nextMin - currentMin).coerceAtLeast(1)).coerceIn(0.05f, 1f)
+    }
+    val xpRemaining = if (nextGrade == null) 0 else (nextMin - profile.experience).coerceAtLeast(0)
+
+    var animateStart by remember(profile.experience) { mutableStateOf(false) }
+    LaunchedEffect(profile.experience) {
+        delay(120L)
+        animateStart = true
+    }
+    val animatedFill by animateFloatAsState(
+        targetValue = if (animateStart) targetFraction else 0.04f,
+        animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing),
+        label = "xp_rank_fill"
+    )
+
+    TactileSurfaceCard(
+        surfaceColor = if (promotedGrade) TrophyGoldTint else StudioSurfaceWhite,
+        borderColor = if (promotedGrade) TrophyGold else StudioBorderSoft,
+        cornerRadius = 20.dp,
+        lipHeight = 3.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AnimalGradeCrest(grade = if (promotedGrade) newGrade else currentGrade, size = 44.dp)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = if (promotedGrade) {
+                            "RANK UP! ${newGrade.emoji} ${newGrade.animalName}"
+                        } else if (nextGrade != null) {
+                            "Only $xpRemaining XP to ${nextGrade.emoji} ${nextGrade.animalName}!"
+                        } else {
+                            "Top Rank Mastered! ${currentGrade.emoji}"
+                        },
+                        fontFamily = DisplayFont,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (promotedGrade) GoldText else InkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "G${currentGrade.gradeIndex} ${currentGrade.animalName}  •  +${expEarned} XP earned",
+                        fontFamily = BodyFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = InkSecondary
+                    )
+                }
+                if (nextGrade != null) {
+                    AnimalGradeCrest(grade = nextGrade, size = 34.dp)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(StudioSurfaceSoft)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(animatedFill)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(50))
+                        .background(if (promotedGrade) TrophyGoldDark else CoralHero)
+                )
+            }
+
+            if (newlyUnlockedGames.isNotEmpty()) {
+                UnlockedGamesRewardStrip(games = newlyUnlockedGames)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnlockedGamesRewardStrip(games: List<MiniGameType>) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MintSoftTint)
+            .border(1.dp, MintSuccess.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.LockOpen,
+                contentDescription = "Free Games Unlocked",
+                tint = MintText,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "FREE GAMES UNLOCKED!",
+                fontFamily = TelemetryMonoFont,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MintText
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            games.take(2).forEach { unlocked ->
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(StudioSurfaceWhite)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    MiniGameArtworkCanvas(
+                        gameType = unlocked,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                    )
+                    Text(
+                        text = unlocked.title,
+                        fontFamily = DisplayFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompletedQuestsBanner(quests: List<DailyQuest>) {
+    TactileSurfaceCard(
+        surfaceColor = LimeSoftPill,
+        borderColor = MintSuccess.copy(alpha = 0.45f),
+        cornerRadius = 18.dp,
+        lipHeight = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "DAILY QUEST COMPLETE!",
+                fontFamily = TelemetryMonoFont,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = LimeTextDark
+            )
+            quests.forEach { q ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = "Completed",
+                            tint = MintText,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = q.title,
+                            fontFamily = BodyFont,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = "+${q.rewardXp} XP",
+                        fontFamily = TelemetryMonoFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = VioletText
+                    )
+                }
             }
         }
     }

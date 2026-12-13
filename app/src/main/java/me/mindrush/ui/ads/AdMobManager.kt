@@ -147,15 +147,57 @@ object AdMobManager {
         }
     }
 
+    // Smart Ad Pacing: First 2 completed sessions are 100% ad-free; thereafter at most 1 interstitial
+    // every 3 completed sessions AND at least 3 minutes apart — always post-match, never blocking Play!
+    private const val FIRST_AD_FREE_SESSIONS = 2
+    private const val SESSIONS_BETWEEN_ADS = 3
+    private const val MIN_INTERSTITIAL_COOLDOWN_MS = 180_000L
+
+    private var completedSessionsCount = 0
+    private var sessionsSinceLastAd = 0
+    private var lastInterstitialShownAtMs = 0L
+
+    fun recordSessionCompleted() {
+        completedSessionsCount += 1
+        sessionsSinceLastAd += 1
+    }
+
+    fun isPostMatchInterstitialEligible(nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (completedSessionsCount <= FIRST_AD_FREE_SESSIONS) return false
+        if (sessionsSinceLastAd < SESSIONS_BETWEEN_ADS) return false
+        if (lastInterstitialShownAtMs > 0L && (nowMs - lastInterstitialShownAtMs) < MIN_INTERSTITIAL_COOLDOWN_MS) {
+            return false
+        }
+        return true
+    }
+
     /**
-     * Shows a pre-game interstitial ad before starting a game/match session.
-     * If no ad is cached (e.g. offline or still loading), invokes [onProceed] immediately
-     * so gameplay is never blocked.
+     * Kept for source compatibility — no longer blocks gameplay before a match starts.
      */
     fun showPreGameInterstitial(
         context: Context,
         onProceed: () -> Unit
     ) {
+        preloadInterstitial(context)
+        onProceed()
+    }
+
+    /**
+     * Shows a post-match interstitial only when the player has passed the ad-free grace period,
+     * completed enough sessions since the last ad, and the cooldown timer has expired.
+     * Never blocks if offline or ad is not yet cached.
+     */
+    fun showPostMatchInterstitialIfEligible(
+        context: Context,
+        onProceed: () -> Unit
+    ) {
+        val nowMs = System.currentTimeMillis()
+        if (!isPostMatchInterstitialEligible(nowMs)) {
+            preloadInterstitial(context)
+            onProceed()
+            return
+        }
+
         val activity = context.findActivity()
         val ad = interstitialAd
         if (activity == null || ad == null) {
@@ -166,6 +208,8 @@ object AdMobManager {
 
         interstitialAd = null
         _isInterstitialReady.value = false
+        sessionsSinceLastAd = 0
+        lastInterstitialShownAtMs = nowMs
         var proceeded = false
         fun safeProceed() {
             if (!proceeded) {

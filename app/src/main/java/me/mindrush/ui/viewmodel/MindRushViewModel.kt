@@ -32,10 +32,14 @@ import me.mindrush.model.BotRivalProfile
 import me.mindrush.model.ChallengerPace
 import me.mindrush.model.CognitiveAxis
 import me.mindrush.model.CognitiveRadarScores
+import me.mindrush.model.DailyQuest
+import me.mindrush.model.DailyQuestEngine
+import me.mindrush.model.DailyQuestKind
 import me.mindrush.model.MiniGameType
 import me.mindrush.model.PlatformTime
 import me.mindrush.model.RoundTelemetry
 import me.mindrush.model.ScoringEngine
+import me.mindrush.ui.ads.AdMobManager
 import me.mindrush.ui.audio.GameSoundEngine
 import kotlin.math.ceil
 import kotlin.math.max
@@ -115,7 +119,9 @@ data class ActiveSessionState(
     val matchmakingStatusText: String = "Finding an opponent...",
     val liveMatchId: String? = null,
     val isLiveMatchHost: Boolean = true,
-    val isLiveRealOpponent: Boolean = false
+    val isLiveRealOpponent: Boolean = false,
+    // Daily quests newly completed in this session
+    val completedQuestsThisSession: List<DailyQuest> = emptyList()
 ) {
     val activeGameType: MiniGameType
         get() = roundGames.getOrElse(currentRoundIndex) { MiniGameType.OPERATIONS }
@@ -189,6 +195,21 @@ class MindRushViewModel(
             initialValue = emptyList()
         )
 
+    val dailyStreakDaysState: StateFlow<Int> = dailyActivityState
+        .map { activities ->
+            val (todayEpoch, _) = MindRushRepository.currentLocalDayEpochAndWeekday()
+            val activeDays = activities.filter { it.sessionsPlayed > 0 }.map { it.dayEpoch }.toSet()
+            DailyQuestEngine.computeDailyStreakDays(activeDays, todayEpoch)
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    private val _dailyQuests = MutableStateFlow(loadDailyQuestsForToday())
+    val dailyQuestsState: StateFlow<List<DailyQuest>> = _dailyQuests.asStateFlow()
+
     val soloHistoryState: StateFlow<List<SoloHistoryEntity>> = repository.soloHistoryFlow
         .stateIn(
             scope = viewModelScope,
@@ -240,6 +261,9 @@ class MindRushViewModel(
 
     private val _howToProgressFraction = MutableStateFlow(1f)
     val howToProgressFractionState: StateFlow<Float> = _howToProgressFraction.asStateFlow()
+
+    private val _roundIntervalProgress = MutableStateFlow(1f)
+    val roundIntervalProgressState: StateFlow<Float> = _roundIntervalProgress.asStateFlow()
 
     private var stageTimerJob: Job? = null
     private var liveRoomListenerJob: Job? = null
@@ -692,6 +716,71 @@ class MindRushViewModel(
         }
     }
 
+    /**
+     * Lets impatient players jump into an adaptive rival match immediately after 3s of live searching.
+     */
+    fun startLiveFallbackImmediately() {
+        val current = _sessionState.value
+        if (current.stage != BattleStage.LIVE_MATCHMAKING || current.isLiveRealOpponent) return
+        stageTimerJob?.cancel()
+        liveRoomListenerJob?.cancel()
+        val roomId = current.liveMatchId
+        if (roomId != null && current.isLiveMatchHost) {
+            viewModelScope.launch {
+                cloudManager?.cancelWaitingLiveMatch(roomId)
+            }
+        }
+        viewModelScope.launch {
+            val profile = repository.ensureInitialized()
+            val unlockedIds = repository.getUnlockedGameIds()
+            val playerRadar = CognitiveRadarScores(
+                speed = profile.speedScore,
+                judgment = profile.judgmentScore,
+                calculation = profile.calculationScore,
+                accuracy = profile.accuracyScore,
+                observation = profile.observationScore,
+                memory = profile.memoryScore
+            )
+            val fallbackBot = BotOpponentGenerator.createRivalForPlayer(
+                playerGradeIndex = profile.gradeIndex,
+                playerRating = profile.rating,
+                playerRadar = playerRadar,
+                seed = current.seed,
+                pace = ChallengerPace.BALANCED
+            )
+            val finalGames = MiniGameType.drawBattleSet(
+                seed = current.seed,
+                featuredFirstGame = current.featuredFirstGame,
+                unlockedIds = unlockedIds
+            )
+            GameSoundEngine.playMatchFoundChime()
+            _sessionState.update {
+                it.copy(
+                    stage = BattleStage.MATCH_BRIEFING,
+                    rival = fallbackBot,
+                    roundGames = finalGames,
+                    matchmakingSecondsLeft = 0,
+                    liveMatchId = null,
+                    isLiveRealOpponent = false
+                )
+            }
+        }
+    }
+
+    fun pickNextFunSoloGame(currentGame: MiniGameType): MiniGameType {
+        val unlocked = MiniGameType.availablePool(unlockedGameIdsState.value)
+        val records = gameRecordsMap.value
+        val differentAxis = unlocked.filter {
+            it != currentGame && it.primaryAxis != currentGame.primaryAxis
+        }
+        val pool = if (differentAxis.isNotEmpty()) differentAxis else unlocked.filter { it != currentGame }
+        if (pool.isEmpty()) return currentGame
+        val sortedByLeastPlayed = pool.sortedBy { records[it.originalId]?.timesPlayed ?: 0 }
+        val topCandidates = sortedByLeastPlayed.take(4)
+        val pickIdx = ((PlatformTime.currentTimeMillis() / 13L) % topCandidates.size).toInt().coerceIn(0, topCandidates.lastIndex)
+        return topCandidates[pickIdx]
+    }
+
     private fun startObservingLiveMatchRoom(matchId: String, isHost: Boolean) {
         liveRoomListenerJob?.cancel()
         val manager = cloudManager ?: return
@@ -1084,13 +1173,17 @@ class MindRushViewModel(
 
         var syncedScoreToPush: Int? = null
 
+        val playerGradeIndex = profileState.value.gradeIndex
         _sessionState.update { s ->
+            val isWarmUp = (s.correctCount + s.wrongCount) < 2
             val breakdown = ScoringEngine.calcPlayerPoint(
                 factor = s.activeGameType.factor,
                 isCorrect = isCorrect,
                 currentScore = s.playerRoundScore,
                 currentCombo = s.currentCombo,
-                reactionTimeMs = clampedReaction
+                reactionTimeMs = clampedReaction,
+                playerGradeIndex = playerGradeIndex,
+                isWarmUpQuestion = isWarmUp
             )
             if (isCorrect) {
                 GameSoundEngine.playComboHit(breakdown.newComboCount)
@@ -1100,13 +1193,25 @@ class MindRushViewModel(
             val newScore = (s.playerRoundScore + breakdown.totalPointDelta).coerceAtLeast(0)
             syncedScoreToPush = newScore
             val popup = if (isCorrect) {
+                val hypePrefix = when {
+                    breakdown.newComboCount >= 10 -> "★ GENIUS! "
+                    breakdown.newComboCount >= 8 -> "⚡ UNSTOPPABLE! "
+                    breakdown.newComboCount >= 5 -> "🔥 ON FIRE! "
+                    breakdown.newComboCount == 3 -> "NICE! "
+                    else -> ""
+                }
                 buildString {
+                    append(hypePrefix)
                     append("+${breakdown.totalPointDelta}")
-                    if (breakdown.speedBonusPoints > 0) append("  Fast +${breakdown.speedBonusPoints}")
-                    if (breakdown.comboBonusPoints > 0) append("  Streak +${breakdown.comboBonusPoints}")
+                    if (breakdown.speedBonusPoints > 0 && breakdown.newComboCount < 5) {
+                        append("  Fast +${breakdown.speedBonusPoints}")
+                    }
+                    if (breakdown.comboBonusPoints > 0 && breakdown.newComboCount < 5) {
+                        append("  Streak +${breakdown.comboBonusPoints}")
+                    }
                 }
             } else {
-                "${breakdown.totalPointDelta} Miss"
+                if (breakdown.totalPointDelta == 0) "Oops! Keep going" else "${breakdown.totalPointDelta} Miss"
             }
 
             s.copy(
@@ -1210,12 +1315,18 @@ class MindRushViewModel(
             SessionMode.SOLO_TRAINING -> {
                 viewModelScope.launch {
                     val soloResult = repository.recordSoloTrainingResult(roundTelemetry)
+                    val newlyDoneQuests = updateDailyQuestsForRounds(listOf(roundTelemetry))
+                    AdMobManager.recordSessionCompleted()
+                    if (soloResult.promotedGrade || soloResult.isNewRecord) {
+                        GameSoundEngine.playVictoryFanfare()
+                    }
                     cloudManager?.pushLocalProfileToCloud(repository)
                     _sessionState.update {
                         it.copy(
                             stage = BattleStage.SOLO_RESULT,
                             completedRounds = updatedRounds,
-                            soloSettlement = soloResult
+                            soloSettlement = soloResult,
+                            completedQuestsThisSession = newlyDoneQuests
                         )
                     }
                 }
@@ -1234,13 +1345,16 @@ class MindRushViewModel(
                 } else {
                     viewModelScope.launch {
                         val examResult = repository.evaluateForceGradeUpExam(updatedRounds)
+                        val newlyDoneQuests = updateDailyQuestsForRounds(updatedRounds)
+                        AdMobManager.recordSessionCompleted()
                         cloudManager?.pushLocalProfileToCloud(repository)
                         if (examResult.passed) GameSoundEngine.playVictoryFanfare()
                         _sessionState.update {
                             it.copy(
                                 stage = BattleStage.GRADE_EXAM_RESULT,
                                 completedRounds = updatedRounds,
-                                examSettlement = examResult
+                                examSettlement = examResult,
+                                completedQuestsThisSession = newlyDoneQuests
                             )
                         }
                     }
@@ -1255,6 +1369,7 @@ class MindRushViewModel(
                             stage = BattleStage.ROUND_INTERVAL
                         )
                     }
+                    startRoundIntervalAutoAdvance()
                 } else {
                     liveRoomListenerJob?.cancel()
                     viewModelScope.launch {
@@ -1269,7 +1384,9 @@ class MindRushViewModel(
                             isDailySeedChallenge = (s.mode == SessionMode.DAILY_WORKOUT),
                             isLiveMatch = isLive
                         )
-                        if (settlement.outcome == "WIN") {
+                        val newlyDoneQuests = updateDailyQuestsForRounds(updatedRounds)
+                        AdMobManager.recordSessionCompleted()
+                        if (settlement.outcome == "WIN" || settlement.promotedGrade) {
                             GameSoundEngine.playVictoryFanfare()
                         }
                         settlement.historyEntry?.let { entry ->
@@ -1280,13 +1397,104 @@ class MindRushViewModel(
                             it.copy(
                                 stage = BattleStage.BATTLE_RESULT,
                                 completedRounds = updatedRounds,
-                                battleSettlement = settlement
+                                battleSettlement = settlement,
+                                completedQuestsThisSession = newlyDoneQuests
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    private fun startRoundIntervalAutoAdvance() {
+        stageTimerJob?.cancel()
+        _roundIntervalProgress.value = 1f
+        stageTimerJob = viewModelScope.launch {
+            val totalMs = 2600L
+            var elapsedMs = 0L
+            var lastSampleMs = PlatformTime.nanoTime() / 1_000_000L
+            while (elapsedMs < totalMs) {
+                delay(50L)
+                if (_sessionState.value.stage != BattleStage.ROUND_INTERVAL) return@launch
+                val nowMs = PlatformTime.nanoTime() / 1_000_000L
+                val delta = (nowMs - lastSampleMs).coerceIn(0L, 250L)
+                elapsedMs = (elapsedMs + delta).coerceAtMost(totalMs)
+                lastSampleMs = nowMs
+                _roundIntervalProgress.value = ((totalMs - elapsedMs).toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+            }
+            if (_sessionState.value.stage == BattleStage.ROUND_INTERVAL) {
+                startCurrentRound()
+            }
+        }
+    }
+
+    private fun loadDailyQuestsForToday(): List<DailyQuest> {
+        val (todayEpoch, _) = MindRushRepository.currentLocalDayEpochAndWeekday()
+        val base = DailyQuestEngine.createQuestsForDay(todayEpoch)
+        val savedDay = prefs?.getLong(KEY_DAILY_QUEST_DAY, -1L) ?: -1L
+        if (savedDay != todayEpoch) {
+            return base
+        }
+        return base.map { q ->
+            val savedProgress = prefs?.getInt("${KEY_DAILY_QUEST_PROGRESS_PREFIX}${q.id}", 0) ?: 0
+            val savedClaimed = prefs?.getBoolean("${KEY_DAILY_QUEST_CLAIMED_PREFIX}${q.id}", false) ?: false
+            q.copy(
+                progress = savedProgress.coerceIn(0, q.target),
+                isClaimed = savedClaimed
+            )
+        }
+    }
+
+    private fun saveDailyQuestsForDay(dayEpoch: Long, quests: List<DailyQuest>) {
+        val editor = prefs?.edit() ?: return
+        editor.putLong(KEY_DAILY_QUEST_DAY, dayEpoch)
+        for (q in quests) {
+            editor.putInt("${KEY_DAILY_QUEST_PROGRESS_PREFIX}${q.id}", q.progress)
+            editor.putBoolean("${KEY_DAILY_QUEST_CLAIMED_PREFIX}${q.id}", q.isClaimed)
+        }
+        editor.apply()
+    }
+
+    private suspend fun updateDailyQuestsForRounds(rounds: List<RoundTelemetry>): List<DailyQuest> {
+        val (todayEpoch, _) = MindRushRepository.currentLocalDayEpochAndWeekday()
+        val currentQuests = loadDailyQuestsForToday()
+        val maxCombo = rounds.maxOfOrNull { it.maxCombo } ?: 0
+        val newlyCompleted = mutableListOf<DailyQuest>()
+        var bonusXpToAward = 0
+
+        val updated = currentQuests.map { q ->
+            val nextProgress = when (q.kind) {
+                DailyQuestKind.PLAY_ROUNDS -> (q.progress + 1).coerceAtMost(q.target)
+                DailyQuestKind.HIT_COMBO -> max(q.progress, maxCombo).coerceAtMost(q.target)
+                DailyQuestKind.PLAY_AXIS -> {
+                    val hitAxis = q.targetAxis != null && rounds.any {
+                        it.gameType.primaryAxis == q.targetAxis || it.gameType.secondaryAxis == q.targetAxis
+                    }
+                    if (hitAxis) q.target else q.progress
+                }
+            }
+            val nowClaimed = q.isClaimed || nextProgress >= q.target
+            val updatedQuest = q.copy(progress = nextProgress, isClaimed = nowClaimed)
+            if (!q.isClaimed && updatedQuest.isCompleted) {
+                newlyCompleted.add(updatedQuest)
+                bonusXpToAward += updatedQuest.rewardXp
+            }
+            updatedQuest
+        }
+
+        saveDailyQuestsForDay(todayEpoch, updated)
+        _dailyQuests.value = updated
+
+        if (bonusXpToAward > 0) {
+            val bonusRes = repository.awardBonusExp(bonusXpToAward)
+            val unlockNote = if (bonusRes.newlyUnlockedGames.isNotEmpty()) {
+                " • +${bonusRes.newlyUnlockedGames.size} Games Unlocked!"
+            } else ""
+            _statusBannerMessage.value = "Quest Complete! +$bonusXpToAward Bonus XP$unlockNote"
+        }
+
+        return newlyCompleted
     }
 
     fun exitSessionToHub() {
@@ -1310,5 +1518,8 @@ class MindRushViewModel(
         private const val KEY_AUTO_SKIP_HOWTO = "auto_skip_howto_played"
         private const val KEY_THEME_MODE = "app_theme_mode"
         private const val KEY_CUSTOM_AVATAR_PATH = "custom_avatar_path"
+        private const val KEY_DAILY_QUEST_DAY = "daily_quest_day_epoch"
+        private const val KEY_DAILY_QUEST_PROGRESS_PREFIX = "daily_quest_prog_"
+        private const val KEY_DAILY_QUEST_CLAIMED_PREFIX = "daily_quest_claimed_"
     }
 }

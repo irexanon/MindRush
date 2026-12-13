@@ -942,9 +942,10 @@ fun TugOfWarBattleHud(
                 )
                 if (comboCount >= 2) {
                     val (comboBg, comboLabel) = when {
-                        comboCount >= 7 -> CoralHero to "★ x${comboCount.coerceAtMost(9)}"
-                        comboCount >= 4 -> MemoryViolet to "x${comboCount.coerceAtMost(9)}"
-                        else -> MintSuccess to "x${comboCount.coerceAtMost(9)}"
+                        comboCount >= 8 -> CoralHero to "⚡ x$comboCount RUSH!"
+                        comboCount >= 5 -> TrophyGoldDark to "🔥 x$comboCount FIRE"
+                        comboCount >= 4 -> MemoryViolet to "x$comboCount"
+                        else -> MintSuccess to "x$comboCount"
                     }
                     Box(
                         modifier = Modifier
@@ -1161,27 +1162,39 @@ fun ScoreJuiceOverlay(
 
     val p = animProgress.value
     val alpha = (1f - p * p).coerceIn(0f, 1f)
-    val accent = if (wasCorrect == true) MintSuccess else CoralHero
+    val isFireHype = wasCorrect == true && (
+        popupText.contains("🔥") || popupText.contains("⚡") || popupText.contains("★")
+    )
+    val accent = when {
+        isFireHype -> TrophyGoldDark
+        wasCorrect == true -> MintSuccess
+        else -> CoralHero
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp),
+            .height(68.dp),
         contentAlignment = Alignment.Center
     ) {
         if (wasCorrect == true) {
-            val burstColors = listOf(MintSuccess, TrophyGold, SkyPrimary, CoralHero, MemoryViolet, MintSuccess)
+            val burstColors = if (isFireHype) {
+                listOf(TrophyGold, CoralHero, TrophyGoldDark, CoralHeroBright, TrophyGold, MintSuccess, CoralHero, TrophyGold)
+            } else {
+                listOf(MintSuccess, TrophyGold, SkyPrimary, CoralHero, MemoryViolet, MintSuccess)
+            }
+            val dotCount = burstColors.size
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = size.width / 2f
                 val cy = size.height * 0.55f - (24.dp.toPx() * p)
-                val burstR = (18f + 42f * p).dp.toPx()
-                for (i in 0 until 6) {
-                    val angle = (i * 60.0 + 18.0) * (PI / 180.0)
+                val burstR = ((if (isFireHype) 24f else 18f) + (if (isFireHype) 52f else 42f) * p).dp.toPx()
+                for (i in 0 until dotCount) {
+                    val angle = (i * (360.0 / dotCount) + 18.0) * (PI / 180.0)
                     val dx = cx + (burstR * cos(angle)).toFloat()
                     val dy = cy + (burstR * 0.55f * sin(angle)).toFloat()
                     drawCircle(
-                        color = burstColors[i].copy(alpha = alpha * 0.85f),
-                        radius = (4.2f * (1f - p * 0.6f)).dp.toPx(),
+                        color = burstColors[i].copy(alpha = alpha * 0.90f),
+                        radius = ((if (isFireHype) 5.2f else 4.2f) * (1f - p * 0.55f)).dp.toPx(),
                         center = Offset(dx, dy)
                     )
                 }
@@ -1189,18 +1202,21 @@ fun ScoreJuiceOverlay(
         }
         Box(
             modifier = Modifier
-                .offset(y = (-26f * p).dp)
-                .scale(popScale.value)
+                .offset(y = (-28f * p).dp)
+                .scale(if (isFireHype) popScale.value * 1.08f else popScale.value)
                 .clip(RoundedCornerShape(50))
-                .background(StudioSurfaceWhite.copy(alpha = 0.97f * alpha))
-                .border(1.8.dp, accent.copy(alpha = alpha), RoundedCornerShape(50))
+                .background(
+                    if (isFireHype) WashButterCream.copy(alpha = 0.98f * alpha)
+                    else StudioSurfaceWhite.copy(alpha = 0.97f * alpha)
+                )
+                .border(if (isFireHype) 2.2.dp else 1.8.dp, accent.copy(alpha = alpha), RoundedCornerShape(50))
                 .padding(horizontal = 16.dp, vertical = 6.dp)
         ) {
             Text(
                 text = popupText,
                 fontFamily = TelemetryMonoFont,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = if (isFireHype) 13.5.sp else 13.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = accent.copy(alpha = alpha)
             )
         }
