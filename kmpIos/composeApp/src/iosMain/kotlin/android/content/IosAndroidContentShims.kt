@@ -6,11 +6,15 @@ open class Context
 
 interface SharedPreferences {
     fun getBoolean(key: String, defValue: Boolean): Boolean
+    fun getInt(key: String, defValue: Int): Int
+    fun getLong(key: String, defValue: Long): Long
     fun getString(key: String, defValue: String?): String?
     fun edit(): Editor
 
     interface Editor {
         fun putBoolean(key: String, value: Boolean): Editor
+        fun putInt(key: String, value: Int): Editor
+        fun putLong(key: String, value: Long): Editor
         fun putString(key: String, value: String?): Editor
         fun remove(key: String): Editor
         fun apply()
@@ -25,6 +29,16 @@ class IosUserDefaultsPreferences : SharedPreferences {
         return defaults.boolForKey(key)
     }
 
+    override fun getInt(key: String, defValue: Int): Int {
+        if (defaults.objectForKey(key) == null) return defValue
+        return defaults.integerForKey(key).toInt()
+    }
+
+    override fun getLong(key: String, defValue: Long): Long {
+        if (defaults.objectForKey(key) == null) return defValue
+        return defaults.integerForKey(key)
+    }
+
     override fun getString(key: String, defValue: String?): String? {
         return defaults.stringForKey(key) ?: defValue
     }
@@ -32,6 +46,16 @@ class IosUserDefaultsPreferences : SharedPreferences {
     override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
         override fun putBoolean(key: String, value: Boolean): SharedPreferences.Editor {
             defaults.setBool(value, forKey = key)
+            return this
+        }
+
+        override fun putInt(key: String, value: Int): SharedPreferences.Editor {
+            defaults.setInteger(value.toLong(), forKey = key)
+            return this
+        }
+
+        override fun putLong(key: String, value: Long): SharedPreferences.Editor {
+            defaults.setInteger(value, forKey = key)
             return this
         }
 
