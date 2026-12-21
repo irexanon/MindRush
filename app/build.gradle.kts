@@ -16,8 +16,8 @@ android {
     applicationId = "com.mindrush"
     minSdk = 24
     targetSdk = 36
-    versionCode = 7
-    versionName = "2.4.0"
+    versionCode = 8
+    versionName = "2.5.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

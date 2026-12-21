@@ -1048,7 +1048,7 @@ object DailyQuestEngine {
 }
 
 /**
- * All 25 Animal Grades (`GRADE_GRADE0` .. `GRADE_GRADE24`).
+ * All 25 Competitive Arena Ranks (`Bronze I` .. `Conqueror`).
  */
 enum class AnimalGrade(
     val gradeIndex: Int,
@@ -1058,31 +1058,55 @@ enum class AnimalGrade(
     val requiredExp: Int,
     val examTargetTotalScore: Int
 ) {
-    GRADE0(0, "Sparrow", "Starter Fledgling", "🐦", 0, 260),
-    GRADE1(1, "Turtle", "Steady Shell", "🐢", 200, 300),
-    GRADE2(2, "Rabbit", "Quick Hopper", "🐰", 450, 340),
-    GRADE3(3, "Cat", "Agile Whiskers", "🐱", 750, 380),
-    GRADE4(4, "Dog", "Loyal Tracker", "🐶", 1100, 420),
-    GRADE5(5, "Penguin", "Frost Navigator", "🐧", 1500, 460),
-    GRADE6(6, "Bat", "Echo Tactician", "🦇", 1950, 500),
-    GRADE7(7, "Owl", "Night Sage", "🦉", 2450, 540),
-    GRADE8(8, "Raven", "Shadow Corvid", "🐦‍⬛", 3000, 580),
-    GRADE9(9, "Eagle", "Sky Apex", "🦅", 3600, 620),
-    GRADE10(10, "Horse", "Gallop Striker", "🐴", 4250, 660),
-    GRADE11(11, "Rhinoceros", "Iron Charger", "🦏", 4950, 700),
-    GRADE12(12, "Elephant", "Memory Titan", "🐘", 5700, 740),
-    GRADE13(13, "Buffalo", "Thunder Herd", "🐃", 6500, 780),
-    GRADE14(14, "Lion", "Savanna King", "🦁", 7350, 820),
-    GRADE15(15, "Dolphin", "Sonar Genius", "🐬", 8250, 860),
-    GRADE16(16, "Killer Whale", "Ocean Apex", "🐋", 9200, 900),
-    GRADE17(17, "Shark", "Abyss Predator", "🦈", 10200, 940),
-    GRADE18(18, "Whale", "Deep Leviathan", "🐳", 11250, 980),
-    GRADE19(19, "Coelacanth", "Ancient Relic", "🐟", 12350, 1020),
-    GRADE20(20, "Fairy", "Astral Mind", "🧚", 13500, 1060),
-    GRADE21(21, "Unicorn", "Mythic Horn", "🦄", 14700, 1100),
-    GRADE22(22, "Pegasus", "Celestial Wing", "🪽", 16000, 1150),
-    GRADE23(23, "Vapula", "Arcane Lion", "🔮", 17400, 1200),
-    GRADE24(24, "Phoenix", "Immortal Sovereign", "🔥", 19000, 1260);
+    GRADE0(0, "Bronze I", "Rookie Spark", "🥉", 0, 260),
+    GRADE1(1, "Bronze II", "Arena Cadet", "🥉", 200, 300),
+    GRADE2(2, "Bronze III", "Bronze Striker", "🛡️", 450, 340),
+    GRADE3(3, "Silver I", "Quick Scout", "🥈", 750, 380),
+    GRADE4(4, "Silver II", "Sharp Hunter", "🥈", 1100, 420),
+    GRADE5(5, "Silver III", "Silver Tactician", "⚔️", 1500, 460),
+    GRADE6(6, "Gold I", "Speed Lancer", "🥇", 1950, 500),
+    GRADE7(7, "Gold II", "Combo Striker", "🥇", 2450, 540),
+    GRADE8(8, "Gold III", "Golden Captain", "🏅", 3000, 580),
+    GRADE9(9, "Platinum I", "Storm Vanguard", "💠", 3600, 620),
+    GRADE10(10, "Platinum II", "Blitz Ranger", "💠", 4250, 660),
+    GRADE11(11, "Platinum III", "Platinum Commander", "⚡", 4950, 700),
+    GRADE12(12, "Diamond I", "Pulse Duelist", "💎", 5700, 740),
+    GRADE13(13, "Diamond II", "Mindbreaker", "💎", 6500, 780),
+    GRADE14(14, "Diamond III", "Diamond Warlord", "🔷", 7350, 820),
+    GRADE15(15, "Crown I", "Royal Guardian", "👑", 8250, 860),
+    GRADE16(16, "Crown II", "Apex Strategist", "👑", 9200, 900),
+    GRADE17(17, "Crown III", "Crown Overlord", "🔱", 10200, 940),
+    GRADE18(18, "Ace I", "Ace Challenger", "🌟", 11250, 980),
+    GRADE19(19, "Ace II", "Ace Master", "✨", 12350, 1020),
+    GRADE20(20, "Ace III", "Ace Dominator", "☄️", 13500, 1060),
+    GRADE21(21, "Ace Legend", "Mythic Ace", "🐉", 14700, 1100),
+    GRADE22(22, "Conqueror I", "Supreme Conqueror", "🏆", 16000, 1150),
+    GRADE23(23, "Conqueror II", "Immortal Sovereign", "🔥", 17400, 1200),
+    GRADE24(24, "Conqueror", "Grandmaster #1", "👑", 19000, 1260);
+
+    val tierGroupIndex: Int
+        get() = when (gradeIndex) {
+            in 0..2 -> 0   // Bronze
+            in 3..5 -> 1   // Silver
+            in 6..8 -> 2   // Gold
+            in 9..11 -> 3  // Platinum
+            in 12..14 -> 4 // Diamond
+            in 15..17 -> 5 // Crown
+            in 18..21 -> 6 // Ace
+            else -> 7      // Conqueror
+        }
+
+    val tierGroupName: String
+        get() = when (tierGroupIndex) {
+            0 -> "Bronze"
+            1 -> "Silver"
+            2 -> "Gold"
+            3 -> "Platinum"
+            4 -> "Diamond"
+            5 -> "Crown"
+            6 -> "Ace"
+            else -> "Conqueror"
+        }
 
     companion object {
         fun fromIndex(index: Int): AnimalGrade =

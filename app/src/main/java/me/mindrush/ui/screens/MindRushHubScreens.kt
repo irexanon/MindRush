@@ -3,6 +3,16 @@ package me.mindrush.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,7 +22,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +50,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,22 +61,28 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
@@ -82,18 +104,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -105,6 +136,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import me.mindrush.data.MindRushRepository
 import me.mindrush.data.cloud.CloudUserState
 import me.mindrush.data.local.BattleHistoryEntity
@@ -159,6 +192,7 @@ import me.mindrush.ui.theme.PastelSkyBg
 import me.mindrush.ui.theme.SkyText
 import me.mindrush.ui.theme.StudioBorderSoft
 import me.mindrush.ui.theme.StudioCanvasBg
+import me.mindrush.ui.theme.StudioShadowLip
 import me.mindrush.ui.theme.StudioSurfaceSoft
 import me.mindrush.ui.theme.StudioSurfaceWhite
 import me.mindrush.ui.theme.TelemetryMonoFont
@@ -172,11 +206,12 @@ import me.mindrush.ui.theme.avatarBrushForIndex
 import me.mindrush.ui.viewmodel.BattleStage
 import me.mindrush.ui.viewmodel.MindRushViewModel
 import me.mindrush.ui.viewmodel.SessionMode
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private enum class HubTab(val label: String, val icon: ImageVector) {
     HOME("Arena", Icons.Filled.Home),
-    TRAINING("Train", Icons.Filled.SportsEsports),
+    TRAINING("Games", Icons.Filled.SportsEsports),
     PROFILE("Profile", Icons.Filled.Person)
 }
 
@@ -763,6 +798,7 @@ private fun HubContentArea(
                     cloudUser = cloudUser,
                     isOnline = isOnline,
                     gameRecords = gameRecords,
+                    history = history,
                     unlockedGameIds = unlockedGameIds,
                     viewModel = viewModel,
                     onRunWithPreGameAd = ::runWithPreGameAd,
@@ -919,6 +955,7 @@ private fun ArenaHomeTab(
     cloudUser: CloudUserState,
     isOnline: Boolean,
     gameRecords: Map<Int, GameRecordEntity>,
+    history: List<BattleHistoryEntity>,
     unlockedGameIds: Set<Int>,
     viewModel: MindRushViewModel,
     onRunWithPreGameAd: (() -> Unit) -> Unit,
@@ -939,13 +976,47 @@ private fun ArenaHomeTab(
     val rawGradeProgress = if (nextGrade == null) 1f else {
         ((profile.experience - currentMinExp).toFloat() / (nextMinExp - currentMinExp).coerceAtLeast(1)).coerceIn(0f, 1f)
     }
-    val gradeProgress = if (rawGradeProgress > 0f) rawGradeProgress.coerceIn(0.06f, 1f) else 0f
+    val isExamReady = nextGrade != null && profile.experience >= nextMinExp
+    val targetGradeProgress = if (rawGradeProgress > 0f) rawGradeProgress.coerceIn(0.06f, 1f) else 0f
+    val animatedGradeProgress by animateFloatAsState(
+        targetValue = targetGradeProgress,
+        animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+        label = "home_xp_bar"
+    )
     val gradePct = (rawGradeProgress * 100).roundToInt()
 
     val (todayEpoch, _) = remember { MindRushRepository.currentLocalDayEpochAndWeekday() }
     val dailyDoneToday = profile.lastDailySeedDay == todayEpoch
     val dailyStreakDays by viewModel.dailyStreakDaysState.collectAsStateWithLifecycle()
     val dailyQuests by viewModel.dailyQuestsState.collectAsStateWithLifecycle()
+    val haptic = LocalHapticFeedback.current
+
+    val bestBattleScore = remember(history) {
+        history.maxOfOrNull { it.playerTotalScore } ?: 0
+    }
+    val firstName = remember(profile.name) {
+        profile.name.trim().ifBlank { "Player" }
+    }
+
+    val homeTransition = rememberInfiniteTransition(label = "home_alive")
+    val brainFloatDp by homeTransition.animateFloat(
+        initialValue = -3.5f,
+        targetValue = 3.5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hero_brain_float"
+    )
+    val examPulseScale by homeTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "exam_ready_pulse"
+    )
 
     val weakestAxis = remember(profile) {
         val axes = listOf(
@@ -957,19 +1028,6 @@ private fun ArenaHomeTab(
             CognitiveAxis.MEMORY to profile.memoryScore
         )
         axes.minByOrNull { it.second }?.first ?: CognitiveAxis.OBSERVATION
-    }
-
-    val pickAGameList = remember(unlockedGameIds) {
-        listOf(
-            MiniGameType.FLICK_MASTER,
-            MiniGameType.SIMPLICITY,
-            MiniGameType.TOUCH_THE_NUMBER,
-            MiniGameType.COLOR_OF_DECEPTION,
-            MiniGameType.OPERATIONS,
-            MiniGameType.HIGH_OR_LOW,
-            MiniGameType.BIRD_WATCHING,
-            MiniGameType.CONCENTRATION
-        ).sortedByDescending { it.originalId in unlockedGameIds }
     }
 
     Box(
@@ -987,12 +1045,11 @@ private fun ArenaHomeTab(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(top = 10.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top Bar: Full-width Avatar + Name/Grade + Settings, followed by compact Status/Streak/XP pills
+            // 1. Clean Uncluttered Top Header: Avatar + Friendly Greeting + Streak + Settings
             item {
-                @OptIn(ExperimentalLayoutApi::class)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1009,18 +1066,18 @@ private fun ArenaHomeTab(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 8.dp)
+                                .padding(end = 6.dp)
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     onOpenProfileTab()
                                 }
                         ) {
-                            Box(modifier = Modifier.size(44.dp)) {
+                            Box(modifier = Modifier.size(46.dp)) {
                                 PlayerAvatarBadge(
                                     photoPath = customAvatarPath,
                                     grade = grade,
                                     avatarColorIndex = profile.avatarColorIndex,
-                                    size = 42.dp,
+                                    size = 44.dp,
                                     borderColor = StudioCanvasBg,
                                     borderWidth = 1.5.dp,
                                     contentDescription = "Your profile photo",
@@ -1028,7 +1085,6 @@ private fun ArenaHomeTab(
                                         .align(Alignment.Center)
                                         .shadow(6.dp, CircleShape, ambientColor = MemoryViolet.copy(alpha = 0.25f), spotColor = MemoryViolet.copy(alpha = 0.25f))
                                 )
-                                // Network & Account Mode Status Indicator Dot
                                 Box(
                                     modifier = Modifier
                                         .size(12.dp)
@@ -1044,28 +1100,29 @@ private fun ArenaHomeTab(
                                         .border(1.5.dp, StudioCanvasBg, CircleShape)
                                 )
                             }
+
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
                                 Text(
-                                    text = profile.name,
+                                    text = "Ready, $firstName?",
                                     fontFamily = DisplayFont,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
                                     color = InkPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = when {
-                                        !isOnline -> "Offline · Practice Mode"
-                                        cloudUser.isSignedIn -> "${grade.animalName} · G${grade.gradeIndex}"
-                                        else -> "Practice Mode · ${grade.animalName}"
+                                        !isOnline -> "Offline · Practice Arena"
+                                        cloudUser.isSignedIn -> "Online · ${grade.animalName}"
+                                        else -> "Guest · ${grade.animalName}"
                                     },
                                     fontFamily = BodyFont,
                                     fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = if (!isOnline) CoralTextDark else InkSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1073,206 +1130,181 @@ private fun ArenaHomeTab(
                             }
                         }
 
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .shadow(3.dp, RoundedCornerShape(13.dp))
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(StudioSurfaceWhite)
-                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(13.dp))
-                                .clickable {
-                                    GameSoundEngine.playButtonClick()
-                                    onOpenSettings()
-                                },
-                            contentAlignment = Alignment.Center
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Settings,
-                                contentDescription = "Settings",
-                                tint = InkPrimary,
-                                modifier = Modifier.size(19.dp)
+                            // Streak Flame Pill (compact single-row pill with full 48dp touch height)
+                            val streakInteraction = remember { MutableInteractionSource() }
+                            val streakPressed by streakInteraction.collectIsPressedAsState()
+                            val streakScale by animateFloatAsState(
+                                targetValue = if (streakPressed) 0.94f else 1f,
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                                label = "streak_scale"
                             )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (dailyStreakDays > 0) CoralSoftTint else StudioSurfaceWhite,
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .graphicsLayer {
+                                        scaleX = streakScale
+                                        scaleY = streakScale
+                                    }
+                                    .border(
+                                        1.dp,
+                                        if (dailyStreakDays > 0) CoralHero.copy(alpha = 0.42f) else StudioBorderSoft,
+                                        RoundedCornerShape(50)
+                                    )
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable(
+                                        interactionSource = streakInteraction,
+                                        indication = null
+                                    ) {
+                                        GameSoundEngine.playButtonClick()
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onOpenInsights()
+                                    }
+                                    .testTag("daily_streak_pill")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.LocalFireDepartment,
+                                        contentDescription = "Daily Streak",
+                                        tint = if (dailyStreakDays > 0) CoralHero else InkMuted,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = "${dailyStreakDays}d",
+                                        fontFamily = TelemetryMonoFont,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (dailyStreakDays > 0) CoralTextDark else InkSecondary
+                                    )
+                                }
+                            }
+
+                            // Settings Gear Button
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .shadow(3.dp, RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(StudioSurfaceWhite)
+                                    .border(1.dp, StudioBorderSoft, RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        onOpenSettings()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Settings,
+                                    contentDescription = "Settings",
+                                    tint = InkPrimary,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
                     }
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
+                    // Slim Guest Sign-In Strip (only shown when online and not signed in)
+                    if (!cloudUser.isSignedIn && isOnline) {
                         Surface(
-                            shape = RoundedCornerShape(50),
-                            color = when {
-                                !isOnline -> CoralSoftTint
-                                cloudUser.isSignedIn -> MintSoftTint
-                                else -> TrophyGoldTint
-                            }
+                            shape = RoundedCornerShape(14.dp),
+                            color = PastelLavenderBg,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, MemoryViolet.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(enabled = !cloudUser.isSyncing) {
+                                    GameSoundEngine.playButtonClick()
+                                    onQuickSignIn()
+                                }
+                                .testTag("dashboard_guest_signin_strip")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (!isOnline) {
-                                    Icon(
-                                        imageVector = Icons.Filled.WifiOff,
-                                        contentDescription = "Offline",
-                                        tint = CoralTextDark,
-                                        modifier = Modifier.size(10.dp)
+                                Text(
+                                    text = "Sign in to unlock Live 1v1 & cloud backup",
+                                    fontFamily = BodyFont,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                )
+                                Surface(shape = RoundedCornerShape(50), color = CoralHero) {
+                                    Text(
+                                        text = if (cloudUser.isSyncing) "Syncing..." else "Sign In",
+                                        fontFamily = DisplayFont,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
-                                Text(
-                                    text = when {
-                                        !isOnline -> "OFFLINE"
-                                        cloudUser.isSignedIn -> "ONLINE"
-                                        else -> "GUEST"
-                                    },
-                                    fontFamily = TelemetryMonoFont,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = when {
-                                        !isOnline -> CoralTextDark
-                                        cloudUser.isSignedIn -> MintText
-                                        else -> GoldText
-                                    },
-                                    letterSpacing = 0.4.sp
-                                )
-                            }
-                        }
-
-                        // Daily Play Streak Flame Pill
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (dailyStreakDays > 0) CoralSoftTint else StudioSurfaceWhite,
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .border(
-                                    1.dp,
-                                    if (dailyStreakDays > 0) CoralHero.copy(alpha = 0.42f) else StudioBorderSoft,
-                                    RoundedCornerShape(50)
-                                )
-                                .clip(RoundedCornerShape(50))
-                                .clickable {
-                                    GameSoundEngine.playButtonClick()
-                                    onOpenInsights()
-                                }
-                                .testTag("daily_streak_pill")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.LocalFireDepartment,
-                                    contentDescription = "Daily Streak",
-                                    tint = if (dailyStreakDays > 0) CoralHero else InkMuted,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Text(
-                                    text = "${dailyStreakDays}d Streak",
-                                    fontFamily = TelemetryMonoFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (dailyStreakDays > 0) CoralTextDark else InkSecondary
-                                )
-                            }
-                        }
-
-                        // Experience & Rank Pill
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = StudioSurfaceWhite,
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
-                                .clip(RoundedCornerShape(50))
-                                .clickable {
-                                    GameSoundEngine.playButtonClick()
-                                    onOpenAnimalGrades()
-                                }
-                                .testTag("xp_grade_pill")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.EmojiEvents,
-                                    contentDescription = "Animal Grade",
-                                    tint = TrophyGold,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Text(
-                                    text = "${profile.experience} XP",
-                                    fontFamily = TelemetryMonoFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = InkPrimary
-                                )
-                            }
-                        }
-
-                        if (!cloudUser.isSignedIn && isOnline) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = CoralHero,
-                                shadowElevation = 2.dp,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable(enabled = !cloudUser.isSyncing) {
-                                        GameSoundEngine.playButtonClick()
-                                        onQuickSignIn()
-                                    }
-                                    .testTag("dashboard_guest_signin_strip")
-                            ) {
-                                Text(
-                                    text = if (cloudUser.isSyncing) "Signing in..." else "Sign In",
-                                    fontFamily = DisplayFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
                             }
                         }
                     }
                 }
             }
 
-            // Dark Animal Grade Progress Banner Card (placed right below header, above challenge card)
+            // 2. Animated Competitive Rank & XP Progress Banner (with EXAM READY pulse!)
             item {
+                val bannerInteraction = remember { MutableInteractionSource() }
+                val bannerPressed by bannerInteraction.collectIsPressedAsState()
+                val bannerScale by animateFloatAsState(
+                    targetValue = if (bannerPressed) 0.98f else 1f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "banner_scale"
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .defaultMinSize(minHeight = 58.dp)
+                        .graphicsLayer {
+                            scaleX = bannerScale
+                            scaleY = bannerScale
+                        }
+                        .defaultMinSize(minHeight = 60.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(DarkStageSurfaceBg)
-                        .then(
-                            if (IsDarkTheme) {
-                                Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
-                            } else {
-                                Modifier
-                            }
+                        .border(
+                            width = if (isExamReady) 1.5.dp else 1.dp,
+                            color = if (isExamReady) LimeVolt else if (IsDarkTheme) StudioBorderSoft else Color.Transparent,
+                            shape = RoundedCornerShape(18.dp)
                         )
-                        .clickable {
+                        .clickable(
+                            interactionSource = bannerInteraction,
+                            indication = null
+                        ) {
                             GameSoundEngine.playButtonClick()
-                            onOpenAnimalGrades()
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (isExamReady) onOpenBriefing(-1) else onOpenAnimalGrades()
                         }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .testTag("xp_grade_pill"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(11.dp))
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(LimeVolt),
                         contentAlignment = Alignment.Center
                     ) {
-                        AnimalGradeCrest(grade = grade, size = 28.dp)
+                        AnimalGradeCrest(grade = grade, size = 30.dp)
                     }
 
                     Column(
@@ -1285,33 +1317,55 @@ private fun ArenaHomeTab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Rank ${grade.gradeIndex} · ${grade.animalName}",
+                                text = "Rank ${grade.gradeIndex + 1} · ${grade.animalName}",
                                 fontFamily = DisplayFont,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(end = 6.dp)
                             )
-                            Text(
-                                text = if (nextGrade != null) "Next: ${nextGrade.animalName}" else "Top Rank!",
-                                fontFamily = BodyFont,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = LimeVolt
-                            )
+                            if (isExamReady) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = LimeVolt,
+                                    modifier = Modifier.graphicsLayer {
+                                        scaleX = examPulseScale
+                                        scaleY = examPulseScale
+                                    }
+                                ) {
+                                    Text(
+                                        text = "EXAM READY!",
+                                        fontFamily = TelemetryMonoFont,
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = InkPrimary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = if (nextGrade != null) "${profile.experience} XP · Next ${nextGrade.animalName}" else "${profile.experience} XP · MAX",
+                                    fontFamily = TelemetryMonoFont,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = LimeVolt,
+                                    maxLines = 1
+                                )
+                            }
                         }
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(5.dp)
+                                .height(5.5.dp)
                                 .clip(RoundedCornerShape(50))
                                 .background(Color.White.copy(alpha = 0.16f))
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxHeight()
-                                    .fillMaxWidth(gradeProgress)
+                                    .fillMaxWidth(animatedGradeProgress)
                                     .clip(RoundedCornerShape(50))
                                     .background(LimeVolt)
                             )
@@ -1328,40 +1382,70 @@ private fun ArenaHomeTab(
                 }
             }
 
-            // Unified Hero Arena Card: Quick Match (Primary) + Live 1v1 (Integrated Action)
+            // 3. Tactile Alive Hero Arena Card: Quick Match (Primary) + Live 1v1
             item {
                 val isLiveReady = isOnline && cloudUser.isSignedIn
+                val heroInteraction = remember { MutableInteractionSource() }
+                val heroPressed by heroInteraction.collectIsPressedAsState()
+                val heroScale by animateFloatAsState(
+                    targetValue = if (heroPressed) 0.97f else 1f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "hero_card_scale"
+                )
+                val playInteraction = remember { MutableInteractionSource() }
+                val playPressed by playInteraction.collectIsPressedAsState()
+                val playScale by animateFloatAsState(
+                    targetValue = if (playPressed) 0.94f else 1f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "play_btn_scale"
+                )
+                val liveInteraction = remember { MutableInteractionSource() }
+                val livePressed by liveInteraction.collectIsPressedAsState()
+                val liveScale by animateFloatAsState(
+                    targetValue = if (livePressed) 0.94f else 1f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "live_btn_scale"
+                )
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
+                        .graphicsLayer {
+                            scaleX = heroScale
+                            scaleY = heroScale
+                        }
                         .wrapContentHeight()
                         .shadow(
-                            elevation = 12.dp,
-                            shape = RoundedCornerShape(22.dp),
+                            elevation = 14.dp,
+                            shape = RoundedCornerShape(24.dp),
                             ambientColor = CoralHero.copy(alpha = 0.28f),
                             spotColor = CoralHero.copy(alpha = 0.28f)
                         )
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(24.dp))
                         .background(CoralHeroCardBrush)
-                        .clickable {
+                        .clickable(
+                            interactionSource = heroInteraction,
+                            indication = null
+                        ) {
                             GameSoundEngine.playButtonClick()
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onRunWithPreGameAd {
                                 viewModel.startBattleSession(SessionMode.QUICK_MATCH)
                             }
                         }
-                        .padding(14.dp)
+                        .padding(15.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = 24.dp, y = (-24).dp)
-                            .size(104.dp)
+                            .size(108.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.16f))
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1378,13 +1462,13 @@ private fun ArenaHomeTab(
                                     color = HeroCardInk.copy(alpha = 0.16f)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp),
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(5.dp)
+                                                .size(5.5.dp)
                                                 .clip(CircleShape)
                                                 .background(HeroCardInk)
                                         )
@@ -1406,27 +1490,33 @@ private fun ArenaHomeTab(
                                 Text(
                                     text = "Quick Match",
                                     fontFamily = DisplayFont,
-                                    fontSize = 20.sp,
+                                    fontSize = 21.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = HeroCardInk,
                                     letterSpacing = (-0.3).sp
                                 )
                                 Text(
-                                    text = "3 fun mini-games · 1 min",
+                                    text = if (history.isNotEmpty() && bestBattleScore > 0) {
+                                        "${history.size} battles · Best $bestBattleScore pts"
+                                    } else {
+                                        "3 fun mini-games · 1 min rush"
+                                    },
                                     fontFamily = BodyFont,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = HeroCardInk.copy(alpha = 0.80f)
+                                    color = HeroCardInk.copy(alpha = 0.82f)
                                 )
                             }
 
                             CoralBrainHeroIllustration(
                                 compact = true,
-                                modifier = Modifier.size(68.dp)
+                                modifier = Modifier
+                                    .size(70.dp)
+                                    .offset(y = brainFloatDp.dp)
                             )
                         }
 
-                        // Integrated Mode Action Bar inside the Single Hero Card
+                        // Integrated Bouncy Action Bar inside Hero Card
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1438,9 +1528,17 @@ private fun ArenaHomeTab(
                                 modifier = Modifier
                                     .weight(1f)
                                     .defaultMinSize(minHeight = 48.dp)
+                                    .graphicsLayer {
+                                        scaleX = playScale
+                                        scaleY = playScale
+                                    }
                                     .clip(RoundedCornerShape(50))
-                                    .clickable {
+                                    .clickable(
+                                        interactionSource = playInteraction,
+                                        indication = null
+                                    ) {
                                         GameSoundEngine.playButtonClick()
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onRunWithPreGameAd {
                                             viewModel.startBattleSession(SessionMode.QUICK_MATCH)
                                         }
@@ -1448,7 +1546,7 @@ private fun ArenaHomeTab(
                                     .testTag("ranked_battle_cta")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
@@ -1456,13 +1554,13 @@ private fun ArenaHomeTab(
                                         imageVector = Icons.Filled.PlayArrow,
                                         contentDescription = null,
                                         tint = InverseSurfaceContent,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "Play Now",
                                         fontFamily = DisplayFont,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = InverseSurfaceContent,
                                         maxLines = 1
@@ -1472,20 +1570,28 @@ private fun ArenaHomeTab(
 
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = StudioSurfaceWhite.copy(alpha = if (isOnline) 0.94f else 0.72f),
+                                color = StudioSurfaceWhite.copy(alpha = if (isOnline) 0.96f else 0.74f),
                                 shadowElevation = 3.dp,
                                 modifier = Modifier
                                     .weight(1f)
                                     .defaultMinSize(minHeight = 48.dp)
+                                    .graphicsLayer {
+                                        scaleX = liveScale
+                                        scaleY = liveScale
+                                    }
                                     .clip(RoundedCornerShape(50))
-                                    .clickable {
+                                    .clickable(
+                                        interactionSource = liveInteraction,
+                                        indication = null
+                                    ) {
                                         GameSoundEngine.playButtonClick()
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onRequestLiveMatch()
                                     }
                                     .testTag("live_match_arena_cta")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
@@ -1507,7 +1613,7 @@ private fun ArenaHomeTab(
                                     Text(
                                         text = if (!isOnline) "Live · Offline" else "Live 1v1",
                                         fontFamily = DisplayFont,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (!isOnline) InkSecondary else InkPrimary,
                                         maxLines = 1,
@@ -1520,21 +1626,36 @@ private fun ArenaHomeTab(
                 }
             }
 
-            // Daily Workout Card (honest local-day completion ring & +150 Bonus XP)
+            // 4. Tactile Daily Workout Card
             item {
                 val dailyRingTrack = StudioBorderSoft
                 val dailyRingFill = CoralHero
+                val dailyInteraction = remember { MutableInteractionSource() }
+                val dailyPressed by dailyInteraction.collectIsPressedAsState()
+                val dailyScale by animateFloatAsState(
+                    targetValue = if (dailyPressed) 0.97f else 1f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "daily_workout_scale"
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .defaultMinSize(minHeight = 58.dp)
-                        .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = InkPrimary.copy(alpha = 0.05f))
+                        .graphicsLayer {
+                            scaleX = dailyScale
+                            scaleY = dailyScale
+                        }
+                        .defaultMinSize(minHeight = 60.dp)
+                        .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = InkPrimary.copy(alpha = 0.06f))
                         .clip(RoundedCornerShape(18.dp))
                         .background(StudioSurfaceWhite)
                         .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
-                        .clickable {
+                        .clickable(
+                            interactionSource = dailyInteraction,
+                            indication = null
+                        ) {
                             GameSoundEngine.playButtonClick()
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onRunWithPreGameAd {
                                 viewModel.startBattleSession(SessionMode.DAILY_WORKOUT)
                             }
@@ -1545,7 +1666,7 @@ private fun ArenaHomeTab(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
-                        modifier = Modifier.size(38.dp),
+                        modifier = Modifier.size(40.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -1577,7 +1698,7 @@ private fun ArenaHomeTab(
                         Text(
                             text = "Daily workout",
                             fontFamily = DisplayFont,
-                            fontSize = 13.5.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkPrimary
                         )
@@ -1597,30 +1718,38 @@ private fun ArenaHomeTab(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = PastelLavenderBg
                     ) {
                         Text(
                             text = if (dailyDoneToday) "Again" else "Go",
-                            fontFamily = BodyFont,
-                            fontSize = 11.5.sp,
+                            fontFamily = DisplayFont,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = VioletText,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                         )
                     }
                 }
             }
 
-            // Daily Quests Card (3 quick habit-building goals with automatic Bonus XP)
+            // 5. Compact Expandable Daily Quests Card with Tap-to-Claim Celebration!
             if (dailyQuests.isNotEmpty()) {
                 item {
                     DailyQuestsHomeCard(
                         quests = dailyQuests,
+                        onClaimQuest = { quest ->
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.claimDailyQuestReward(quest.id)
+                        },
                         onTapQuest = { quest ->
                             GameSoundEngine.playButtonClick()
                             when {
-                                quest.isCompleted -> onOpenInsights()
+                                quest.isCompleted && !quest.isClaimed -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.claimDailyQuestReward(quest.id)
+                                }
+                                quest.isClaimed -> onOpenInsights()
                                 quest.kind == DailyQuestKind.PLAY_AXIS && quest.targetAxis != null -> {
                                     val matchingGame = MiniGameType.availablePool(unlockedGameIds)
                                         .firstOrNull { it.primaryAxis == quest.targetAxis }
@@ -1630,14 +1759,16 @@ private fun ArenaHomeTab(
                                         onOpenTrainingTab()
                                     }
                                 }
-                                else -> viewModel.startBattleSession(SessionMode.QUICK_MATCH)
+                                else -> onRunWithPreGameAd {
+                                    viewModel.startBattleSession(SessionMode.QUICK_MATCH)
+                                }
                             }
                         }
                     )
                 }
             }
 
-            // Quick Action Row: Custom Mix, Grade Exam, Insights
+            // 6. Tactile 3D Quick Action Row: Custom Mix, Rank Exam, Insights
             item {
                 Row(
                     modifier = Modifier
@@ -1657,11 +1788,12 @@ private fun ArenaHomeTab(
                             .testTag("practice_battle_cta")
                     )
                     HomeQuickChipTile(
-                        title = "Grade Exam",
-                        subtitle = "G${(profile.gradeIndex + 1).coerceAtMost(24)} Test",
+                        title = "Rank Exam",
+                        subtitle = if (isExamReady) "READY NOW!" else "R${(profile.gradeIndex + 2).coerceAtMost(25)} Test",
                         bgColor = PastelLemonBg,
                         accentColor = GoldText,
                         icon = Icons.Filled.School,
+                        isHighlighted = isExamReady,
                         onClick = { onOpenBriefing(-1) },
                         modifier = Modifier
                             .weight(1f)
@@ -1678,161 +1810,6 @@ private fun ArenaHomeTab(
                     )
                 }
             }
-
-            // "Pick a game" + "See all" Header
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 1.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Pick a game",
-                        fontFamily = DisplayFont,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = InkPrimary,
-                        letterSpacing = (-0.2).sp
-                    )
-                    Text(
-                        text = "See all",
-                        fontFamily = BodyFont,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = CoralHero,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                GameSoundEngine.playButtonClick()
-                                onOpenTrainingTab()
-                            }
-                            .padding(horizontal = 6.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            // Edge-to-edge Horizontal Carousel aligned cleanly with 16dp start/end padding
-            item {
-                val cardPalettes = listOf(
-                    PastelLavenderBg to VioletText,
-                    PastelPeachBg to CoralTextDark,
-                    PastelLemonBg to GoldText,
-                    PastelSkyBg to SkyText,
-                    PastelLimeBg to LimeTextDark
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp)
-                ) {
-                    items(pickAGameList.size) { index ->
-                        val game = pickAGameList[index]
-                        val (cardBg, skillColor) = cardPalettes[index % cardPalettes.size]
-                        val best = gameRecords[game.originalId]?.bestScore ?: 0
-                        val isUnlocked = game.originalId in unlockedGameIds
-
-                        Column(
-                            modifier = Modifier
-                                .width(124.dp)
-                                .defaultMinSize(minHeight = 128.dp)
-                                .clip(RoundedCornerShape(17.dp))
-                                .background(cardBg)
-                                .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(17.dp))
-                                .clickable {
-                                    GameSoundEngine.playButtonClick()
-                                    onOpenBriefing(game.originalId)
-                                }
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .shadow(4.dp, RoundedCornerShape(13.dp))
-                                        .clip(RoundedCornerShape(13.dp))
-                                        .background(StudioSurfaceWhite),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    MiniGameArtworkCanvas(
-                                        gameType = game,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-
-                                if (!isUnlocked) {
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = TrophyGoldTint
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.5.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Lock,
-                                                contentDescription = "Locked",
-                                                tint = GoldText,
-                                                modifier = Modifier.size(9.dp)
-                                            )
-                                            Text(
-                                                text = "AD",
-                                                fontFamily = TelemetryMonoFont,
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = GoldText
-                                            )
-                                        }
-                                    }
-                                } else if (best > 0) {
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = StudioSurfaceWhite.copy(alpha = 0.88f)
-                                    ) {
-                                        Text(
-                                            text = "$best",
-                                            fontFamily = TelemetryMonoFont,
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = InkPrimary,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = game.title,
-                                    fontFamily = DisplayFont,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = InkPrimary,
-                                    lineHeight = 15.5.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${game.primaryAxis.symbol} ${game.primaryAxis.label}",
-                                    fontFamily = BodyFont,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = skillColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }
@@ -1840,9 +1817,23 @@ private fun ArenaHomeTab(
 @Composable
 private fun DailyQuestsHomeCard(
     quests: List<DailyQuest>,
+    onClaimQuest: (DailyQuest) -> Unit,
     onTapQuest: (DailyQuest) -> Unit
 ) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
     val completedCount = quests.count { it.isCompleted }
+    val claimableCount = quests.count { it.isCompleted && !it.isClaimed }
+    val visibleQuests = remember(quests, expanded) {
+        if (expanded) {
+            quests
+        } else {
+            val featured = quests.firstOrNull { it.isCompleted && !it.isClaimed }
+                ?: quests.firstOrNull { !it.isCompleted }
+                ?: quests.firstOrNull()
+            listOfNotNull(featured)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1850,55 +1841,130 @@ private fun DailyQuestsHomeCard(
             .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = InkPrimary.copy(alpha = 0.05f))
             .clip(RoundedCornerShape(18.dp))
             .background(StudioSurfaceWhite)
-            .border(1.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
+            .border(
+                width = if (claimableCount > 0) 1.5.dp else 1.dp,
+                color = if (claimableCount > 0) MintSuccess else StudioBorderSoft,
+                shape = RoundedCornerShape(18.dp)
+            )
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
             .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("daily_quests_card"),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable {
+                    GameSoundEngine.playButtonClick()
+                    expanded = !expanded
+                }
+                .padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Daily Quests",
-                fontFamily = DisplayFont,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = InkPrimary
-            )
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = if (completedCount == quests.size) LimeSoftPill else PastelLemonBg
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = if (completedCount == quests.size) "ALL DONE!" else "$completedCount / ${quests.size} Done",
-                    fontFamily = TelemetryMonoFont,
-                    fontSize = 10.sp,
+                    text = "Daily Quests",
+                    fontFamily = DisplayFont,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = InkPrimary
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = when {
+                        claimableCount > 0 -> MintSoftTint
+                        completedCount == quests.size -> LimeSoftPill
+                        else -> PastelLemonBg
+                    }
+                ) {
+                    Text(
+                        text = when {
+                            claimableCount > 0 -> "$claimableCount READY!"
+                            completedCount == quests.size -> "ALL DONE!"
+                            else -> "$completedCount / ${quests.size}"
+                        },
+                        fontFamily = TelemetryMonoFont,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = when {
+                            claimableCount > 0 -> MintText
+                            completedCount == quests.size -> LimeTextDark
+                            else -> GoldText
+                        },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = if (expanded) "Less" else "All ${quests.size}",
+                    fontFamily = BodyFont,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (completedCount == quests.size) LimeTextDark else GoldText,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    color = VioletText
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = if (expanded) "Collapse quests" else "Show all quests",
+                    tint = VioletText,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
 
-        quests.forEach { quest ->
-            val fraction = (quest.progress.toFloat() / quest.target.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+        visibleQuests.forEach { quest ->
+            val targetFraction = (quest.progress.toFloat() / quest.target.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+            val animFraction by animateFloatAsState(
+                targetValue = targetFraction,
+                animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+                label = "quest_prog_${quest.id}"
+            )
+            val isClaimable = quest.isCompleted && !quest.isClaimed
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (quest.isCompleted) MintSoftTint.copy(alpha = 0.65f) else StudioSurfaceSoft)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(
+                        when {
+                            isClaimable -> MintSoftTint
+                            quest.isClaimed -> MintSoftTint.copy(alpha = 0.45f)
+                            else -> StudioSurfaceSoft
+                        }
+                    )
+                    .border(
+                        width = if (isClaimable) 1.dp else 0.dp,
+                        color = if (isClaimable) MintSuccess.copy(alpha = 0.6f) else Color.Transparent,
+                        shape = RoundedCornerShape(13.dp)
+                    )
                     .clickable { onTapQuest(quest) }
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = if (quest.isCompleted) Icons.Filled.CheckCircle else Icons.Filled.Bolt,
+                    imageVector = when {
+                        isClaimable -> Icons.Filled.AutoAwesome
+                        quest.isClaimed -> Icons.Filled.CheckCircle
+                        else -> Icons.Filled.Bolt
+                    },
                     contentDescription = null,
                     tint = if (quest.isCompleted) MintText else CoralHero,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(17.dp)
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
@@ -1914,27 +1980,47 @@ private fun DailyQuestsHomeCard(
                             color = InkPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).padding(end = 6.dp)
                         )
-                        Text(
-                            text = if (quest.isCompleted) "✓ +${quest.rewardXp} XP" else "${quest.progress}/${quest.target} · +${quest.rewardXp} XP",
-                            fontFamily = TelemetryMonoFont,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (quest.isCompleted) MintText else VioletText
-                        )
+                        if (isClaimable) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MintSuccess,
+                                shadowElevation = 3.dp,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { onClaimQuest(quest) }
+                            ) {
+                                Text(
+                                    text = "Claim +${quest.rewardXp} XP",
+                                    fontFamily = DisplayFont,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = if (quest.isClaimed) "Claimed ✓" else "${quest.progress}/${quest.target} · +${quest.rewardXp} XP",
+                                fontFamily = TelemetryMonoFont,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (quest.isClaimed) MintText else VioletText
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(4.dp)
+                            .height(4.5.dp)
                             .clip(RoundedCornerShape(50))
                             .background(StudioBorderSoft)
                     ) {
-                        if (fraction > 0f) {
+                        if (animFraction > 0f) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth(fraction)
+                                    .fillMaxWidth(animFraction)
                                     .fillMaxHeight()
                                     .clip(RoundedCornerShape(50))
                                     .background(if (quest.isCompleted) MintSuccess else CoralHero)
@@ -1954,66 +2040,91 @@ private fun HomeQuickChipTile(
     bgColor: Color,
     accentColor: Color,
     icon: ImageVector,
+    isHighlighted: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "quick_tile_scale"
+    )
+    val lipHeight = if (pressed) 1.dp else 3.dp
+
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(15.dp))
-            .background(bgColor)
-            .then(
-                if (IsDarkTheme) {
-                    Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(15.dp))
-                } else {
-                    Modifier
-                }
-            )
-            .clickable {
-                GameSoundEngine.playButtonClick()
-                onClick()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
             }
-            .padding(horizontal = 9.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isHighlighted) TrophyGold else StudioShadowLip)
+            .padding(bottom = lipHeight)
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .size(28.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(StudioSurfaceWhite.copy(alpha = 0.90f)),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(15.dp))
+                .background(bgColor)
+                .border(
+                    width = if (isHighlighted) 1.5.dp else if (IsDarkTheme) 1.dp else 0.dp,
+                    color = if (isHighlighted) TrophyGold else if (IsDarkTheme) StudioBorderSoft else Color.Transparent,
+                    shape = RoundedCornerShape(15.dp)
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null
+                ) {
+                    GameSoundEngine.playButtonClick()
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
+                .padding(horizontal = 9.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = accentColor,
-                modifier = Modifier.size(15.dp)
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(
-                text = title,
-                fontFamily = DisplayFont,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = InkPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                fontFamily = BodyFont,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = accentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(StudioSurfaceWhite.copy(alpha = 0.92f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = title,
+                    fontFamily = DisplayFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    fontFamily = BodyFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
 
 // =====================================================================
-// TAB 1 — SCREEN #9 · TRAINING LIBRARY (ALL 30 MINI-GAMES)
+// TAB 1 — PLAYFUL GALAXY UNIVERSE + TINDER SWIPE GAMES EXPLORER
 // =====================================================================
 
 @Composable
@@ -2029,9 +2140,15 @@ private fun ExploreAllGamesTab(
     onUnlockGameWithAd: (MiniGameType) -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
+    var showBubbleGrid by rememberSaveable { mutableStateOf(false) }
     var activeFilter by rememberSaveable { mutableStateOf(ExploreFilter.ALL) }
+    var deckIndex by rememberSaveable { mutableIntStateOf(0) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
 
     LaunchedEffect(initialAxisFilter) {
         if (initialAxisFilter != null) {
@@ -2043,27 +2160,9 @@ private fun ExploreAllGamesTab(
                 CognitiveAxis.OBSERVATION -> ExploreFilter.OBSERVATION
                 CognitiveAxis.MEMORY -> ExploreFilter.MEMORY
             }
+            deckIndex = 0
             onConsumeInitialAxisFilter()
         }
-    }
-
-    val weakestSkillPair = remember(profile, gameRecords) {
-        val axes = listOf(
-            CognitiveAxis.SPEED to profile.speedScore,
-            CognitiveAxis.JUDGMENT to profile.judgmentScore,
-            CognitiveAxis.CALCULATION to profile.calculationScore,
-            CognitiveAxis.ACCURACY to profile.accuracyScore,
-            CognitiveAxis.OBSERVATION to profile.observationScore,
-            CognitiveAxis.MEMORY to profile.memoryScore
-        )
-        val weakestAxis = axes.minByOrNull { it.second }?.first ?: CognitiveAxis.OBSERVATION
-        val rawScore = axes.minByOrNull { it.second }?.second ?: 0
-        val display100 = if (rawScore <= 0) 48 else (rawScore / 10f).roundToInt().coerceIn(12, 99)
-        val targetGame = MiniGameType.entries
-            .filter { it.primaryAxis == weakestAxis }
-            .minByOrNull { gameRecords[it.originalId]?.timesPlayed ?: 0 }
-            ?: MiniGameType.TOUCH_THE_NUMBER
-        Triple(weakestAxis, display100, targetGame)
     }
 
     val allEntries = remember {
@@ -2077,517 +2176,1157 @@ private fun ExploreAllGamesTab(
         }
     }
 
-    val filtered = remember(searchQuery, activeFilter, gameRecords) {
+    val filtered = remember(searchQuery, activeFilter, gameRecords, unlockedGameIds) {
         allEntries.filter { entry ->
+            val game = entry.gameType ?: return@filter false
             val matchesQuery = searchQuery.isBlank() ||
                 entry.title.contains(searchQuery, ignoreCase = true) ||
-                entry.subtitle.contains(searchQuery, ignoreCase = true)
+                entry.subtitle.contains(searchQuery, ignoreCase = true) ||
+                game.goalText.contains(searchQuery, ignoreCase = true)
 
             val matchesFilter = when (activeFilter) {
                 ExploreFilter.ALL -> true
-                ExploreFilter.FAVORITES -> entry.gameType != null && (gameRecords[entry.gameType.originalId]?.isFavorite == true)
-                ExploreFilter.CALCULATION -> entry.gameType?.primaryAxis == CognitiveAxis.CALCULATION || entry.gameType?.secondaryAxis == CognitiveAxis.CALCULATION
-                ExploreFilter.MEMORY -> entry.gameType?.primaryAxis == CognitiveAxis.MEMORY || entry.gameType?.secondaryAxis == CognitiveAxis.MEMORY
-                ExploreFilter.JUDGMENT -> entry.gameType?.primaryAxis == CognitiveAxis.JUDGMENT || entry.gameType?.secondaryAxis == CognitiveAxis.JUDGMENT
-                ExploreFilter.OBSERVATION -> entry.gameType?.primaryAxis == CognitiveAxis.OBSERVATION || entry.gameType?.secondaryAxis == CognitiveAxis.OBSERVATION
-                ExploreFilter.SPEED -> entry.gameType?.primaryAxis == CognitiveAxis.SPEED || entry.gameType?.secondaryAxis == CognitiveAxis.SPEED
-                ExploreFilter.ACCURACY -> entry.gameType?.primaryAxis == CognitiveAxis.ACCURACY || entry.gameType?.secondaryAxis == CognitiveAxis.ACCURACY
+                ExploreFilter.FAVORITES -> gameRecords[game.originalId]?.isFavorite == true
+                ExploreFilter.CALCULATION -> game.primaryAxis == CognitiveAxis.CALCULATION || game.secondaryAxis == CognitiveAxis.CALCULATION
+                ExploreFilter.MEMORY -> game.primaryAxis == CognitiveAxis.MEMORY || game.secondaryAxis == CognitiveAxis.MEMORY
+                ExploreFilter.JUDGMENT -> game.primaryAxis == CognitiveAxis.JUDGMENT || game.secondaryAxis == CognitiveAxis.JUDGMENT
+                ExploreFilter.OBSERVATION -> game.primaryAxis == CognitiveAxis.OBSERVATION || game.secondaryAxis == CognitiveAxis.OBSERVATION
+                ExploreFilter.SPEED -> game.primaryAxis == CognitiveAxis.SPEED || game.secondaryAxis == CognitiveAxis.SPEED
+                ExploreFilter.ACCURACY -> game.primaryAxis == CognitiveAxis.ACCURACY || game.secondaryAxis == CognitiveAxis.ACCURACY
             }
             matchesQuery && matchesFilter
+        }.sortedByDescending { entry ->
+            val id = entry.gameType?.originalId ?: -1
+            if (id in unlockedGameIds) 1 else 0
         }
     }
+
+    val safeIndex = if (filtered.isEmpty()) 0 else ((deckIndex % filtered.size) + filtered.size) % filtered.size
+    val cardOffsetX = remember { Animatable(0f) }
+    val orbitListState = rememberLazyListState()
+    var isOrbitUserDriving by remember { mutableStateOf(false) }
+
+    LaunchedEffect(activeFilter) {
+        deckIndex = 0
+        cardOffsetX.snapTo(0f)
+        orbitListState.scrollToItem(0)
+    }
+
+    LaunchedEffect(orbitListState, filtered.size, showBubbleGrid, searchQuery) {
+        if (showBubbleGrid || searchQuery.isNotBlank() || filtered.isEmpty()) return@LaunchedEffect
+        snapshotFlow {
+            val layout = orbitListState.layoutInfo
+            val center = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
+            val closest = layout.visibleItemsInfo.minByOrNull { info ->
+                abs((info.offset + info.size / 2f) - center)
+            }?.index
+            orbitListState.isScrollInProgress to closest
+        }
+            .distinctUntilChanged()
+            .collect { (scrolling, closestIdx) ->
+                if (scrolling) {
+                    isOrbitUserDriving = true
+                    if (closestIdx != null && closestIdx in filtered.indices && closestIdx != deckIndex) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        GameSoundEngine.playSoftStep()
+                        deckIndex = closestIdx
+                    }
+                } else if (isOrbitUserDriving) {
+                    if (closestIdx != null && closestIdx in filtered.indices && closestIdx != deckIndex) {
+                        deckIndex = closestIdx
+                    }
+                    isOrbitUserDriving = false
+                }
+            }
+    }
+
+    LaunchedEffect(safeIndex, filtered.size, showBubbleGrid, searchQuery) {
+        if (!showBubbleGrid && searchQuery.isBlank() && filtered.isNotEmpty() && safeIndex in filtered.indices && !isOrbitUserDriving) {
+            orbitListState.animateScrollToItem(safeIndex)
+        }
+    }
+
+    fun launchOrUnlockGame(game: MiniGameType) {
+        val unlocked = game.originalId in unlockedGameIds
+        if (!unlocked) {
+            onUnlockGameWithAd(game)
+        } else {
+            onRunWithPreGameAd {
+                viewModel.startSoloTraining(gameType = game, skipHowTo = false)
+            }
+        }
+    }
+
+    fun swipeCard(direction: Int) {
+        if (filtered.isEmpty()) return
+        val currentGame = filtered[safeIndex].gameType ?: return
+        scope.launch {
+            val targetX = direction * with(density) { 420.dp.toPx() }
+            cardOffsetX.animateTo(targetX, tween(durationMillis = 200, easing = FastOutSlowInEasing))
+            if (direction > 0) {
+                val alreadyFav = gameRecords[currentGame.originalId]?.isFavorite == true
+                if (!alreadyFav) {
+                    viewModel.toggleFavorite(currentGame.originalId)
+                }
+            }
+            deckIndex = (safeIndex + 1) % filtered.size
+            cardOffsetX.snapTo(0f)
+        }
+    }
+
+    val isGridActive = showBubbleGrid || searchQuery.isNotBlank()
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(StudioCanvasBg)
     ) {
-        val isWideLibrary = maxWidth >= 520.dp
         val hPad = when {
             maxWidth < 350.dp -> 12.dp
             maxWidth >= 600.dp -> 22.dp
             else -> 16.dp
         }
+        val isWideGrid = maxWidth >= 540.dp
+        val isCompactHeight = maxHeight < 650.dp
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(210.dp)
+                .height(230.dp)
                 .background(TopHeaderWashBrush)
         )
 
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .imePadding(),
-            contentPadding = PaddingValues(start = hPad, end = hPad, top = 12.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+                .imePadding()
+                .padding(top = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Header Row: "Training" + Unlocked count pill
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            // Header Row: Title + Open Count + Search & Deck/Grid Toggle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = hPad),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Brain Games",
+                        text = "Game Universe",
                         fontFamily = DisplayFont,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
                         letterSpacing = (-0.3).sp
                     )
+                    Text(
+                        text = "${unlockedGameIds.size} of ${MiniGameType.entries.size} unlocked · Swipe to explore",
+                        fontFamily = BodyFont,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = InkSecondary
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (showSearchBar) InverseSurfaceBg else StudioSurfaceWhite,
+                        shadowElevation = 2.dp,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .border(1.dp, StudioBorderSoft, CircleShape)
+                            .clip(CircleShape)
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                showSearchBar = !showSearchBar
+                                if (!showSearchBar) {
+                                    searchQuery = ""
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                }
+                            }
+                            .testTag("explore_search_toggle")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (showSearchBar) Icons.Filled.Close else Icons.Filled.Search,
+                                contentDescription = if (showSearchBar) "Close Search" else "Search Games",
+                                tint = if (showSearchBar) InverseSurfaceContent else InkPrimary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = StudioSurfaceWhite,
                         shadowElevation = 2.dp,
-                        modifier = Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
-                    ) {
-                        Text(
-                            text = "${unlockedGameIds.size} / ${MiniGameType.entries.size} Open",
-                            fontFamily = BodyFont,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CoralHero,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            // Weakest Skill Banner
-            item {
-                val (weakAxis, weakScore100, suggestedGame) = weakestSkillPair
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 64.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(WeakestSkillBannerBrush)
-                        .border(1.5.dp, StudioBorderSoft, RoundedCornerShape(18.dp))
-                        .clickable {
-                            GameSoundEngine.playButtonClick()
-                            onOpenBriefing(suggestedGame.originalId)
-                        }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
                         modifier = Modifier
-                            .size(38.dp)
-                            .shadow(4.dp, CircleShape)
-                            .clip(CircleShape)
-                            .background(StudioSurfaceWhite),
-                        contentAlignment = Alignment.Center
+                            .defaultMinSize(minHeight = 48.dp)
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(50))
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                showBubbleGrid = !showBubbleGrid
+                            }
+                            .testTag("explore_view_toggle")
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Psychology,
-                            contentDescription = null,
-                            tint = CoralHero,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = "YOUR TOP FOCUS",
-                            fontFamily = BodyFont,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CoralTextDark,
-                            letterSpacing = 0.7.sp
-                        )
-                        Text(
-                            text = "${weakAxis.symbol} ${weakAxis.label} boost",
-                            fontFamily = DisplayFont,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = InkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Score $weakScore100 · Try ${suggestedGame.title}",
-                            fontFamily = BodyFont,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = InkSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = InverseSurfaceBg
-                    ) {
-                        Text(
-                            text = "Train",
-                            fontFamily = BodyFont,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = InverseSurfaceContent,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isGridActive) Icons.Filled.ViewCarousel else Icons.Filled.GridView,
+                                contentDescription = "Switch View",
+                                tint = CoralHero,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = if (isGridActive) "Deck" else "Orbit",
+                                fontFamily = DisplayFont,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary
+                            )
+                        }
                     }
                 }
             }
 
-            // Search Bar + Colored Category Filter Pills
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = {
-                            Text(
-                                text = "Search games by name or skill...",
-                                fontFamily = BodyFont,
-                                fontSize = 12.5.sp,
-                                color = InkMuted
-                            )
-                        },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(
-                            onSearch = {
-                                keyboardController?.hide()
-                                focusManager.clearFocus()
-                            }
-                        ),
-                        shape = RoundedCornerShape(14.dp),
-                        trailingIcon = {
+            // Expandable Search Input (hidden by default for clean, distraction-free play!)
+            AnimatedVisibility(visible = showSearchBar) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            text = "Find a mini-game or skill...",
+                            fontFamily = BodyFont,
+                            fontSize = 12.5.sp,
+                            color = InkMuted
+                        )
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = {
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                        }
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
                             Box(
                                 modifier = Modifier
-                                    .padding(end = 6.dp)
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(CoralHero)
-                                    .clickable {
-                                        keyboardController?.hide()
-                                        focusManager.clearFocus()
-                                    },
+                                    .size(48.dp)
+                                    .clickable { searchQuery = "" },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = "Search",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = StudioSurfaceWhite,
-                            unfocusedContainerColor = StudioSurfaceWhite,
-                            focusedTextColor = InkPrimary,
-                            unfocusedTextColor = InkPrimary,
-                            cursorColor = CoralHero,
-                            focusedBorderColor = CoralHero,
-                            unfocusedBorderColor = StudioBorderSoft
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("explore_search_input")
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ExploreFilter.entries.forEach { filter ->
-                            val active = filter == activeFilter
-                            val (pillBg, pillText) = filter.colors()
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (active) InverseSurfaceBg else pillBg,
-                                modifier = Modifier.clickable {
-                                    GameSoundEngine.playButtonClick()
-                                    activeFilter = filter
-                                }
-                            ) {
-                                Text(
-                                    text = filter.label,
-                                    fontFamily = BodyFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (active) InverseSurfaceContent else pillText,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Clear",
+                                    tint = InkSecondary,
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
                         }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = StudioSurfaceWhite,
+                        unfocusedContainerColor = StudioSurfaceWhite,
+                        focusedTextColor = InkPrimary,
+                        unfocusedTextColor = InkPrimary,
+                        cursorColor = CoralHero,
+                        focusedBorderColor = CoralHero,
+                        unfocusedBorderColor = StudioBorderSoft
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = hPad)
+                        .testTag("explore_search_input")
+                )
+            }
+
+            // Playful Skill Category Orbs / Chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = hPad),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                ExploreFilter.entries.forEach { filter ->
+                    val active = filter == activeFilter
+                    val (pillBg, pillText) = filter.colors()
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (active) InverseSurfaceBg else pillBg,
+                        shadowElevation = if (active) 4.dp else 1.dp,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 36.dp)
+                            .border(
+                                width = 1.dp,
+                                color = if (active) InverseSurfaceBg else StudioBorderSoft,
+                                shape = RoundedCornerShape(50)
+                            )
+                            .clip(RoundedCornerShape(50))
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                activeFilter = filter
+                            }
+                    ) {
+                        Text(
+                            text = filter.label,
+                            fontFamily = BodyFont,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (active) InverseSurfaceContent else pillText,
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+                        )
                     }
                 }
             }
 
             if (filtered.isEmpty()) {
-                item {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = hPad),
+                    contentAlignment = Alignment.Center
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(StudioSurfaceSoft)
-                            .padding(22.dp),
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(StudioSurfaceWhite)
+                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(24.dp))
+                            .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
                             text = if (activeFilter == ExploreFilter.FAVORITES && searchQuery.isBlank()) {
-                                "No favorite games pinned yet"
+                                "No Favorite Games Yet"
                             } else {
-                                "No games match \"$searchQuery\""
+                                "No Games Found"
                             },
                             fontFamily = DisplayFont,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.ExtraBold,
                             color = InkPrimary
                         )
                         Text(
-                            text = "Tap the heart on any game row or switch back to All games.",
+                            text = "Swipe right or tap the heart on any game card to save your favorites here!",
                             fontFamily = BodyFont,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = InkSecondary
+                            fontSize = 13.sp,
+                            color = InkSecondary,
+                            textAlign = TextAlign.Center
                         )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = CoralHero,
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    activeFilter = ExploreFilter.ALL
+                                    searchQuery = ""
+                                }
+                        ) {
+                            Text(
+                                text = "Show All 50 Games",
+                                fontFamily = DisplayFont,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)
+                            )
+                        }
                     }
                 }
-            } else if (isWideLibrary) {
-                items(
-                    items = filtered.chunked(2),
-                    key = { pair -> pair.first().gameType?.originalId ?: -1 }
-                ) { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        pair.forEach { entry ->
-                            val rec = entry.gameType?.let { gameRecords[it.originalId] }
-                            val isUnlocked = entry.gameType == null || (entry.gameType.originalId in unlockedGameIds)
-                            Box(modifier = Modifier.weight(1f)) {
-                                TrainingLibraryGameRow(
-                                    entry = entry,
-                                    bestScore = rec?.bestScore ?: 0,
-                                    timesPlayed = rec?.timesPlayed ?: 0,
-                                    isFavorite = rec?.isFavorite == true,
-                                    isUnlocked = isUnlocked,
-                                    onToggleFavorite = {
-                                        entry.gameType?.let { viewModel.toggleFavorite(it.originalId) }
-                                    },
-                                    onOpenDetail = {
-                                        onOpenBriefing(entry.gameType?.originalId ?: -1)
-                                    },
-                                    onQuickPlay = {
-                                        val g = entry.gameType
-                                        if (g != null && !isUnlocked) {
-                                            onUnlockGameWithAd(g)
-                                        } else {
-                                            onRunWithPreGameAd {
-                                                if (g != null) {
-                                                    viewModel.startSoloTraining(gameType = g, skipHowTo = false)
-                                                } else {
-                                                    viewModel.startForceGradeUpExam()
-                                                }
-                                            }
-                                        }
-                                    }
-                                )
+            } else if (isGridActive) {
+                // Cosmic Bubble Grid (when user toggles Grid or searches)
+                val cols = if (isWideGrid) 3 else 2
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(start = hPad, end = hPad, top = 4.dp, bottom = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(
+                        items = filtered.chunked(cols),
+                        key = { row -> row.first().gameType?.originalId ?: -1 }
+                    ) { rowEntries ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            rowEntries.forEach { entry ->
+                                val game = entry.gameType!!
+                                val rec = gameRecords[game.originalId]
+                                val isUnlocked = game.originalId in unlockedGameIds
+                                Box(modifier = Modifier.weight(1f)) {
+                                    CosmicBubbleGridCard(
+                                        game = game,
+                                        bestScore = rec?.bestScore ?: 0,
+                                        isFavorite = rec?.isFavorite == true,
+                                        isUnlocked = isUnlocked,
+                                        onToggleFavorite = { viewModel.toggleFavorite(game.originalId) },
+                                        onOpenDetail = { onOpenBriefing(game.originalId) },
+                                        onQuickPlay = { launchOrUnlockGame(game) }
+                                    )
+                                }
                             }
-                        }
-                        if (pair.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
+                            repeat(cols - rowEntries.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
             } else {
-                items(filtered, key = { it.gameType?.originalId ?: -1 }) { entry ->
-                    val rec = entry.gameType?.let { gameRecords[it.originalId] }
-                    val isUnlocked = entry.gameType == null || (entry.gameType.originalId in unlockedGameIds)
-                    TrainingLibraryGameRow(
-                        entry = entry,
-                        bestScore = rec?.bestScore ?: 0,
-                        timesPlayed = rec?.timesPlayed ?: 0,
-                        isFavorite = rec?.isFavorite == true,
-                        isUnlocked = isUnlocked,
-                        onToggleFavorite = {
-                            entry.gameType?.let { viewModel.toggleFavorite(it.originalId) }
-                        },
-                        onOpenDetail = {
-                            onOpenBriefing(entry.gameType?.originalId ?: -1)
-                        },
-                        onQuickPlay = {
-                            val g = entry.gameType
-                            if (g != null && !isUnlocked) {
-                                onUnlockGameWithAd(g)
-                            } else {
-                                onRunWithPreGameAd {
-                                    if (g != null) {
-                                        viewModel.startSoloTraining(gameType = g, skipHowTo = false)
-                                    } else {
-                                        viewModel.startForceGradeUpExam()
-                                    }
+                // DEFAULT PLAYFUL MODE: Tinder Swipe Card Stack + Galaxy Watch Orbital Horizon
+                val activeGame = filtered[safeIndex].gameType!!
+                val activeRecord = gameRecords[activeGame.originalId]
+                val isActiveUnlocked = activeGame.originalId in unlockedGameIds
+                val isActiveFavorite = activeRecord?.isFavorite == true
+                val swipeThresholdPx = with(density) { 105.dp.toPx() }
+
+                // 1. Tinder-Style Interactive 3D Card Stack
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = hPad),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val stackLayers = minOf(3, filtered.size)
+                    for (layer in (stackLayers - 1) downTo 0) {
+                        val itemIdx = (safeIndex + layer) % filtered.size
+                        val cardGame = filtered[itemIdx].gameType ?: continue
+                        val cardRecord = gameRecords[cardGame.originalId]
+                        val cardUnlocked = cardGame.originalId in unlockedGameIds
+                        val isFront = layer == 0
+
+                        val dragProgress = (abs(cardOffsetX.value) / swipeThresholdPx).coerceIn(0f, 1f)
+                        val layerScale = when (layer) {
+                            0 -> 1f
+                            1 -> 0.94f + (0.06f * dragProgress)
+                            else -> 0.88f + (0.06f * dragProgress)
+                        }
+                        val layerOffsetY = when (layer) {
+                            0 -> 0.dp
+                            1 -> (10f * (1f - dragProgress * 0.5f)).dp
+                            else -> 20.dp
+                        }
+                        val baseTilt = when (layer) {
+                            0 -> 0f
+                            1 -> -2.2f * (1f - dragProgress)
+                            else -> 2.8f
+                        }
+
+                        val frontCardModifier = if (isFront) {
+                            Modifier
+                                .fillMaxSize()
+                                .padding(bottom = if (isCompactHeight) 6.dp else 12.dp)
+                                .graphicsLayer {
+                                    translationX = cardOffsetX.value
+                                    rotationZ = (cardOffsetX.value / 28f).coerceIn(-14f, 14f)
+                                    scaleX = layerScale
+                                    scaleY = layerScale
                                 }
+                                .pointerInput(safeIndex, filtered.size) {
+                                    detectHorizontalDragGestures(
+                                        onDragEnd = {
+                                            scope.launch {
+                                                if (abs(cardOffsetX.value) >= swipeThresholdPx) {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    GameSoundEngine.playButtonClick()
+                                                    swipeCard(if (cardOffsetX.value > 0f) 1 else -1)
+                                                } else {
+                                                    cardOffsetX.animateTo(
+                                                        0f,
+                                                        spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        onDragCancel = {
+                                            scope.launch {
+                                                cardOffsetX.animateTo(0f, spring())
+                                            }
+                                        },
+                                        onHorizontalDrag = { _, dragAmount ->
+                                            scope.launch {
+                                                cardOffsetX.snapTo(cardOffsetX.value + dragAmount)
+                                            }
+                                        }
+                                    )
+                                }
+                        } else {
+                            Modifier
+                                .fillMaxSize()
+                                .padding(bottom = if (isCompactHeight) 6.dp else 12.dp)
+                                .graphicsLayer {
+                                    translationY = with(density) { layerOffsetY.toPx() }
+                                    rotationZ = baseTilt
+                                    scaleX = layerScale
+                                    scaleY = layerScale
+                                    alpha = if (layer == 1) 0.92f else 0.78f
+                                }
+                        }
+
+                        GalaxySwipeGameCard(
+                            game = cardGame,
+                            cardPosition = itemIdx + 1,
+                            totalCards = filtered.size,
+                            bestScore = cardRecord?.bestScore ?: 0,
+                            isUnlocked = cardUnlocked,
+                            isCompact = isCompactHeight,
+                            dragOffsetPx = if (isFront) cardOffsetX.value else 0f,
+                            swipeThresholdPx = swipeThresholdPx,
+                            onTapCard = {
+                                if (isFront) {
+                                    GameSoundEngine.playButtonClick()
+                                    onOpenBriefing(cardGame.originalId)
+                                }
+                            },
+                            modifier = frontCardModifier
+                        )
+                    }
+                }
+
+                // 2. Tinder-Style Playful Action Dock (Prev, Next, PLAY, Favorite)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = hPad),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Prev / Undo
+                    Surface(
+                        shape = CircleShape,
+                        color = StudioSurfaceWhite,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .border(1.dp, StudioBorderSoft, CircleShape)
+                            .clip(CircleShape)
+                            .clickable(enabled = filtered.size > 1) {
+                                GameSoundEngine.playButtonClick()
+                                deckIndex = if (safeIndex == 0) filtered.lastIndex else safeIndex - 1
+                            }
+                            .testTag("explore_deck_prev_btn")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.Replay,
+                                contentDescription = "Previous Game",
+                                tint = InkSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    // Skip / Next Card (Left Swipe)
+                    Surface(
+                        shape = CircleShape,
+                        color = CoralSoftTint,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .border(1.5.dp, CoralHero.copy(alpha = 0.35f), CircleShape)
+                            .clip(CircleShape)
+                            .clickable(enabled = filtered.size > 1) {
+                                GameSoundEngine.playButtonClick()
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                swipeCard(-1)
+                            }
+                            .testTag("explore_deck_next_btn")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Next Game",
+                                tint = CoralHero,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    // Big Primary PLAY / UNLOCK Pill Button
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (isActiveUnlocked) CoralHero else TrophyGoldDark,
+                        shadowElevation = 8.dp,
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 136.dp, minHeight = 52.dp)
+                            .clip(RoundedCornerShape(50))
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                launchOrUnlockGame(activeGame)
+                            }
+                            .testTag("explore_deck_play_btn")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isActiveUnlocked) Icons.Filled.PlayArrow else Icons.Filled.Lock,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isActiveUnlocked) "PLAY" else "UNLOCK",
+                                fontFamily = DisplayFont,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                                letterSpacing = 0.5.sp
+                            )
+                        }
+                    }
+
+                    // Favorite / Love Button
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isActiveFavorite) CoralHero else StudioSurfaceWhite,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .border(
+                                1.5.dp,
+                                if (isActiveFavorite) CoralHero else StudioBorderSoft,
+                                CircleShape
+                            )
+                            .clip(CircleShape)
+                            .clickable {
+                                GameSoundEngine.playButtonClick()
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.toggleFavorite(activeGame.originalId)
+                            }
+                            .testTag("explore_deck_fav_btn")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isActiveFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = "Favorite Game",
+                                tint = if (isActiveFavorite) Color.White else CoralHero,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
+
+                // 3. Galaxy Watch Universe Curved Orbital Carousel (1st game centered, enlarged active orb, touch-movable & snapping)
+                GalaxyUniverseOrbitStrip(
+                    entries = filtered,
+                    activeIndex = safeIndex,
+                    unlockedGameIds = unlockedGameIds,
+                    listState = orbitListState,
+                    onSelectIndex = { pickedIdx ->
+                        GameSoundEngine.playButtonClick()
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        isOrbitUserDriving = false
+                        deckIndex = pickedIdx
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GalaxySwipeGameCard(
+    game: MiniGameType,
+    cardPosition: Int,
+    totalCards: Int,
+    bestScore: Int,
+    isUnlocked: Boolean,
+    isCompact: Boolean,
+    dragOffsetPx: Float,
+    swipeThresholdPx: Float,
+    onTapCard: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val (axisTopTint, axisBottomTint, axisAccent) = when (game.primaryAxis) {
+        CognitiveAxis.SPEED -> Triple(PastelSkyBg, StudioSurfaceWhite, SkyText)
+        CognitiveAxis.JUDGMENT -> Triple(PastelPeachBg, StudioSurfaceWhite, CoralTextDark)
+        CognitiveAxis.CALCULATION -> Triple(PastelLemonBg, StudioSurfaceWhite, GoldText)
+        CognitiveAxis.ACCURACY -> Triple(PastelLimeBg, StudioSurfaceWhite, LimeTextDark)
+        CognitiveAxis.OBSERVATION -> Triple(PastelLavenderBg, StudioSurfaceWhite, VioletText)
+        CognitiveAxis.MEMORY -> Triple(PastelPinkBg, StudioSurfaceWhite, CoralHero)
+    }
+
+    val likeAlpha = (dragOffsetPx / swipeThresholdPx).coerceIn(0f, 1f)
+    val nextAlpha = (-dragOffsetPx / swipeThresholdPx).coerceIn(0f, 1f)
+    val coralDotColor = CoralHero
+    val goldDotColor = TrophyGold
+
+    Box(
+        modifier = modifier
+            .shadow(
+                elevation = 14.dp,
+                shape = RoundedCornerShape(28.dp),
+                ambientColor = axisAccent.copy(alpha = 0.22f),
+                spotColor = axisAccent.copy(alpha = 0.22f)
+            )
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.verticalGradient(listOf(axisTopTint, axisBottomTint)))
+            .border(
+                width = 1.6.dp,
+                color = if (isUnlocked) StudioBorderSoft else goldDotColor.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(28.dp)
+            )
+            .clickable { onTapCard() }
+            .testTag("explore_card_${game.originalId}")
+    ) {
+        // Playful Galaxy Orbit Rings & Twinkling Stars backdrop
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height * 0.44f
+            val baseR = size.minDimension * 0.34f
+            drawCircle(
+                color = axisAccent.copy(alpha = 0.10f),
+                radius = baseR * 1.15f,
+                center = Offset(cx, cy),
+                style = Stroke(width = 1.5.dp.toPx())
+            )
+            drawCircle(
+                color = axisAccent.copy(alpha = 0.08f),
+                radius = baseR * 1.55f,
+                center = Offset(cx, cy),
+                style = Stroke(width = 1.2.dp.toPx())
+            )
+            // Orbiting mini planet dots
+            drawCircle(axisAccent.copy(alpha = 0.28f), 5.dp.toPx(), Offset(cx - baseR * 1.12f, cy - baseR * 0.35f))
+            drawCircle(coralDotColor.copy(alpha = 0.28f), 4.dp.toPx(), Offset(cx + baseR * 1.22f, cy + baseR * 0.22f))
+            drawCircle(goldDotColor.copy(alpha = 0.36f), 3.5.dp.toPx(), Offset(cx + baseR * 0.72f, cy - baseR * 1.05f))
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp, vertical = if (isCompact) 14.dp else 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Top Meta Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = StudioSurfaceWhite.copy(alpha = 0.92f)
+                ) {
+                    Text(
+                        text = "${game.primaryAxis.symbol} ${game.primaryAxis.label}",
+                        fontFamily = DisplayFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = axisAccent,
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!isUnlocked) {
+                        Surface(shape = RoundedCornerShape(50), color = TrophyGoldTint) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = "Locked",
+                                    tint = GoldText,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                                Text(
+                                    text = "RANK OR AD",
+                                    fontFamily = TelemetryMonoFont,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = GoldText
+                                )
                             }
                         }
+                    } else if (bestScore > 0) {
+                        Surface(shape = RoundedCornerShape(50), color = MintSoftTint) {
+                            Text(
+                                text = "BEST $bestScore",
+                                fontFamily = TelemetryMonoFont,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MintText,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            )
+                        }
+                    } else {
+                        Surface(shape = RoundedCornerShape(50), color = StudioSurfaceWhite.copy(alpha = 0.85f)) {
+                            Text(
+                                text = "$cardPosition / $totalCards",
+                                fontFamily = TelemetryMonoFont,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkSecondary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Centerpiece Glowing Galaxy Planet Artwork
+            val orbSize = if (isCompact) 108.dp else 132.dp
+            Box(
+                modifier = Modifier
+                    .size(orbSize + 18.dp)
+                    .clip(CircleShape)
+                    .background(StudioSurfaceWhite.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(orbSize)
+                        .shadow(10.dp, CircleShape, ambientColor = axisAccent.copy(alpha = 0.25f))
+                        .clip(CircleShape)
+                        .background(StudioSurfaceWhite)
+                        .border(2.5.dp, axisAccent.copy(alpha = 0.35f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    MiniGameArtworkCanvas(
+                        gameType = game,
+                        modifier = Modifier.fillMaxSize()
                     )
+                    if (!isUnlocked) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(ModalScrim.copy(alpha = 0.32f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = "Locked",
+                                tint = Color.White,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Bottom Kid-Friendly Title & Goal Hook
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = game.title,
+                    fontFamily = DisplayFont,
+                    fontSize = if (isCompact) 20.sp else 23.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = InkPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = game.goalText,
+                    fontFamily = BodyFont,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = InkSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = 17.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "← Swipe Next   •   Tap for Info   •   Save ♥ →",
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkMuted
+                )
+            }
+        }
+
+        // Tinder Swipe Stamps
+        if (likeAlpha > 0.08f) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MintSuccess.copy(alpha = 0.92f * likeAlpha),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(20.dp)
+                    .graphicsLayer { rotationZ = -12f }
+            ) {
+                Text(
+                    text = "♥ SAVE",
+                    fontFamily = DisplayFont,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                )
+            }
+        }
+        if (nextAlpha > 0.08f) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = CoralHero.copy(alpha = 0.92f * nextAlpha),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(20.dp)
+                    .graphicsLayer { rotationZ = 12f }
+            ) {
+                Text(
+                    text = "NEXT →",
+                    fontFamily = DisplayFont,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GalaxyUniverseOrbitStrip(
+    entries: List<ExploreEntry>,
+    activeIndex: Int,
+    unlockedGameIds: Set<Int>,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    onSelectIndex: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val snapFling = rememberSnapFlingBehavior(lazyListState = listState)
+    val arcLineColor = StudioBorderSoft
+    val centerGlowColor = CoralHero
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(106.dp)
+    ) {
+        val slotWidth = 76.dp
+        val itemSpacing = 4.dp
+        val centerPadding = ((maxWidth - slotWidth) / 2f).coerceAtLeast(16.dp)
+
+        // Subtle curved Galaxy Watch orbital horizon arc + center beacon
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val arcPath = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, h * 0.70f)
+                quadraticTo(w * 0.5f, h * 0.34f, w, h * 0.70f)
+            }
+            drawPath(
+                path = arcPath,
+                color = arcLineColor.copy(alpha = 0.75f),
+                style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+            )
+            // Soft orbital glow ring at viewport center
+            drawCircle(
+                color = centerGlowColor.copy(alpha = 0.10f),
+                radius = 36.dp.toPx(),
+                center = Offset(w * 0.5f, h * 0.44f)
+            )
+        }
+
+        LazyRow(
+            state = listState,
+            flingBehavior = snapFling,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = centerPadding),
+            horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            itemsIndexed(entries, key = { idx, e -> e.gameType?.originalId ?: idx }) { idx, entry ->
+                val game = entry.gameType ?: return@itemsIndexed
+                val isActive = idx == activeIndex
+                val isUnlocked = game.originalId in unlockedGameIds
+
+                // Galaxy Watch curved dial effect based on distance from viewport center
+                val layoutInfo = listState.layoutInfo
+                val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == idx }
+                val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+                val distFraction = if (itemInfo != null && viewportCenter > 0f) {
+                    val itemCenter = itemInfo.offset + itemInfo.size / 2f
+                    (abs(itemCenter - viewportCenter) / viewportCenter).coerceIn(0f, 1f)
+                } else if (isActive) 0f else 0.7f
+
+                val targetScale = if (isActive) 1.24f else (0.94f - 0.18f * distFraction).coerceIn(0.76f, 0.94f)
+                val animScale by animateFloatAsState(
+                    targetValue = targetScale,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "orbit_scale"
+                )
+                val arcDropPx = with(density) { (distFraction * distFraction * 15f).dp.toPx() }
+                val orbBaseSize = if (isActive) 54.dp else 44.dp
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .width(slotWidth)
+                        .fillMaxHeight()
+                        .graphicsLayer {
+                            scaleX = animScale
+                            scaleY = animScale
+                            translationY = arcDropPx
+                        }
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable { onSelectIndex(idx) }
+                        .padding(horizontal = 2.dp, vertical = 2.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(orbBaseSize)
+                            .shadow(
+                                elevation = if (isActive) 10.dp else 2.dp,
+                                shape = CircleShape,
+                                ambientColor = if (isActive) CoralHero.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.1f),
+                                spotColor = if (isActive) CoralHero.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.1f)
+                            )
+                            .clip(CircleShape)
+                            .background(StudioSurfaceWhite)
+                            .border(
+                                width = if (isActive) 2.8.dp else 1.2.dp,
+                                color = if (isActive) CoralHero else StudioBorderSoft,
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MiniGameArtworkCanvas(
+                            gameType = game,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        if (!isUnlocked) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(ModalScrim.copy(alpha = 0.34f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = "Locked",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(if (isActive) 16.dp else 13.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (isActive) {
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = game.title,
+                            fontFamily = DisplayFont,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = CoralHero,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 70.dp)
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/**
- * Clean, responsive Game Library Row with Locked / Watch Ad to Unlock support.
- */
 @Composable
-private fun TrainingLibraryGameRow(
-    entry: ExploreEntry,
+private fun CosmicBubbleGridCard(
+    game: MiniGameType,
     bestScore: Int,
-    timesPlayed: Int,
     isFavorite: Boolean,
     isUnlocked: Boolean,
     onToggleFavorite: () -> Unit,
     onOpenDetail: () -> Unit,
     onQuickPlay: () -> Unit
 ) {
-    val thumbBg = when (entry.gameType?.primaryAxis) {
-        CognitiveAxis.SPEED -> PastelSkyBg
-        CognitiveAxis.JUDGMENT -> PastelPeachBg
-        CognitiveAxis.CALCULATION -> PastelLemonBg
-        CognitiveAxis.ACCURACY -> PastelLimeBg
-        CognitiveAxis.OBSERVATION -> PastelLavenderBg
-        CognitiveAxis.MEMORY -> PastelPinkBg
-        null -> PastelLemonBg
+    val (cardBg, skillColor) = when (game.primaryAxis) {
+        CognitiveAxis.SPEED -> PastelSkyBg to SkyText
+        CognitiveAxis.JUDGMENT -> PastelPeachBg to CoralTextDark
+        CognitiveAxis.CALCULATION -> PastelLemonBg to GoldText
+        CognitiveAxis.ACCURACY -> PastelLimeBg to LimeTextDark
+        CognitiveAxis.OBSERVATION -> PastelLavenderBg to VioletText
+        CognitiveAxis.MEMORY -> PastelPinkBg to CoralHero
     }
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 60.dp)
-            .shadow(3.dp, RoundedCornerShape(16.dp), ambientColor = InkPrimary.copy(alpha = 0.04f))
-            .clip(RoundedCornerShape(16.dp))
-            .background(StudioSurfaceWhite)
+            .shadow(4.dp, RoundedCornerShape(20.dp), ambientColor = InkPrimary.copy(alpha = 0.06f))
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.verticalGradient(listOf(cardBg, StudioSurfaceWhite)))
             .border(
-                width = 1.dp,
-                color = if (isUnlocked) StudioBorderSoft else TrophyGold.copy(alpha = 0.42f),
-                shape = RoundedCornerShape(16.dp)
+                width = 1.2.dp,
+                color = if (isUnlocked) StudioBorderSoft else TrophyGold.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(20.dp)
             )
             .clickable {
                 GameSoundEngine.playButtonClick()
                 onOpenDetail()
             }
-            .padding(horizontal = 11.dp, vertical = 8.dp)
-            .testTag("explore_card_${entry.gameType?.originalId ?: "exam"}"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(11.dp)
+            .testTag("explore_card_${game.originalId}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(thumbBg),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            MiniGameArtworkCanvas(
-                gameType = entry.gameType,
-                modifier = Modifier.fillMaxSize()
-            )
-            if (!isUnlocked) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(ModalScrim.copy(alpha = 0.38f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Lock,
-                        contentDescription = "Locked",
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
+            Surface(shape = RoundedCornerShape(50), color = StudioSurfaceWhite.copy(alpha = 0.90f)) {
                 Text(
-                    text = entry.title,
-                    fontFamily = DisplayFont,
-                    fontSize = 13.5.sp,
+                    text = if (!isUnlocked) "LOCKED" else if (bestScore > 0) "BEST $bestScore" else game.primaryAxis.shortLabel,
+                    fontFamily = TelemetryMonoFont,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
-                    color = InkPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    color = if (!isUnlocked) GoldText else skillColor,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                 )
-                if (!isUnlocked) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = TrophyGoldTint
-                    ) {
-                        Text(
-                            text = "WATCH AD",
-                            fontFamily = TelemetryMonoFont,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = GoldText,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                } else if (entry.gameType != null && !entry.gameType.isDefaultUnlocked && timesPlayed == 0) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MintSoftTint
-                    ) {
-                        Text(
-                            text = "UNLOCKED",
-                            fontFamily = TelemetryMonoFont,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MintText,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
             }
-            Text(
-                text = if (!isUnlocked) {
-                    "${entry.gameType?.primaryAxis?.symbol ?: ""} ${entry.gameType?.primaryAxis?.label ?: "Skill"} · Rank up free or Watch ad"
-                } else if (bestScore > 0) {
-                    "${entry.gameType?.primaryAxis?.symbol ?: ""} ${entry.gameType?.primaryAxis?.label ?: "Exam"} · Best $bestScore"
-                } else if (timesPlayed > 0) {
-                    "${entry.gameType?.primaryAxis?.symbol ?: ""} ${entry.gameType?.primaryAxis?.label ?: "Exam"} · Played ${timesPlayed}×"
-                } else if (entry.gameType != null && !entry.gameType.isDefaultUnlocked) {
-                    "${entry.gameType.primaryAxis.symbol} ${entry.gameType.primaryAxis.label} · Open"
-                } else {
-                    entry.subtitle
-                },
-                fontFamily = BodyFont,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (!isUnlocked) GoldText else InkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
 
-        if (entry.gameType != null) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .clickable {
                         GameSoundEngine.playButtonClick()
@@ -2599,34 +3338,94 @@ private fun TrainingLibraryGameRow(
                     imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = "Favorite",
                     tint = if (isFavorite) CoralHero else InkMuted,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }
 
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .shadow(
-                    elevation = 4.dp,
-                    shape = CircleShape,
-                    ambientColor = (if (isUnlocked) CoralHero else TrophyGoldDark).copy(alpha = 0.28f),
-                    spotColor = (if (isUnlocked) CoralHero else TrophyGoldDark).copy(alpha = 0.28f)
-                )
+                .size(62.dp)
+                .shadow(6.dp, CircleShape)
                 .clip(CircleShape)
-                .background(if (isUnlocked) CoralHero else TrophyGoldDark)
+                .background(StudioSurfaceWhite)
+                .border(1.5.dp, skillColor.copy(alpha = 0.28f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            MiniGameArtworkCanvas(gameType = game, modifier = Modifier.fillMaxSize())
+            if (!isUnlocked) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(ModalScrim.copy(alpha = 0.38f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = "Locked",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = game.title,
+                fontFamily = DisplayFont,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${game.primaryAxis.symbol} ${game.primaryAxis.label}",
+                fontFamily = BodyFont,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = skillColor,
+                maxLines = 1
+            )
+        }
+
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = if (isUnlocked) CoralHero else TrophyGoldDark,
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .clip(RoundedCornerShape(50))
                 .clickable {
                     GameSoundEngine.playButtonClick()
                     onQuickPlay()
-                },
-            contentAlignment = Alignment.Center
+                }
         ) {
-            Icon(
-                imageVector = if (isUnlocked) Icons.Filled.PlayArrow else Icons.Filled.Lock,
-                contentDescription = if (isUnlocked) "Play ${entry.title}" else "Unlock ${entry.title}",
-                tint = Color.White,
-                modifier = Modifier.size(18.dp)
-            )
+            Row(
+                modifier = Modifier.padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (isUnlocked) Icons.Filled.PlayArrow else Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = if (isUnlocked) "Play" else "Unlock",
+                    fontFamily = DisplayFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
         }
     }
 }

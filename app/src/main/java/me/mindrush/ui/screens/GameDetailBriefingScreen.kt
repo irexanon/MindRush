@@ -686,7 +686,7 @@ fun GameDetailBriefingScreen(
                                         letterSpacing = 0.6.sp
                                     )
                                     Text(
-                                        text = "Rank up any Animal Grade to unlock 2 games free — or watch a short ad to open ${gameType?.title ?: "this game"} right now!",
+                                        text = "Rank up any Arena Tier to unlock 2 games free — or watch a short ad to open ${gameType?.title ?: "this game"} right now!",
                                         fontFamily = BodyFont,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,

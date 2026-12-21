@@ -202,4 +202,20 @@ class ExampleUnitTest {
         assertTrue(PuzzleGenerator.generateColorSwitchList(seed, 5).all { it.targetColorIndex in it.cycleOrder })
         assertTrue(PuzzleGenerator.generateMissingPiecesList(seed, 5).all { it.options[it.correctOptionIndex] == it.cutoutMask })
     }
+
+    @Test
+    fun `competitive ranks span 8 progressive tiers from Bronze to Conqueror`() {
+        val tiers = AnimalGrade.entries.map { it.tierGroupName }.distinct()
+        assertEquals(
+            listOf("Bronze", "Silver", "Gold", "Platinum", "Diamond", "Crown", "Ace", "Conqueror"),
+            tiers
+        )
+        assertEquals(0, AnimalGrade.GRADE0.tierGroupIndex)
+        assertEquals("Bronze I", AnimalGrade.GRADE0.animalName)
+        assertEquals(7, AnimalGrade.GRADE24.tierGroupIndex)
+        assertEquals("Conqueror", AnimalGrade.GRADE24.animalName)
+        assertTrue(AnimalGrade.entries.zipWithNext().all { (a, b) ->
+            a.tierGroupIndex <= b.tierGroupIndex && a.requiredExp < b.requiredExp
+        })
+    }
 }

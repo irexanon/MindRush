@@ -485,7 +485,7 @@ fun AnimalGradesDetailScreen(
                     }
 
                     Text(
-                        text = "Animal Ranks",
+                        text = "Arena Ranks",
                         fontFamily = DisplayFont,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -522,7 +522,7 @@ fun AnimalGradesDetailScreen(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
-                                    text = "GRADE",
+                                    text = "RANK",
                                     fontFamily = BodyFont,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
@@ -530,7 +530,7 @@ fun AnimalGradesDetailScreen(
                                     letterSpacing = 0.8.sp
                                 )
                                 Text(
-                                    text = "${currentGrade.gradeIndex}",
+                                    text = "${currentGrade.gradeIndex + 1}",
                                     fontFamily = TelemetryMonoFont,
                                     fontSize = 23.sp,
                                     fontWeight = FontWeight.Bold,
@@ -544,7 +544,7 @@ fun AnimalGradesDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
-                                text = "CURRENT GRADE",
+                                text = "CURRENT TIER",
                                 fontFamily = BodyFont,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
@@ -646,9 +646,9 @@ fun AnimalGradesDetailScreen(
                         )
                         Text(
                             text = if (nextGrade != null) {
-                                "Score ${nextGrade.examTargetTotalScore}+ in 3 rounds to become ${nextGrade.animalName}"
+                                "Score ${nextGrade.examTargetTotalScore}+ in 3 rounds to promote to ${nextGrade.animalName}"
                             } else {
-                                "Top Rank 24 Phoenix Unlocked!"
+                                "Top Rank 25 Conqueror Unlocked!"
                             },
                             fontFamily = BodyFont,
                             fontSize = 11.sp,
@@ -680,11 +680,10 @@ fun AnimalGradesDetailScreen(
             item {
                 val tierLabels = listOf(
                     -1 to "All 25",
-                    4 to "Mythic (G20–24)",
-                    3 to "Apex (G15–19)",
-                    2 to "Predator (G10–14)",
-                    1 to "Agile (G5–9)",
-                    0 to "Fledgling (G0–4)"
+                    3 to "Ace & Conqueror",
+                    2 to "Diamond & Crown",
+                    1 to "Gold & Platinum",
+                    0 to "Bronze & Silver"
                 )
                 Row(
                     modifier = Modifier
@@ -714,10 +713,18 @@ fun AnimalGradesDetailScreen(
                 }
             }
 
-            // Vertical Milestone Roadmap from Grade 24 down to Grade 0 (HTML Screen #11)
+            // Vertical Milestone Roadmap from Conqueror down to Bronze I
             val displayedGrades = AnimalGrade.entries
                 .sortedByDescending { it.gradeIndex }
-                .filter { selectedTierFilter == -1 || (it.gradeIndex / 5) == selectedTierFilter }
+                .filter {
+                    when (selectedTierFilter) {
+                        0 -> it.tierGroupIndex in 0..1
+                        1 -> it.tierGroupIndex in 2..3
+                        2 -> it.tierGroupIndex in 4..5
+                        3 -> it.tierGroupIndex in 6..7
+                        else -> true
+                    }
+                }
 
             items(displayedGrades, key = { it.name }) { grade ->
                 val isCurrent = grade == currentGrade
@@ -791,7 +798,7 @@ fun AnimalGradesDetailScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Grade ${grade.gradeIndex} · ${grade.animalName}",
+                                text = "Rank ${grade.gradeIndex + 1} · ${grade.animalName}",
                                 fontFamily = DisplayFont,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
@@ -2170,7 +2177,7 @@ fun SettingsDetailScreen(
             },
             text = {
                 Text(
-                    "This will reset your Animal Grade, XP, match history, and game high scores back to Grade 0 (Sparrow).",
+                    "This will reset your Arena Rank, XP, match history, and game high scores back to Rank 1 (Bronze I).",
                     color = InkSecondary
                 )
             },

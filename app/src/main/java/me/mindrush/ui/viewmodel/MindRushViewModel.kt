@@ -1461,7 +1461,6 @@ class MindRushViewModel(
         val currentQuests = loadDailyQuestsForToday()
         val maxCombo = rounds.maxOfOrNull { it.maxCombo } ?: 0
         val newlyCompleted = mutableListOf<DailyQuest>()
-        var bonusXpToAward = 0
 
         val updated = currentQuests.map { q ->
             val nextProgress = when (q.kind) {
@@ -1474,11 +1473,9 @@ class MindRushViewModel(
                     if (hitAxis) q.target else q.progress
                 }
             }
-            val nowClaimed = q.isClaimed || nextProgress >= q.target
-            val updatedQuest = q.copy(progress = nextProgress, isClaimed = nowClaimed)
-            if (!q.isClaimed && updatedQuest.isCompleted) {
+            val updatedQuest = q.copy(progress = nextProgress, isClaimed = q.isClaimed)
+            if (!q.isCompleted && updatedQuest.isCompleted && !updatedQuest.isClaimed) {
                 newlyCompleted.add(updatedQuest)
-                bonusXpToAward += updatedQuest.rewardXp
             }
             updatedQuest
         }
@@ -1486,15 +1483,35 @@ class MindRushViewModel(
         saveDailyQuestsForDay(todayEpoch, updated)
         _dailyQuests.value = updated
 
-        if (bonusXpToAward > 0) {
-            val bonusRes = repository.awardBonusExp(bonusXpToAward)
-            val unlockNote = if (bonusRes.newlyUnlockedGames.isNotEmpty()) {
-                " • +${bonusRes.newlyUnlockedGames.size} Games Unlocked!"
-            } else ""
-            _statusBannerMessage.value = "Quest Complete! +$bonusXpToAward Bonus XP$unlockNote"
+        if (newlyCompleted.isNotEmpty()) {
+            val claimableXp = newlyCompleted.sumOf { it.rewardXp }
+            _statusBannerMessage.value = "Quest Complete! Claim +$claimableXp XP on Home"
         }
 
         return newlyCompleted
+    }
+
+    fun claimDailyQuestReward(questId: String) {
+        val currentQuests = _dailyQuests.value
+        val targetQuest = currentQuests.firstOrNull {
+            it.id == questId && it.isCompleted && !it.isClaimed
+        } ?: return
+
+        val (todayEpoch, _) = MindRushRepository.currentLocalDayEpochAndWeekday()
+        val updated = currentQuests.map { q ->
+            if (q.id == questId) q.copy(isClaimed = true) else q
+        }
+        saveDailyQuestsForDay(todayEpoch, updated)
+        _dailyQuests.value = updated
+        GameSoundEngine.playVictoryFanfare()
+
+        viewModelScope.launch {
+            val bonusRes = repository.awardBonusExp(targetQuest.rewardXp)
+            val unlockNote = if (bonusRes.newlyUnlockedGames.isNotEmpty()) {
+                " • +${bonusRes.newlyUnlockedGames.size} Games Unlocked!"
+            } else ""
+            _statusBannerMessage.value = "Claimed +${targetQuest.rewardXp} Bonus XP!$unlockNote"
+        }
     }
 
     fun exitSessionToHub() {

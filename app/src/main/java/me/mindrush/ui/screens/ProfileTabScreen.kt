@@ -869,7 +869,7 @@ fun ProfileAndGradesTab(
                             iconBg = PastelPeachBg,
                             iconTint = CoralHero,
                             icon = Icons.Filled.Star,
-                            title = "Animal Grades",
+                            title = "Arena Ranks",
                             metric = "${currentGrade.gradeIndex + 1} / 25",
                             subtitle = currentGrade.animalName,
                             onClick = onOpenAnimalGrades,

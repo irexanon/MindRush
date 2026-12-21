@@ -2389,7 +2389,7 @@ private fun NextAnimalRankProgressCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "G${currentGrade.gradeIndex} ${currentGrade.animalName}  •  +${expEarned} XP earned",
+                        text = "Rank ${currentGrade.gradeIndex + 1} · ${currentGrade.animalName}  •  +${expEarned} XP earned",
                         fontFamily = BodyFont,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,

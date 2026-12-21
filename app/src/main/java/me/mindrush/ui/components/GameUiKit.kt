@@ -96,6 +96,7 @@ import me.mindrush.ui.theme.MintSuccess
 import me.mindrush.ui.theme.PastelLavenderBg
 import me.mindrush.ui.theme.PastelLemonBg
 import me.mindrush.ui.theme.PastelLimeBg
+import me.mindrush.ui.theme.PastelSkyBg
 import me.mindrush.ui.theme.SkyPrimary
 import me.mindrush.ui.theme.SkyPrimaryBright
 import me.mindrush.ui.theme.SkyPrimaryDark
@@ -110,6 +111,7 @@ import me.mindrush.ui.theme.TelemetryMonoFont
 import me.mindrush.ui.theme.TrophyGold
 import me.mindrush.ui.theme.TrophyGoldBright
 import me.mindrush.ui.theme.TrophyGoldDark
+import me.mindrush.ui.theme.TrophyGoldTint
 import me.mindrush.ui.theme.WashButterCream
 import me.mindrush.ui.theme.WashSoftLavender
 import me.mindrush.ui.theme.avatarBrushForIndex
@@ -614,9 +616,9 @@ fun SpinningRouletteWheel(
 }
 
 /**
- * Tiered Vector Animal Grade Medallion:
- * Draws distinct geometric animal-tier emblems (Starter Crest, Sky Wings, Titan Crown,
- * Abyss Fin, Mythic Phoenix Flame) inside a double-ringed hexagon above the Grade index.
+ * Tiered Vector Competitive Rank Medallion:
+ * Visually evolves across 8 progressive tiers (Bronze -> Silver -> Gold -> Platinum
+ * -> Diamond -> Crown -> Ace -> Conqueror) inside a double-ringed hexagonal emblem.
  */
 @Composable
 fun AnimalGradeCrest(
@@ -624,13 +626,16 @@ fun AnimalGradeCrest(
     size: Dp = 52.dp,
     modifier: Modifier = Modifier
 ) {
-    val tierIdx = (grade.gradeIndex / 5).coerceIn(0, 4)
+    val tierIdx = grade.tierGroupIndex
     val (tierAccent, tierSoftBg) = when (tierIdx) {
-        0 -> MintSuccess to MintSoftTint
-        1 -> SkyPrimary to SkySoftTint
-        2 -> TrophyGold to PastelLemonBg
-        3 -> MemoryViolet to PastelLavenderBg
-        else -> CoralHero to CoralSoftTint
+        0 -> Color(0xFFB86B35) to Color(0xFFF6E6D8) // Bronze
+        1 -> Color(0xFF647D96) to Color(0xFFE7EFF7) // Silver
+        2 -> TrophyGoldDark to PastelLemonBg         // Gold
+        3 -> Color(0xFF14989E) to PastelSkyBg        // Platinum
+        4 -> MemoryViolet to PastelLavenderBg        // Diamond
+        5 -> Color(0xFF9333EA) to Color(0xFFF3E8FF)  // Crown
+        6 -> CoralHero to CoralSoftTint              // Ace
+        else -> Color(0xFFD9381E) to TrophyGoldTint  // Conqueror
     }
     val surfaceWhite = StudioSurfaceWhite
     val trophyGoldBright = TrophyGoldBright
@@ -669,79 +674,123 @@ fun AnimalGradeCrest(
                 style = Stroke(width = 2.2.dp.toPx(), join = StrokeJoin.Round)
             )
 
-            // Geometric Animal Tier Vector Emblem in upper half of medallion
-            val ey = cy - rOuter * 0.24f
+            // Evolving Tier Vector Emblem in upper half of medallion
+            val ey = cy - rOuter * 0.23f
             val er = rOuter * 0.26f
             scratchPath.reset()
             when (tierIdx) {
-                0 -> { // Starter (Chicken..Fox): Geometric crest + beak diamond
+                0 -> { // Bronze: Bold Chevron Shield
                     scratchPath.apply {
-                        moveTo(cx, ey - er * 1.05f)
-                        lineTo(cx + er * 0.85f, ey + er * 0.35f)
-                        lineTo(cx, ey + er * 0.85f)
-                        lineTo(cx - er * 0.85f, ey + er * 0.35f)
+                        moveTo(cx - er * 0.95f, ey - er * 0.45f)
+                        lineTo(cx, ey + er * 0.55f)
+                        lineTo(cx + er * 0.95f, ey - er * 0.45f)
+                        lineTo(cx + er * 0.70f, ey - er * 0.80f)
+                        lineTo(cx, ey + er * 0.05f)
+                        lineTo(cx - er * 0.70f, ey - er * 0.80f)
                         close()
                     }
                     drawPath(scratchPath, tierAccent)
-                    drawCircle(surfaceWhite, er * 0.24f, Offset(cx, ey - er * 0.1f))
                 }
-                1 -> { // Sky (Owl..Eagle): Swept Falcon Wings
+                1 -> { // Silver: Twin Swept Hunter Wings
                     scratchPath.apply {
                         moveTo(cx, ey + er * 0.45f)
-                        lineTo(cx - er * 1.45f, ey - er * 0.65f)
+                        lineTo(cx - er * 1.38f, ey - er * 0.65f)
                         lineTo(cx - er * 0.45f, ey - er * 0.15f)
                         lineTo(cx, ey - er * 0.85f)
                         lineTo(cx + er * 0.45f, ey - er * 0.15f)
-                        lineTo(cx + er * 1.45f, ey - er * 0.65f)
+                        lineTo(cx + er * 1.38f, ey - er * 0.65f)
                         close()
                     }
                     drawPath(scratchPath, tierAccent)
                 }
-                2 -> { // Titan (Wolf..Lion): Royal 3-Point Crown
-                    scratchPath.apply {
-                        moveTo(cx - er * 1.15f, ey + er * 0.55f)
-                        lineTo(cx - er * 1.25f, ey - er * 0.55f)
-                        lineTo(cx - er * 0.45f, ey + er * 0.05f)
-                        lineTo(cx, ey - er * 0.95f)
-                        lineTo(cx + er * 0.45f, ey + er * 0.05f)
-                        lineTo(cx + er * 1.25f, ey - er * 0.55f)
-                        lineTo(cx + er * 1.15f, ey + er * 0.55f)
-                        close()
-                    }
-                    drawPath(scratchPath, tierAccent)
-                }
-                3 -> { // Abyss (Dolphin..Kraken): Trident Crest
+                2 -> { // Gold: Gleaming Gold Star Shield
                     scratchPath.apply {
                         moveTo(cx, ey - er * 1.15f)
-                        lineTo(cx + er * 0.45f, ey - er * 0.15f)
-                        lineTo(cx + er * 1.2f, ey - er * 0.65f)
-                        lineTo(cx + er * 0.85f, ey + er * 0.55f)
-                        lineTo(cx - er * 0.85f, ey + er * 0.55f)
-                        lineTo(cx - er * 1.2f, ey - er * 0.65f)
-                        lineTo(cx - er * 0.45f, ey - er * 0.15f)
+                        lineTo(cx + er * 0.36f, ey - er * 0.22f)
+                        lineTo(cx + er * 1.25f, ey - er * 0.15f)
+                        lineTo(cx + er * 0.52f, ey + er * 0.42f)
+                        lineTo(cx + er * 0.75f, ey + er * 1.10f)
+                        lineTo(cx, ey + er * 0.66f)
+                        lineTo(cx - er * 0.75f, ey + er * 1.10f)
+                        lineTo(cx - er * 0.52f, ey + er * 0.42f)
+                        lineTo(cx - er * 1.25f, ey - er * 0.15f)
+                        lineTo(cx - er * 0.36f, ey - er * 0.22f)
                         close()
                     }
                     drawPath(scratchPath, tierAccent)
                 }
-                else -> { // Mythic (Mammoth..Phoenix): Rising Flame Crest
+                3 -> { // Platinum: Faceted Teal Crest
                     scratchPath.apply {
-                        moveTo(cx, ey - er * 1.25f)
-                        lineTo(cx + er * 0.65f, ey - er * 0.15f)
-                        lineTo(cx + er * 1.15f, ey - er * 0.45f)
-                        lineTo(cx + er * 0.75f, ey + er * 0.65f)
-                        lineTo(cx, ey + er * 0.95f)
-                        lineTo(cx - er * 0.75f, ey + er * 0.65f)
-                        lineTo(cx - er * 1.15f, ey - er * 0.45f)
-                        lineTo(cx - er * 0.65f, ey - er * 0.15f)
+                        moveTo(cx, ey - er * 1.15f)
+                        lineTo(cx + er * 1.05f, ey - er * 0.15f)
+                        lineTo(cx + er * 0.62f, ey + er * 0.78f)
+                        lineTo(cx - er * 0.62f, ey + er * 0.78f)
+                        lineTo(cx - er * 1.05f, ey - er * 0.15f)
                         close()
                     }
                     drawPath(scratchPath, tierAccent)
-                    drawCircle(trophyGoldBright, er * 0.30f, Offset(cx, ey + er * 0.12f))
+                    drawCircle(surfaceWhite.copy(alpha = 0.85f), er * 0.26f, Offset(cx, ey - er * 0.05f))
+                }
+                4 -> { // Diamond: Cut Sapphire Gem
+                    scratchPath.apply {
+                        moveTo(cx - er * 0.75f, ey - er * 0.85f)
+                        lineTo(cx + er * 0.75f, ey - er * 0.85f)
+                        lineTo(cx + er * 1.22f, ey - er * 0.05f)
+                        lineTo(cx, ey + er * 0.98f)
+                        lineTo(cx - er * 1.22f, ey - er * 0.05f)
+                        close()
+                    }
+                    drawPath(scratchPath, tierAccent)
+                    drawCircle(surfaceWhite, er * 0.24f, Offset(cx, ey - er * 0.18f))
+                }
+                5 -> { // Crown: Royal 3-Point Sovereign Crown
+                    scratchPath.apply {
+                        moveTo(cx - er * 1.18f, ey + er * 0.60f)
+                        lineTo(cx - er * 1.28f, ey - er * 0.58f)
+                        lineTo(cx - er * 0.45f, ey + er * 0.05f)
+                        lineTo(cx, ey - er * 1.02f)
+                        lineTo(cx + er * 0.45f, ey + er * 0.05f)
+                        lineTo(cx + er * 1.28f, ey - er * 0.58f)
+                        lineTo(cx + er * 1.18f, ey + er * 0.60f)
+                        close()
+                    }
+                    drawPath(scratchPath, tierAccent)
+                    drawCircle(trophyGoldBright, er * 0.22f, Offset(cx, ey - er * 0.1f))
+                }
+                6 -> { // Ace: 4-Point Blazing Ace Nova
+                    scratchPath.apply {
+                        moveTo(cx, ey - er * 1.25f)
+                        lineTo(cx + er * 0.35f, ey - er * 0.25f)
+                        lineTo(cx + er * 1.32f, ey + er * 0.05f)
+                        lineTo(cx + er * 0.35f, ey + er * 0.35f)
+                        lineTo(cx, ey + er * 1.15f)
+                        lineTo(cx - er * 0.35f, ey + er * 0.35f)
+                        lineTo(cx - er * 1.32f, ey + er * 0.05f)
+                        lineTo(cx - er * 0.35f, ey - er * 0.25f)
+                        close()
+                    }
+                    drawPath(scratchPath, tierAccent)
+                    drawCircle(trophyGoldBright, er * 0.26f, Offset(cx, ey + er * 0.05f))
+                }
+                else -> { // Conqueror: Blazing Phoenix Crown
+                    scratchPath.apply {
+                        moveTo(cx, ey - er * 1.28f)
+                        lineTo(cx + er * 0.62f, ey - er * 0.18f)
+                        lineTo(cx + er * 1.22f, ey - er * 0.55f)
+                        lineTo(cx + er * 0.85f, ey + er * 0.68f)
+                        lineTo(cx, ey + er * 0.98f)
+                        lineTo(cx - er * 0.85f, ey + er * 0.68f)
+                        lineTo(cx - er * 1.22f, ey - er * 0.55f)
+                        lineTo(cx - er * 0.62f, ey - er * 0.18f)
+                        close()
+                    }
+                    drawPath(scratchPath, tierAccent)
+                    drawCircle(trophyGoldBright, er * 0.34f, Offset(cx, ey + er * 0.12f))
                 }
             }
         }
 
-        // Crisp Grade Pill positioned cleanly in lower half below the vector emblem
+        // Crisp Rank Pill positioned cleanly in lower half below the vector emblem
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -752,7 +801,7 @@ fun AnimalGradeCrest(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "G${grade.gradeIndex}",
+                text = "R${grade.gradeIndex + 1}",
                 fontFamily = TelemetryMonoFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = (size.value * 0.19f).coerceIn(8f, 18f).sp,
