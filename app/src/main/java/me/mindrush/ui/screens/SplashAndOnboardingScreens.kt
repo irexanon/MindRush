@@ -426,10 +426,6 @@ fun GettingStartedScreen(
                                                 .width(if (active) 26.dp else 8.dp)
                                                 .clip(RoundedCornerShape(50))
                                                 .background(if (active) CoralHero else StudioBorderSoft)
-                                                .clickable {
-                                                    GameSoundEngine.playButtonClick()
-                                                    scope.launch { pagerState.animateScrollToPage(i) }
-                                                }
                                         )
                                     }
                                 }

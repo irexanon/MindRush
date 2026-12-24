@@ -76,8 +76,8 @@ jobs:
         if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && steps.sign_build.outputs.has_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.4.0' }}
-          name: "MindRush ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.4.0' }} (Android & iOS Release)"
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.5.1' }}
+          name: "MindRush ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.5.1' }} (Android & iOS Release)"
           files: |
             release-artifacts/MindRush-release.apk
             release-artifacts/MindRush-release.aab

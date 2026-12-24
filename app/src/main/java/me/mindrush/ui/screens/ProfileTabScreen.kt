@@ -493,7 +493,7 @@ fun ProfileAndGradesTab(
                         ) {
                             Text(
                                 text = if (nextGrade != null) {
-                                    "Next Rank: ${nextGrade.animalName} (G${nextGrade.gradeIndex})"
+                                    "Next Rank: ${nextGrade.animalName} (Rank ${nextGrade.gradeIndex + 1})"
                                 } else {
                                     "Top Rank Unlocked!"
                                 },
@@ -979,20 +979,25 @@ fun ProfileAndGradesTab(
                             letterSpacing = 0.9.sp
                         )
                         if (topMasteredGames.isNotEmpty()) {
-                            Text(
-                                text = "See library",
-                                fontFamily = BodyFont,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = CoralHero,
+                            Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
                                         onOpenTrainingRecords()
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
+                                    .padding(horizontal = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "See library",
+                                    fontFamily = BodyFont,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = CoralHero
+                                )
+                            }
                         }
                     }
 
@@ -1393,45 +1398,48 @@ fun EditProfileIdentityDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = CoralSoftTint,
+                        Box(
                             modifier = Modifier
-                                .border(1.dp, CoralHero.copy(alpha = 0.45f), RoundedCornerShape(50))
+                                .defaultMinSize(minHeight = 48.dp)
                                 .clip(RoundedCornerShape(50))
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     launchPhotoPicker()
                                 }
-                                .testTag("choose_profile_photo_button")
+                                .testTag("choose_profile_photo_button"),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = CoralSoftTint,
+                                modifier = Modifier.border(1.dp, CoralHero.copy(alpha = 0.45f), RoundedCornerShape(50))
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.AddAPhoto,
-                                    contentDescription = "Choose photo",
-                                    tint = CoralTextDark,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = if (draftPhotoPath != null) "Change Photo" else "Add Photo",
-                                    fontFamily = BodyFont,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = CoralTextDark
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.AddAPhoto,
+                                        contentDescription = "Choose photo",
+                                        tint = CoralTextDark,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = if (draftPhotoPath != null) "Change Photo" else "Add Photo",
+                                        fontFamily = BodyFont,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = CoralTextDark
+                                    )
+                                }
                             }
                         }
 
                         if (draftPhotoPath != null) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = StudioSurfaceWhite,
+                            Box(
                                 modifier = Modifier
-                                    .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(RoundedCornerShape(50))
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
@@ -1440,26 +1448,33 @@ fun EditProfileIdentityDialog(
                                         photoStatusError = null
                                         onUpdatePhoto(null)
                                     }
-                                    .testTag("remove_profile_photo_button")
+                                    .testTag("remove_profile_photo_button"),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = StudioSurfaceWhite,
+                                    modifier = Modifier.border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Delete,
-                                        contentDescription = "Remove photo",
-                                        tint = InkSecondary,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = "Remove",
-                                        fontFamily = BodyFont,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = InkSecondary
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Delete,
+                                            contentDescription = "Remove photo",
+                                            tint = InkSecondary,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "Remove",
+                                            fontFamily = BodyFont,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = InkSecondary
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1504,34 +1519,41 @@ fun EditProfileIdentityDialog(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         AvatarSwatchColors.forEachIndexed { idx, swatch ->
                             val selected = idx == draftColorIndex
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(48.dp)
                                     .clip(CircleShape)
-                                    .background(swatch)
-                                    .border(
-                                        width = if (selected) 2.5.dp else 1.5.dp,
-                                        color = if (selected) InkPrimary else StudioBorderSoft,
-                                        shape = CircleShape
-                                    )
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
                                         draftColorIndex = idx
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Check,
-                                        contentDescription = "Selected color",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(swatch)
+                                        .border(
+                                            width = if (selected) 2.5.dp else 1.5.dp,
+                                            color = if (selected) InkPrimary else StudioBorderSoft,
+                                            shape = CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Check,
+                                            contentDescription = "Selected color",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

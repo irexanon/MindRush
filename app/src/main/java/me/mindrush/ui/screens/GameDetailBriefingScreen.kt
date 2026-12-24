@@ -231,6 +231,7 @@ fun GameDetailBriefingScreen(
                                 .shadow(8.dp, CircleShape)
                                 .clip(CircleShape)
                                 .background(StudioSurfaceWhite)
+                                .border(1.dp, StudioBorderSoft, CircleShape)
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     onBack()
@@ -253,6 +254,7 @@ fun GameDetailBriefingScreen(
                                     .shadow(8.dp, CircleShape)
                                     .clip(CircleShape)
                                     .background(StudioSurfaceWhite)
+                                    .border(1.dp, StudioBorderSoft, CircleShape)
                                     .clickable {
                                         GameSoundEngine.playButtonClick()
                                         onToggleFavorite(gameType.originalId)
@@ -444,8 +446,8 @@ fun GameDetailBriefingScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             DetailStatBox(
-                                label = "LEVEL",
-                                value = if (isExam) "G${nextGrade.gradeIndex}" else "Lv.$levelNumber",
+                                label = "RANK",
+                                value = if (isExam) "R${nextGrade.gradeIndex + 1}" else "Lv.$levelNumber",
                                 bgColor = LimeSoftPill,
                                 labelColor = LimeTextDark,
                                 valueColor = InkPrimary,
@@ -479,7 +481,7 @@ fun GameDetailBriefingScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = if (isExam) "G${currentGrade.gradeIndex}" else "L$levelNumber",
+                                    text = if (isExam) "R${currentGrade.gradeIndex + 1}" else "L$levelNumber",
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Black,
                                     color = Color.White
@@ -932,12 +934,12 @@ fun GameDetailBriefingScreen(
                         }
 
                         val liveFace = when {
-                            !isOnline -> InkSecondary
+                            !isOnline -> Color(0xFF5A5375)
                             !isSignedIn -> DarkStageSurfaceBg
                             else -> CoralHero
                         }
                         val liveLip = when {
-                            !isOnline -> Color(0xFF423E54)
+                            !isOnline -> Color(0xFF3E3854)
                             !isSignedIn -> Color(0xFF110F1D)
                             else -> CoralHeroDark
                         }

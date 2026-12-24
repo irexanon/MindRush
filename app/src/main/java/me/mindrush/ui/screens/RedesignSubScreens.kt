@@ -233,7 +233,7 @@ fun BrainRadarDetailScreen(
                     }
 
                     Text(
-                        text = "Brain radar",
+                        text = "Brain Radar",
                         fontFamily = DisplayFont,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -261,11 +261,11 @@ fun BrainRadarDetailScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(StudioSurfaceSoft)
-                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(12.dp))
-                        .padding(3.dp)
+                        .border(1.dp, StudioBorderSoft, RoundedCornerShape(14.dp))
+                        .padding(4.dp)
                 ) {
                     val modes = listOf("Baseline", "Current", "Next Target")
                     modes.forEachIndexed { idx, title ->
@@ -693,21 +693,28 @@ fun AnimalGradesDetailScreen(
                 ) {
                     tierLabels.forEach { (tierIdx, label) ->
                         val active = selectedTierFilter == tierIdx
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (active) InverseSurfaceBg else StudioSurfaceSoft,
-                            modifier = Modifier.clickable {
-                                GameSoundEngine.playButtonClick()
-                                selectedTierFilter = tierIdx
-                            }
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    GameSoundEngine.playButtonClick()
+                                    selectedTierFilter = tierIdx
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = label,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (active) InverseSurfaceContent else InkSecondary,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (active) InverseSurfaceBg else StudioSurfaceSoft
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (active) InverseSurfaceContent else InkSecondary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -1314,7 +1321,7 @@ fun MatchHistoryDetailScreen(
                     }
 
                     Text(
-                        text = "Match history",
+                        text = "Match History",
                         fontFamily = DisplayFont,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -2123,13 +2130,29 @@ fun SettingsDetailScreen(
                                 showDivider = true,
                                 onClick = { showPrivacyPolicy = true }
                             )
-                            SettingsActionRow(
-                                title = "App version",
-                                valueText = "v2.4.0",
-                                valueColor = InkMuted,
-                                showDivider = false,
-                                onClick = {}
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "App version",
+                                    fontFamily = DisplayFont,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary
+                                )
+                                Text(
+                                    text = "v2.5.1",
+                                    fontFamily = TelemetryMonoFont,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkMuted
+                                )
+                            }
                         }
                     }
                 }
@@ -2477,7 +2500,7 @@ fun CustomMixScreen(
                     }
 
                     Text(
-                        text = "Custom mix",
+                        text = "Custom Mix",
                         fontFamily = DisplayFont,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -2505,28 +2528,34 @@ fun CustomMixScreen(
                     ) {
                         axisOptions.forEach { (axis, label) ->
                             val isSelected = selectedAxis == axis
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (isSelected) InverseSurfaceBg else StudioSurfaceWhite,
+                            Box(
                                 modifier = Modifier
-                                    .border(
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        GameSoundEngine.playButtonClick()
+                                        selectedAxisName = axis?.name
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = if (isSelected) InverseSurfaceBg else StudioSurfaceWhite,
+                                    modifier = Modifier.border(
                                         width = 1.dp,
                                         color = if (isSelected) InverseSurfaceBg else StudioBorderSoft,
                                         shape = RoundedCornerShape(50)
                                     )
-                                    .clickable {
-                                        GameSoundEngine.playButtonClick()
-                                        selectedAxisName = axis?.name
-                                    }
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontFamily = BodyFont,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) InverseSurfaceContent else InkPrimary,
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
-                                )
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontFamily = BodyFont,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSelected) InverseSurfaceContent else InkPrimary,
+                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+                                    )
+                                }
                             }
                         }
                     }

@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -17,6 +18,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -121,6 +123,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -237,7 +240,7 @@ private enum class ExploreFilter(val label: String) {
 
     @Composable
     fun colors(): Pair<Color, Color> = when (this) {
-        ALL -> InverseSurfaceBg to InverseSurfaceContent
+        ALL -> StudioSurfaceWhite to InkPrimary
         SPEED -> PastelSkyBg to SkyText
         JUDGMENT -> PastelPeachBg to CoralTextDark
         CALCULATION -> PastelLemonBg to GoldText
@@ -915,19 +918,24 @@ private fun RedesignFloatingBottomNavBar(
                     Column(
                         modifier = Modifier
                             .defaultMinSize(minWidth = 56.dp, minHeight = 48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelect(idx) }
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .padding(horizontal = 12.dp, vertical = 2.dp)
                             .testTag("nav_tab_${tab.name.lowercase()}"),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = tab.label,
-                            tint = InkMuted,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier.size(38.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = tab.label,
+                                tint = InkMuted,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = tab.label,
@@ -1066,7 +1074,9 @@ private fun ArenaHomeTab(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .padding(end = 6.dp)
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable {
                                     GameSoundEngine.playButtonClick()
                                     onOpenProfileTab()
@@ -1106,7 +1116,7 @@ private fun ArenaHomeTab(
                                 verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
                                 Text(
-                                    text = "Ready, $firstName?",
+                                    text = firstName,
                                     fontFamily = DisplayFont,
                                     fontSize = 16.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -1986,10 +1996,7 @@ private fun DailyQuestsHomeCard(
                             Surface(
                                 shape = RoundedCornerShape(50),
                                 color = MintSuccess,
-                                shadowElevation = 3.dp,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { onClaimQuest(quest) }
+                                shadowElevation = 3.dp
                             ) {
                                 Text(
                                     text = "Claim +${quest.rewardXp} XP",
@@ -2203,47 +2210,64 @@ private fun ExploreAllGamesTab(
 
     val safeIndex = if (filtered.isEmpty()) 0 else ((deckIndex % filtered.size) + filtered.size) % filtered.size
     val cardOffsetX = remember { Animatable(0f) }
-    val orbitListState = rememberLazyListState()
-    var isOrbitUserDriving by remember { mutableStateOf(false) }
+    val cardPopScale = remember { Animatable(1f) }
+    var isCardTransitioning by remember { mutableStateOf(false) }
 
-    LaunchedEffect(activeFilter) {
+    val virtualMultiplier = if (filtered.size >= 3) 400 else 1
+    val orbitCenterBase = if (filtered.size >= 3) filtered.size * 200 else 0
+    val orbitListState = rememberLazyListState(initialFirstVisibleItemIndex = orbitCenterBase)
+
+    LaunchedEffect(activeFilter, filtered.size) {
         deckIndex = 0
         cardOffsetX.snapTo(0f)
-        orbitListState.scrollToItem(0)
+        cardPopScale.snapTo(1f)
+        if (filtered.isNotEmpty()) {
+            orbitListState.scrollToItem(orbitCenterBase)
+        }
     }
 
+    // Bottom Galaxy Orbit Strip ONLY drives active game when the user touches & moves the strip itself.
+    // Swiping the top card NEVER auto-scrolls the bottom strip — keeping the center hub static and consistent.
     LaunchedEffect(orbitListState, filtered.size, showBubbleGrid, searchQuery) {
         if (showBubbleGrid || searchQuery.isNotBlank() || filtered.isEmpty()) return@LaunchedEffect
+        var userTouchedOrbit = false
         snapshotFlow {
             val layout = orbitListState.layoutInfo
             val center = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
-            val closest = layout.visibleItemsInfo.minByOrNull { info ->
+            val closestVirtual = layout.visibleItemsInfo.minByOrNull { info ->
                 abs((info.offset + info.size / 2f) - center)
             }?.index
-            orbitListState.isScrollInProgress to closest
+            orbitListState.isScrollInProgress to closestVirtual
         }
             .distinctUntilChanged()
-            .collect { (scrolling, closestIdx) ->
+            .collect { (scrolling, closestVirtual) ->
                 if (scrolling) {
-                    isOrbitUserDriving = true
-                    if (closestIdx != null && closestIdx in filtered.indices && closestIdx != deckIndex) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        GameSoundEngine.playSoftStep()
-                        deckIndex = closestIdx
+                    userTouchedOrbit = true
+                    if (closestVirtual != null) {
+                        val realIdx = ((closestVirtual % filtered.size) + filtered.size) % filtered.size
+                        if (realIdx != deckIndex) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            GameSoundEngine.playSoftStep()
+                            deckIndex = realIdx
+                            scope.launch {
+                                cardPopScale.snapTo(0.96f)
+                                cardPopScale.animateTo(
+                                    1f,
+                                    spring(dampingRatio = 0.80f, stiffness = 420f)
+                                )
+                            }
+                        }
                     }
-                } else if (isOrbitUserDriving) {
-                    if (closestIdx != null && closestIdx in filtered.indices && closestIdx != deckIndex) {
-                        deckIndex = closestIdx
+                } else if (userTouchedOrbit) {
+                    if (closestVirtual != null) {
+                        val realIdx = ((closestVirtual % filtered.size) + filtered.size) % filtered.size
+                        if (realIdx != deckIndex) {
+                            deckIndex = realIdx
+                        }
                     }
-                    isOrbitUserDriving = false
+                    userTouchedOrbit = false
                 }
             }
-    }
-
-    LaunchedEffect(safeIndex, filtered.size, showBubbleGrid, searchQuery) {
-        if (!showBubbleGrid && searchQuery.isBlank() && filtered.isNotEmpty() && safeIndex in filtered.indices && !isOrbitUserDriving) {
-            orbitListState.animateScrollToItem(safeIndex)
-        }
     }
 
     fun launchOrUnlockGame(game: MiniGameType) {
@@ -2257,20 +2281,49 @@ private fun ExploreAllGamesTab(
         }
     }
 
-    fun swipeCard(direction: Int) {
-        if (filtered.isEmpty()) return
+    fun swipeCard(direction: Int, throwWidthPx: Float = 1080f) {
+        if (filtered.isEmpty() || isCardTransitioning) return
         val currentGame = filtered[safeIndex].gameType ?: return
+        isCardTransitioning = true
         scope.launch {
-            val targetX = direction * with(density) { 420.dp.toPx() }
-            cardOffsetX.animateTo(targetX, tween(durationMillis = 200, easing = FastOutSlowInEasing))
-            if (direction > 0) {
-                val alreadyFav = gameRecords[currentGame.originalId]?.isFavorite == true
-                if (!alreadyFav) {
-                    viewModel.toggleFavorite(currentGame.originalId)
+            try {
+                val targetX = direction * (throwWidthPx * 1.18f)
+                cardOffsetX.animateTo(
+                    targetValue = targetX,
+                    animationSpec = tween(
+                        durationMillis = 225,
+                        easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+                    )
+                )
+                if (direction > 0) {
+                    val alreadyFav = gameRecords[currentGame.originalId]?.isFavorite == true
+                    if (!alreadyFav) {
+                        viewModel.toggleFavorite(currentGame.originalId)
+                    }
                 }
+                deckIndex = (safeIndex + 1) % filtered.size
+                cardOffsetX.snapTo(0f)
+            } finally {
+                isCardTransitioning = false
             }
-            deckIndex = (safeIndex + 1) % filtered.size
-            cardOffsetX.snapTo(0f)
+        }
+    }
+
+    fun swipePrevious(throwWidthPx: Float = 1080f) {
+        if (filtered.size <= 1 || isCardTransitioning) return
+        isCardTransitioning = true
+        scope.launch {
+            try {
+                val prevIdx = if (safeIndex == 0) filtered.lastIndex else safeIndex - 1
+                cardOffsetX.snapTo(-throwWidthPx * 0.92f)
+                deckIndex = prevIdx
+                cardOffsetX.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 360f)
+                )
+            } finally {
+                isCardTransitioning = false
+            }
         }
     }
 
@@ -2281,12 +2334,15 @@ private fun ExploreAllGamesTab(
             .fillMaxSize()
             .background(StudioCanvasBg)
     ) {
+        val containerWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(360f)
+        val isCompactWidth = maxWidth < 365.dp
+        val isWideWidth = maxWidth >= 540.dp
         val hPad = when {
-            maxWidth < 350.dp -> 12.dp
+            isCompactWidth -> 12.dp
             maxWidth >= 600.dp -> 22.dp
             else -> 16.dp
         }
-        val isWideGrid = maxWidth >= 540.dp
+        val isWideGrid = isWideWidth
         val isCompactHeight = maxHeight < 650.dp
 
         Box(
@@ -2303,7 +2359,7 @@ private fun ExploreAllGamesTab(
                 .padding(top = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Header Row: Title + Open Count + Search & Deck/Grid Toggle
+            // Responsive Adaptive Header: Title (weight 1f) + Search + Friendly Screen-Adaptive Grid/Deck Toggle
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2311,35 +2367,50 @@ private fun ExploreAllGamesTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
                         text = "Game Universe",
                         fontFamily = DisplayFont,
-                        fontSize = 20.sp,
+                        fontSize = when {
+                            isCompactWidth -> 18.sp
+                            isWideWidth -> 22.sp
+                            else -> 20.sp
+                        },
                         fontWeight = FontWeight.ExtraBold,
                         color = InkPrimary,
-                        letterSpacing = (-0.3).sp
+                        letterSpacing = (-0.3).sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${unlockedGameIds.size} of ${MiniGameType.entries.size} unlocked · Swipe to explore",
+                        text = "${unlockedGameIds.size} of ${MiniGameType.entries.size} open · ${if (isGridActive) "Tap any game" else "Swipe cards"}",
                         fontFamily = BodyFont,
-                        fontSize = 11.sp,
+                        fontSize = if (isCompactWidth) 10.5.sp else 11.5.sp,
                         fontWeight = FontWeight.Medium,
-                        color = InkSecondary
+                        color = InkSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
+                val controlVisualHeight = when {
+                    isCompactWidth -> 40.dp
+                    isWideWidth -> 46.dp
+                    else -> 42.dp
+                }
+
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (isCompactWidth) 4.dp else 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (showSearchBar) InverseSurfaceBg else StudioSurfaceWhite,
-                        shadowElevation = 2.dp,
+                    Box(
                         modifier = Modifier
-                            .size(48.dp)
-                            .border(1.dp, StudioBorderSoft, CircleShape)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .clip(CircleShape)
                             .clickable {
                                 GameSoundEngine.playButtonClick()
@@ -2350,49 +2421,71 @@ private fun ExploreAllGamesTab(
                                     focusManager.clearFocus()
                                 }
                             }
-                            .testTag("explore_search_toggle")
+                            .testTag("explore_search_toggle"),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(controlVisualHeight)
+                                .shadow(2.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(if (showSearchBar) InverseSurfaceBg else StudioSurfaceWhite)
+                                .border(1.dp, StudioBorderSoft, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = if (showSearchBar) Icons.Filled.Close else Icons.Filled.Search,
                                 contentDescription = if (showSearchBar) "Close Search" else "Search Games",
                                 tint = if (showSearchBar) InverseSurfaceContent else InkPrimary,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(if (isCompactWidth) 18.dp else 20.dp)
                             )
                         }
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = StudioSurfaceWhite,
-                        shadowElevation = 2.dp,
+                    val toggleInteraction = remember { MutableInteractionSource() }
+                    val togglePressed by toggleInteraction.collectIsPressedAsState()
+                    val toggleScale by animateFloatAsState(
+                        targetValue = if (togglePressed) 0.92f else 1f,
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                        label = "grid_toggle_scale"
+                    )
+                    Box(
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .border(1.dp, StudioBorderSoft, RoundedCornerShape(50))
-                            .clip(RoundedCornerShape(50))
-                            .clickable {
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .graphicsLayer {
+                                scaleX = toggleScale
+                                scaleY = toggleScale
+                            }
+                            .clip(CircleShape)
+                            .clickable(
+                                interactionSource = toggleInteraction,
+                                indication = null
+                            ) {
                                 GameSoundEngine.playButtonClick()
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 showBubbleGrid = !showBubbleGrid
                             }
-                            .testTag("explore_view_toggle")
+                            .testTag("explore_view_toggle"),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(controlVisualHeight)
+                                .shadow(2.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(if (isGridActive) CoralSoftTint else StudioSurfaceWhite)
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isGridActive) CoralHero.copy(alpha = 0.45f) else StudioBorderSoft,
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = if (isGridActive) Icons.Filled.ViewCarousel else Icons.Filled.GridView,
-                                contentDescription = "Switch View",
+                                contentDescription = if (isGridActive) "Switch to Deck View" else "Switch to Grid View",
                                 tint = CoralHero,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = if (isGridActive) "Deck" else "Orbit",
-                                fontFamily = DisplayFont,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = InkPrimary
+                                modifier = Modifier.size(if (isCompactWidth) 18.dp else 20.dp)
                             )
                         }
                     }
@@ -2465,31 +2558,35 @@ private fun ExploreAllGamesTab(
                 ExploreFilter.entries.forEach { filter ->
                     val active = filter == activeFilter
                     val (pillBg, pillText) = filter.colors()
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (active) InverseSurfaceBg else pillBg,
-                        shadowElevation = if (active) 4.dp else 1.dp,
+                    Box(
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 36.dp)
-                            .border(
-                                width = 1.dp,
-                                color = if (active) InverseSurfaceBg else StudioBorderSoft,
-                                shape = RoundedCornerShape(50)
-                            )
+                            .defaultMinSize(minHeight = 48.dp)
                             .clip(RoundedCornerShape(50))
                             .clickable {
                                 GameSoundEngine.playButtonClick()
                                 activeFilter = filter
-                            }
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = filter.label,
-                            fontFamily = BodyFont,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (active) InverseSurfaceContent else pillText,
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (active) InverseSurfaceBg else pillBg,
+                            shadowElevation = if (active) 4.dp else 1.dp,
+                            modifier = Modifier.border(
+                                width = 1.dp,
+                                color = if (active) InverseSurfaceBg else StudioBorderSoft,
+                                shape = RoundedCornerShape(50)
+                            )
+                        ) {
+                            Text(
+                                text = filter.label,
+                                fontFamily = BodyFont,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (active) InverseSurfaceContent else pillText,
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -2601,7 +2698,7 @@ private fun ExploreAllGamesTab(
                 val isActiveFavorite = activeRecord?.isFavorite == true
                 val swipeThresholdPx = with(density) { 105.dp.toPx() }
 
-                // 1. Tinder-Style Interactive 3D Card Stack
+                // 1. iOS-Grade Fluid 3D Tinder Card Stack
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -2619,19 +2716,19 @@ private fun ExploreAllGamesTab(
 
                         val dragProgress = (abs(cardOffsetX.value) / swipeThresholdPx).coerceIn(0f, 1f)
                         val layerScale = when (layer) {
-                            0 -> 1f
+                            0 -> cardPopScale.value
                             1 -> 0.94f + (0.06f * dragProgress)
                             else -> 0.88f + (0.06f * dragProgress)
                         }
                         val layerOffsetY = when (layer) {
                             0 -> 0.dp
-                            1 -> (10f * (1f - dragProgress * 0.5f)).dp
-                            else -> 20.dp
+                            1 -> (12f * (1f - dragProgress)).dp
+                            else -> (22f - 10f * dragProgress).dp
                         }
                         val baseTilt = when (layer) {
                             0 -> 0f
-                            1 -> -2.2f * (1f - dragProgress)
-                            else -> 2.8f
+                            1 -> -2.0f * (1f - dragProgress)
+                            else -> 2.4f - (0.4f * dragProgress)
                         }
 
                         val frontCardModifier = if (isFront) {
@@ -2639,33 +2736,51 @@ private fun ExploreAllGamesTab(
                                 .fillMaxSize()
                                 .padding(bottom = if (isCompactHeight) 6.dp else 12.dp)
                                 .graphicsLayer {
+                                    cameraDistance = 16f * density.density
                                     translationX = cardOffsetX.value
-                                    rotationZ = (cardOffsetX.value / 28f).coerceIn(-14f, 14f)
+                                    translationY = abs(cardOffsetX.value) * 0.045f
+                                    rotationZ = (cardOffsetX.value / 26f).coerceIn(-12f, 12f)
+                                    rotationY = -(cardOffsetX.value / containerWidthPx * 8f).coerceIn(-7f, 7f)
                                     scaleX = layerScale
                                     scaleY = layerScale
+                                    alpha = (1f - ((abs(cardOffsetX.value) - containerWidthPx * 0.55f) / (containerWidthPx * 0.5f)).coerceIn(0f, 0.35f))
                                 }
-                                .pointerInput(safeIndex, filtered.size) {
+                                .pointerInput(safeIndex, filtered.size, containerWidthPx) {
+                                    val velocityTracker = VelocityTracker()
                                     detectHorizontalDragGestures(
+                                        onDragStart = {
+                                            velocityTracker.resetTracking()
+                                        },
                                         onDragEnd = {
+                                            val vx = velocityTracker.calculateVelocity().x
                                             scope.launch {
-                                                if (abs(cardOffsetX.value) >= swipeThresholdPx) {
+                                                val fastFlick = abs(vx) > 650f && abs(cardOffsetX.value) > 28f
+                                                if (abs(cardOffsetX.value) >= swipeThresholdPx || fastFlick) {
+                                                    val dir = if (fastFlick) (if (vx > 0f) 1 else -1) else (if (cardOffsetX.value > 0f) 1 else -1)
                                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                     GameSoundEngine.playButtonClick()
-                                                    swipeCard(if (cardOffsetX.value > 0f) 1 else -1)
+                                                    swipeCard(dir, containerWidthPx)
                                                 } else {
                                                     cardOffsetX.animateTo(
-                                                        0f,
-                                                        spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+                                                        targetValue = 0f,
+                                                        animationSpec = spring(
+                                                            dampingRatio = 0.72f,
+                                                            stiffness = 380f
+                                                        )
                                                     )
                                                 }
                                             }
                                         },
                                         onDragCancel = {
                                             scope.launch {
-                                                cardOffsetX.animateTo(0f, spring())
+                                                cardOffsetX.animateTo(
+                                                    0f,
+                                                    spring(dampingRatio = 0.76f, stiffness = 380f)
+                                                )
                                             }
                                         },
-                                        onHorizontalDrag = { _, dragAmount ->
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            velocityTracker.addPosition(change.uptimeMillis, change.position)
                                             scope.launch {
                                                 cardOffsetX.snapTo(cardOffsetX.value + dragAmount)
                                             }
@@ -2681,7 +2796,10 @@ private fun ExploreAllGamesTab(
                                     rotationZ = baseTilt
                                     scaleX = layerScale
                                     scaleY = layerScale
-                                    alpha = if (layer == 1) 0.92f else 0.78f
+                                    alpha = when (layer) {
+                                        1 -> 0.90f + (0.10f * dragProgress)
+                                        else -> 0.76f + (0.14f * dragProgress)
+                                    }
                                 }
                         }
 
@@ -2690,6 +2808,7 @@ private fun ExploreAllGamesTab(
                             cardPosition = itemIdx + 1,
                             totalCards = filtered.size,
                             bestScore = cardRecord?.bestScore ?: 0,
+                            isFavorite = cardRecord?.isFavorite == true,
                             isUnlocked = cardUnlocked,
                             isCompact = isCompactHeight,
                             dragOffsetPx = if (isFront) cardOffsetX.value else 0f,
@@ -2713,7 +2832,7 @@ private fun ExploreAllGamesTab(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Prev / Undo
+                    // Prev / Undo with smooth left slide-in
                     Surface(
                         shape = CircleShape,
                         color = StudioSurfaceWhite,
@@ -2724,7 +2843,8 @@ private fun ExploreAllGamesTab(
                             .clip(CircleShape)
                             .clickable(enabled = filtered.size > 1) {
                                 GameSoundEngine.playButtonClick()
-                                deckIndex = if (safeIndex == 0) filtered.lastIndex else safeIndex - 1
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                swipePrevious(containerWidthPx)
                             }
                             .testTag("explore_deck_prev_btn")
                     ) {
@@ -2750,7 +2870,7 @@ private fun ExploreAllGamesTab(
                             .clickable(enabled = filtered.size > 1) {
                                 GameSoundEngine.playButtonClick()
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                swipeCard(-1)
+                                swipeCard(-1, containerWidthPx)
                             }
                             .testTag("explore_deck_next_btn")
                     ) {
@@ -2832,17 +2952,27 @@ private fun ExploreAllGamesTab(
                     }
                 }
 
-                // 3. Galaxy Watch Universe Curved Orbital Carousel (1st game centered, enlarged active orb, touch-movable & snapping)
+                // 3. Galaxy Watch Universe Curved Orbital Carousel:
+                // Surrounding orbit stays static on card swipe; fixed Center Hub updates game icon & name cleanly!
                 GalaxyUniverseOrbitStrip(
                     entries = filtered,
-                    activeIndex = safeIndex,
+                    activeGame = activeGame,
+                    isActiveUnlocked = isActiveUnlocked,
                     unlockedGameIds = unlockedGameIds,
                     listState = orbitListState,
+                    virtualMultiplier = virtualMultiplier,
+                    onTapCenterHub = {
+                        GameSoundEngine.playButtonClick()
+                        onOpenBriefing(activeGame.originalId)
+                    },
                     onSelectIndex = { pickedIdx ->
                         GameSoundEngine.playButtonClick()
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        isOrbitUserDriving = false
                         deckIndex = pickedIdx
+                        scope.launch {
+                            cardPopScale.snapTo(0.95f)
+                            cardPopScale.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 420f))
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2859,6 +2989,7 @@ private fun GalaxySwipeGameCard(
     cardPosition: Int,
     totalCards: Int,
     bestScore: Int,
+    isFavorite: Boolean,
     isUnlocked: Boolean,
     isCompact: Boolean,
     dragOffsetPx: Float,
@@ -2952,6 +3083,21 @@ private fun GalaxySwipeGameCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (isFavorite) {
+                        Surface(shape = CircleShape, color = CoralSoftTint) {
+                            Box(
+                                modifier = Modifier.size(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Favorite,
+                                    contentDescription = "Favorite",
+                                    tint = CoralHero,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
+                    }
                     if (!isUnlocked) {
                         Surface(shape = RoundedCornerShape(50), color = TrophyGoldTint) {
                             Row(
@@ -3123,9 +3269,12 @@ private fun GalaxySwipeGameCard(
 @Composable
 private fun GalaxyUniverseOrbitStrip(
     entries: List<ExploreEntry>,
-    activeIndex: Int,
+    activeGame: MiniGameType,
+    isActiveUnlocked: Boolean,
     unlockedGameIds: Set<Int>,
     listState: androidx.compose.foundation.lazy.LazyListState,
+    virtualMultiplier: Int,
+    onTapCenterHub: () -> Unit,
     onSelectIndex: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -3133,37 +3282,39 @@ private fun GalaxyUniverseOrbitStrip(
     val snapFling = rememberSnapFlingBehavior(lazyListState = listState)
     val arcLineColor = StudioBorderSoft
     val centerGlowColor = CoralHero
+    val canvasBg = StudioCanvasBg
+    val totalCount = entries.size * virtualMultiplier
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(106.dp)
+            .height(108.dp)
     ) {
-        val slotWidth = 76.dp
+        val slotWidth = 68.dp
         val itemSpacing = 4.dp
         val centerPadding = ((maxWidth - slotWidth) / 2f).coerceAtLeast(16.dp)
 
-        // Subtle curved Galaxy Watch orbital horizon arc + center beacon
+        // Subtle curved Galaxy Watch orbital horizon arc + center spotlight halo
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             val arcPath = androidx.compose.ui.graphics.Path().apply {
-                moveTo(0f, h * 0.70f)
-                quadraticTo(w * 0.5f, h * 0.34f, w, h * 0.70f)
+                moveTo(0f, h * 0.72f)
+                quadraticTo(w * 0.5f, h * 0.34f, w, h * 0.72f)
             }
             drawPath(
                 path = arcPath,
                 color = arcLineColor.copy(alpha = 0.75f),
                 style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
             )
-            // Soft orbital glow ring at viewport center
             drawCircle(
-                color = centerGlowColor.copy(alpha = 0.10f),
-                radius = 36.dp.toPx(),
+                color = centerGlowColor.copy(alpha = 0.12f),
+                radius = 40.dp.toPx(),
                 center = Offset(w * 0.5f, h * 0.44f)
             )
         }
 
+        // Surrounding touch-movable circular orbital track (stays calm & static during card swipes!)
         LazyRow(
             state = listState,
             flingBehavior = snapFling,
@@ -3172,67 +3323,125 @@ private fun GalaxyUniverseOrbitStrip(
             horizontalArrangement = Arrangement.spacedBy(itemSpacing),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            itemsIndexed(entries, key = { idx, e -> e.gameType?.originalId ?: idx }) { idx, entry ->
-                val game = entry.gameType ?: return@itemsIndexed
-                val isActive = idx == activeIndex
+            items(count = totalCount) { virtualIdx ->
+                val realIdx = virtualIdx % entries.size
+                val game = entries[realIdx].gameType ?: return@items
                 val isUnlocked = game.originalId in unlockedGameIds
 
-                // Galaxy Watch curved dial effect based on distance from viewport center
                 val layoutInfo = listState.layoutInfo
-                val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == idx }
+                val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == virtualIdx }
                 val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
                 val distFraction = if (itemInfo != null && viewportCenter > 0f) {
                     val itemCenter = itemInfo.offset + itemInfo.size / 2f
                     (abs(itemCenter - viewportCenter) / viewportCenter).coerceIn(0f, 1f)
-                } else if (isActive) 0f else 0.7f
+                } else 0.7f
 
-                val targetScale = if (isActive) 1.24f else (0.94f - 0.18f * distFraction).coerceIn(0.76f, 0.94f)
-                val animScale by animateFloatAsState(
-                    targetValue = targetScale,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-                    label = "orbit_scale"
-                )
-                val arcDropPx = with(density) { (distFraction * distFraction * 15f).dp.toPx() }
-                val orbBaseSize = if (isActive) 54.dp else 44.dp
+                val targetScale = (0.94f - 0.18f * distFraction).coerceIn(0.76f, 0.94f)
+                val arcDropPx = with(density) { (distFraction * distFraction * 16f).dp.toPx() }
+                // Hide items directly behind the fixed Center Hub so there is never any visual doubling
+                val centerOccludeAlpha = (distFraction * 4.5f).coerceIn(0f, 1f)
 
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .width(slotWidth)
                         .fillMaxHeight()
                         .graphicsLayer {
-                            scaleX = animScale
-                            scaleY = animScale
+                            scaleX = targetScale
+                            scaleY = targetScale
                             translationY = arcDropPx
+                            alpha = centerOccludeAlpha
                         }
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable { onSelectIndex(idx) }
-                        .padding(horizontal = 2.dp, vertical = 2.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(orbBaseSize)
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .clickable { onSelectIndex(realIdx) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .shadow(2.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f))
+                                .clip(CircleShape)
+                                .background(StudioSurfaceWhite)
+                                .border(1.2.dp, StudioBorderSoft, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            MiniGameArtworkCanvas(
+                                gameType = game,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            if (!isUnlocked) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(ModalScrim.copy(alpha = 0.34f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Lock,
+                                        contentDescription = "Locked",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fixed Static Center Spotlight Hub: stays anchored in center while icon & title smoothly update on swipe!
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .width(96.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(20.dp))
+                .clickable { onTapCenterHub() }
+                .testTag("galaxy_center_spotlight")
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(canvasBg.copy(alpha = 0.94f)),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedContent(
+                    targetState = activeGame to isActiveUnlocked,
+                    transitionSpec = {
+                        (fadeIn(tween(180)) + scaleIn(
+                            initialScale = 0.84f,
+                            animationSpec = spring(dampingRatio = 0.75f, stiffness = 420f)
+                        )) togetherWith (fadeOut(tween(130)) + scaleOut(targetScale = 1.08f))
+                    },
+                    label = "center_orbit_icon_morph"
+                ) { (shownGame, unlocked) ->
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
                             .shadow(
-                                elevation = if (isActive) 10.dp else 2.dp,
+                                elevation = 12.dp,
                                 shape = CircleShape,
-                                ambientColor = if (isActive) CoralHero.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.1f),
-                                spotColor = if (isActive) CoralHero.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.1f)
+                                ambientColor = CoralHero.copy(alpha = 0.44f),
+                                spotColor = CoralHero.copy(alpha = 0.44f)
                             )
                             .clip(CircleShape)
                             .background(StudioSurfaceWhite)
-                            .border(
-                                width = if (isActive) 2.8.dp else 1.2.dp,
-                                color = if (isActive) CoralHero else StudioBorderSoft,
-                                shape = CircleShape
-                            ),
+                            .border(2.8.dp, CoralHero, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         MiniGameArtworkCanvas(
-                            gameType = game,
+                            gameType = shownGame,
                             modifier = Modifier.fillMaxSize()
                         )
-                        if (!isUnlocked) {
+                        if (!unlocked) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -3243,26 +3452,40 @@ private fun GalaxyUniverseOrbitStrip(
                                     imageVector = Icons.Filled.Lock,
                                     contentDescription = "Locked",
                                     tint = Color.White,
-                                    modifier = Modifier.size(if (isActive) 16.dp else 13.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
                     }
+                }
+            }
 
-                    if (isActive) {
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = game.title,
-                            fontFamily = DisplayFont,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = CoralHero,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 70.dp)
-                        )
-                    }
+            Spacer(modifier = Modifier.height(3.dp))
+
+            AnimatedContent(
+                targetState = activeGame.title,
+                transitionSpec = {
+                    fadeIn(tween(170)) togetherWith fadeOut(tween(120))
+                },
+                label = "center_orbit_title_morph"
+            ) { shownTitle ->
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = CoralSoftTint
+                ) {
+                    Text(
+                        text = shownTitle,
+                        fontFamily = DisplayFont,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = CoralHero,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .widthIn(max = 88.dp)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
                 }
             }
         }
